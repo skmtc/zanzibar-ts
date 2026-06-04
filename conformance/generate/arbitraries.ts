@@ -63,7 +63,10 @@ export function buildModel(ops: readonly Op[]): BuiltModel {
 
 const USERS: readonly string[] = ['user:u0', 'user:u1', 'user:u2'];
 
-export const arbOps = fc.array(fc.constantFrom(...OPS), { minLength: 1, maxLength: 5 });
+export const arbOps: fc.Arbitrary<Op[]> = fc.array(fc.constantFrom(...OPS), {
+  minLength: 1,
+  maxLength: 5,
+});
 
 export const arbModel: fc.Arbitrary<OpenFgaJsonModel> = arbOps.map((ops) => buildModel(ops).model);
 

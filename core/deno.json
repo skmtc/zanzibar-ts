@@ -1,6 +1,7 @@
 {
   "name": "@zts/core",
   "version": "0.0.0",
+  "license": "MIT",
   "exports": {
     ".": "./version.ts",
     "./result": "./result.ts",

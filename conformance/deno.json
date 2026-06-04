@@ -1,6 +1,7 @@
 {
   "name": "@zts/conformance",
   "version": "0.0.0",
+  "license": "MIT",
   "exports": {
     "./ir/types": "./ir/types.ts",
     "./ir/openfga-model": "./ir/openfga-model.ts",

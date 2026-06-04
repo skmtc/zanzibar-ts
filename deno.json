@@ -11,7 +11,12 @@
     "oracles:down": "docker compose down",
     "test:differential": "ORACLES=1 deno test --allow-net --allow-env",
     "bench": "deno bench core/",
-    "bundle": "deno bundle --platform=browser core/engine.ts -o dist/engine.js"
+    "bundle": "deno bundle --platform=browser core/engine.ts -o dist/engine.js",
+    "check:boundary": "deno run --allow-read scripts/check-boundary.ts",
+    "publish:dry": "deno publish --dry-run",
+    "cover": "rm -rf coverage && deno test --coverage=coverage core/",
+    "cover:check": "deno run --allow-read --allow-run=deno scripts/check-coverage.ts",
+    "ci": "deno task verify && deno task check:boundary && deno task publish:dry && deno task cover && deno task cover:check"
   },
   "imports": {
     "@std/assert": "jsr:@std/assert@^1.0.8",
