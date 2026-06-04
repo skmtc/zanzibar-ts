@@ -1,50 +1,79 @@
-# Phase 0 — `@zts/core` public API (sketch)
+# `@zts/core` public API (finalized — Phase 3)
 
-The engine's public surface — the actual *product*. A sketch now (core is a placeholder); finalized in
-Phase 3 (`CHECKLIST §0.6`/§3.7) once the evaluator exists. It must read naturally for an in-process
-embed (the eventual Workers target) while leaving room for an async store (D1 later).
+The engine's public surface — the actual *product*. Finalized in Phase 3 (`CHECKLIST §3.7`) now that
+the evaluator exists and is three-way green (`ours == openfga == reference`). It reads naturally for an
+in-process embed (the eventual Workers target) while leaving room for an async store (D1 later).
 
 ---
 
 ## Shape
 
 ```ts
-// @zts/core
-import type { OpenFgaJsonModel } from '@zts/conformance/ir/openfga-model'; // shared model JSON type
-
-// 1. Build a validated, normalized model from OpenFGA JSON (matrix §1: { assignableTypes, rewrite }).
+// @zts/core/model/build
 function buildModel(json: OpenFgaJsonModel): Result<Model, ModelError>;
 
-// 2. Create an engine over a model + a tuple store (in-memory now; D1 later, same contract).
-function createEngine(model: Model, store?: TupleStore): Engine;
+// @zts/core/engine
+function createEngine(model: Model, options?: EngineOptions): Engine;
+
+interface EngineOptions {
+  store?: TupleStore;   // defaults to an in-memory store (@zts/core/store/memory)
+  maxDepth?: number;    // resolution depth cap; defaults to 25 (OpenFGA's documented default)
+}
 
 interface Engine {
-  write(tuples: readonly Tuple[]): Promise<void>;
-  check(req: { object: string; relation: string; subject: string }): Promise<Decision>;
-  expand(req: { object: string; relation: string }): Promise<Expansion>;
-  listObjects(req: { subject: string; type: string; relation: string }): Promise<ObjectList>;
+  write(tuples: readonly TupleInput[]): Promise<void>;
+  delete(tuples: readonly TupleInput[]): Promise<void>;
+  check(req: { object: string; relation: string; subject: string }): Promise<Outcome<boolean>>;
+  expand(req: { object: string; relation: string }): Promise<Outcome<ExpandTree>>;
+  listObjects(req: { subject: string; type: string; relation: string }): Promise<Outcome<readonly string[]>>;
 }
+
+type Outcome<T> = { ok: true; value: T } | { ok: false; error: ErrorCategory };
+interface TupleInput { object: string; relation: string; subject: string }
 ```
 
-- **Async methods** even though resolution is in-process — the store may be async (D1). In-memory
-  resolves immediately.
-- **Results, not exceptions, for evaluation outcomes.** `Decision = { allowed: boolean }` and the
-  errored variants carry an `ErrorCategory` (the taxonomy in `conformance/normalize/errors.ts`, which
-  core re-derives independently — it must not import conformance at runtime, only the JSON-model type
-  via a shared types package decision in Phase 3). Transport/programming errors may throw.
-- `buildModel` returns a `Result` so model validation failures are values, not throws.
+- **Async methods** even though resolution is in-process — the store may be async (D1). The in-memory
+  store resolves immediately. (A sync fast path for the pure in-memory Workers embed is deferred; it
+  was an open question and is not needed for correctness — revisit under Phase 6 performance.)
+- **Results, not exceptions, for evaluation outcomes.** Both the value and the errored variants are
+  carried by `Outcome<T>` (the errored side holds an `ErrorCategory`). `buildModel` likewise returns a
+  `Result` so model-validation failures are values. Genuine programming/transport faults still throw.
+- **`Outcome<T>` is structurally identical to the conformance `EngineResult<T>`** — that is what makes
+  the `ours-driver` a thin rename adapter (`Tuple.user` → `subject`), the single allowed
+  `core → conformance` bridge.
 
-## Open questions for Phase 3 (do not resolve now)
+## Resolved Phase-3 questions
 
-- Where the shared `OpenFgaJsonModel` + `ErrorCategory` types live so **both** `core` and
-  `conformance` can use them without violating the honest-oracle boundary (likely a tiny third
-  package, e.g. `@zts/model`, that both depend on — keeps `core ⇏ conformance` clean).
-- Sync vs async `check` surface for the pure in-memory path (a sync fast path may be worth exposing
-  for the Workers embed).
-- The `exports` map: `./engine`, `./model`, `./errors` (no barrel).
+- **Shared types live in `@zts/model`** (a tiny third workspace package). It owns `OpenFgaJsonModel`
+  (input), `ExpandTree` (output), and `ErrorCategory`. Both `@zts/core` and `@zts/conformance` depend
+  on it; conformance re-exports the moved types so its public surface is unchanged. This keeps the
+  engine off conformance entirely (`core ⇏ conformance`) except the ours-driver — sharing a *structural
+  type* is not sharing *logic*, so the honest-oracle boundary holds (the reference still interprets
+  OpenFGA JSON independently).
+- **Sync vs async check:** kept async (store-agnostic). No sync surface in v1.
+- **`exports` map (no barrel):** `./engine`, `./result`, `./order`, `./tuple/*`, `./model/*`,
+  `./store/*`, `./eval/*`, `./driver/ours`. The model JSON / expand-tree / error types are imported
+  from `@zts/model`.
+
+## Internal IR (matrix §1)
+
+`buildModel` lowers each OpenFGA relation to `{ name, assignableTypes, rewrite }` on a single canonical
+name (the SpiceDB relation/permission split is reconstructed internally, never surfaced). It validates
+dangling computed/type references and the assignable⇔`this` invariant, returning the first failure as a
+categorized `ModelError`. See `@zts/core/model/types`.
+
+## Evaluator (CHECKLIST §3.4–3.6)
+
+`check` walks the rewrite tree depth-first, composing the set operators over the traversal mechanics:
+a per-query memo keyed by `(object, relation, subject)`, cycle fencing via an in-progress sentinel on
+that key, and a depth counter incremented on computed/userset hops (cap → `max_depth_exceeded`).
+`expand` mirrors OpenFGA's **shallow** tree (computed/TTU are pointer leaves). `listObjects` admits the
+candidate objects of the requested type for which `check` resolves true (so
+`listObjects == { o : check(o) }` by construction). `ours == reference` is property-tested to a
+1000-seed floor for check / listObjects / expand; TTU (C9–C11) is Phase 4.
 
 ## Relationship to the driver interface
 
-The conformance **`ours-driver`** (Phase 3) is a thin adapter from this API to the `Driver` interface
-(`docs/04`). It is the single allowed `core → conformance` bridge; this API itself stays
-conformance-agnostic.
+The conformance **`ours-driver`** (`@zts/core/driver/ours`) is the thin adapter from this API to the
+`Driver` interface (`docs/04`). It is the single allowed `core → conformance` bridge; this API itself
+stays conformance-agnostic.

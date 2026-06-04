@@ -76,6 +76,31 @@ Deno.test('reject malformed subject: no colon', () => {
   assert(!r.ok);
 });
 
+Deno.test('reject malformed subject: wildcard carrying a relation', () => {
+  assert(!parseSubject('user:*#member').ok);
+});
+
+Deno.test('reject malformed subject: empty userset relation', () => {
+  assert(!parseSubject('group:eng#').ok);
+});
+
+Deno.test('reject malformed subject: direct id containing a colon', () => {
+  assert(!parseSubject('user:a:b').ok);
+});
+
+Deno.test('reject malformed object: wildcard id', () => {
+  const r = parseTuple('document:*#viewer@user:anne');
+  assert(!r.ok);
+});
+
+Deno.test('serializeSubject round-trips wildcard and userset forms', () => {
+  assertEquals(serializeSubject({ kind: 'wildcard', type: 'user' }), 'user:*');
+  assertEquals(
+    serializeSubject({ kind: 'userset', type: 'group', id: 'eng', relation: 'member' }),
+    'group:eng#member',
+  );
+});
+
 // --- round-trip property: serialize ∘ parse == identity over random valid tuples ----------------
 
 const ident = fc.stringMatching(/^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,11}$/);

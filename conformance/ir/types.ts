@@ -80,16 +80,12 @@ export interface Tuple {
 
 // --- Expand tree (canonical, order-independent at set nodes — docs/03 §5) -----------------------
 
-// Mirrors OpenFGA's Expand UsersetTree: SHALLOW — a single level of `object#relation`. Computed
-// usersets and TTUs are pointer LEAVES (not recursed), exactly as OpenFGA returns them (verified
-// against the live server, 2026-06-04). `name` is dropped (query context is fixed). docs/03 §5.
-export type ExpandTree =
-  | { readonly kind: 'union'; readonly children: readonly ExpandTree[] }
-  | { readonly kind: 'intersection'; readonly children: readonly ExpandTree[] }
-  | { readonly kind: 'exclusion'; readonly base: ExpandTree; readonly subtract: ExpandTree }
-  | { readonly kind: 'leaf-users'; readonly users: readonly SubjectString[] } // `this` — direct subjects
-  | { readonly kind: 'leaf-computed'; readonly userset: string } // computed pointer, "object#relation"
-  | { readonly kind: 'leaf-ttu'; readonly tupleset: string; readonly computed: string }; // C9+ pointer
+// The Expand userset tree now lives in the neutral `@zts/model` package (shared output vocabulary,
+// like the input model JSON) so the engine and the oracle independently construct the same shape
+// without the engine depending on conformance. Re-exported here so existing `@/ir/types.ts` import
+// sites and the `@zts/conformance/ir/types` public export remain stable.
+import type { ExpandTree } from '@zts/model/expand-tree';
+export type { ExpandTree };
 
 // --- Assertions -------------------------------------------------------------------------------
 

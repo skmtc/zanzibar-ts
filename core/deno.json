@@ -11,7 +11,15 @@
     "./model/query": "./model/query.ts",
     "./store/types": "./store/types.ts",
     "./store/memory": "./store/memory.ts",
-    "./store/contract": "./store/contract.ts"
+    "./store/contract": "./store/contract.ts",
+    "./order": "./order.ts",
+    "./eval/context": "./eval/context.ts",
+    "./eval/errors": "./eval/errors.ts",
+    "./eval/check": "./eval/check.ts",
+    "./eval/expand": "./eval/expand.ts",
+    "./eval/list-objects": "./eval/list-objects.ts",
+    "./engine": "./engine.ts",
+    "./driver/ours": "./driver/ours.ts"
   },
   "imports": {
     "@/": "./"

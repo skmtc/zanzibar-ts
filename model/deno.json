@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "exports": {
     "./openfga-model": "./openfga-model.ts",
+    "./expand-tree": "./expand-tree.ts",
     "./errors": "./errors.ts"
   },
   "imports": {
