@@ -15,6 +15,7 @@ import type {
 import type { ExpandTree, Tuple } from '@/ir/types.ts';
 import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
 import type { ErrorCategory } from '@/normalize/errors.ts';
+import { match, P } from 'ts-pattern';
 import { sortUnique } from '@/normalize/order.ts';
 import { OPENFGA_URL } from '@/run/oracles-enabled.ts';
 
@@ -28,53 +29,53 @@ class OpenFgaError extends Error {
 }
 
 function readId(data: unknown): string {
-  if (typeof data === 'object' && data !== null && 'id' in data && typeof data.id === 'string') {
-    return data.id;
-  }
-  throw new OpenFgaError('internal', 'createStore response missing string id');
+  return match(data)
+    .with({ id: P.string }, ({ id }) => id)
+    .otherwise(() => {
+      throw new OpenFgaError('internal', 'createStore response missing string id');
+    });
 }
 
 function readModelId(data: unknown): string {
-  if (
-    typeof data === 'object' && data !== null && 'authorization_model_id' in data &&
-    typeof data.authorization_model_id === 'string'
-  ) {
-    return data.authorization_model_id;
-  }
-  throw new OpenFgaError('internal', 'response missing authorization_model_id');
+  return match(data)
+    .with(
+      { authorization_model_id: P.string },
+      ({ authorization_model_id }) => authorization_model_id,
+    )
+    .otherwise(() => {
+      throw new OpenFgaError('internal', 'response missing authorization_model_id');
+    });
 }
 
 function readAllowed(data: unknown): boolean {
-  return typeof data === 'object' && data !== null && 'allowed' in data &&
-    data.allowed === true;
+  return match(data).with({ allowed: true }, () => true).otherwise(() => false);
+}
+
+function readStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 }
 
 function readObjects(data: unknown): readonly string[] {
-  if (
-    typeof data === 'object' && data !== null && 'objects' in data && Array.isArray(data.objects)
-  ) {
-    return data.objects.filter((o): o is string => typeof o === 'string');
-  }
-  return [];
+  return match(data)
+    .with({ objects: P.array(P.string) }, ({ objects }) => objects)
+    .otherwise(() => []);
 }
 
 function readError(data: unknown): { code: string; message: string } {
-  let code = '';
-  let message = '';
-  if (typeof data === 'object' && data !== null) {
-    if ('code' in data && typeof data.code === 'string') code = data.code;
-    if ('message' in data && typeof data.message === 'string') message = data.message;
-  }
-  return { code, message };
+  return {
+    code: match(data).with({ code: P.string }, ({ code }) => code).otherwise(() => ''),
+    message: match(data).with({ message: P.string }, ({ message }) => message).otherwise(() => ''),
+  };
 }
 
 function categorize(code: string, message: string): ErrorCategory {
   const text = `${code} ${message}`.toLowerCase();
-  if (text.includes('relation')) return 'relation_not_found';
-  if (text.includes('type')) return 'type_not_found';
-  if (text.includes('tuple')) return 'invalid_tuple';
-  if (text.includes('valid')) return 'validation';
-  return 'internal';
+  return match(text)
+    .with(P.when((t: string) => t.includes('relation')), (): ErrorCategory => 'relation_not_found')
+    .with(P.when((t: string) => t.includes('type')), (): ErrorCategory => 'type_not_found')
+    .with(P.when((t: string) => t.includes('tuple')), (): ErrorCategory => 'invalid_tuple')
+    .with(P.when((t: string) => t.includes('valid')), (): ErrorCategory => 'validation')
+    .otherwise((): ErrorCategory => 'internal');
 }
 
 const tupleKey = (t: Tuple): { user: string; relation: string; object: string } => ({
@@ -98,23 +99,24 @@ function mapExpandTree(response: unknown): ExpandTree {
 }
 
 function mapNode(node: unknown): ExpandTree {
-  const union = prop(node, 'union');
-  if (union !== undefined) return { kind: 'union', children: mapNodes(prop(union, 'nodes')) };
-  const intersection = prop(node, 'intersection');
-  if (intersection !== undefined) {
-    return { kind: 'intersection', children: mapNodes(prop(intersection, 'nodes')) };
-  }
-  const difference = prop(node, 'difference');
-  if (difference !== undefined) {
-    return {
+  return match(node)
+    .with({ union: P.select() }, (union): ExpandTree => ({
+      kind: 'union',
+      children: mapNodes(prop(union, 'nodes')),
+    }))
+    .with({ intersection: P.select() }, (inter): ExpandTree => ({
+      kind: 'intersection',
+      children: mapNodes(prop(inter, 'nodes')),
+    }))
+    .with({ difference: P.select() }, (diff): ExpandTree => ({
       kind: 'exclusion',
-      base: mapNode(prop(difference, 'base')),
-      subtract: mapNode(prop(difference, 'subtract')),
-    };
-  }
-  const leaf = prop(node, 'leaf');
-  if (leaf !== undefined) return mapLeaf(leaf);
-  throw new OpenFgaError('internal', 'unrecognized expand node');
+      base: mapNode(prop(diff, 'base')),
+      subtract: mapNode(prop(diff, 'subtract')),
+    }))
+    .with({ leaf: P.select() }, (leaf): ExpandTree => mapLeaf(leaf))
+    .otherwise((): ExpandTree => {
+      throw new OpenFgaError('internal', 'unrecognized expand node');
+    });
 }
 
 function mapNodes(value: unknown): ExpandTree[] {
@@ -122,25 +124,21 @@ function mapNodes(value: unknown): ExpandTree[] {
 }
 
 function mapLeaf(leaf: unknown): ExpandTree {
-  const users = prop(leaf, 'users');
-  if (users !== undefined) {
-    const list = prop(users, 'users');
-    const arr = Array.isArray(list) ? list.filter((u): u is string => typeof u === 'string') : [];
-    return { kind: 'leaf-users', users: arr };
-  }
-  const computed = prop(leaf, 'computed');
-  if (computed !== undefined) {
-    return { kind: 'leaf-computed', userset: asString(prop(computed, 'userset')) };
-  }
-  const ttu = prop(leaf, 'tupleToUserset');
-  if (ttu !== undefined) {
-    return {
+  return match(leaf)
+    .with({ users: P.select() }, (users): ExpandTree => ({
+      kind: 'leaf-users',
+      users: readStringArray(prop(users, 'users')),
+    }))
+    .with({ computed: P.select() }, (computed): ExpandTree => ({
+      kind: 'leaf-computed',
+      userset: asString(prop(computed, 'userset')),
+    }))
+    .with({ tupleToUserset: P.select() }, (ttu): ExpandTree => ({
       kind: 'leaf-ttu',
       tupleset: asString(prop(ttu, 'tupleset')),
       computed: asString(prop(ttu, 'computed')),
-    };
-  }
-  return { kind: 'leaf-users', users: [] }; // empty leaf
+    }))
+    .otherwise((): ExpandTree => ({ kind: 'leaf-users', users: [] }));
 }
 
 export class OpenFgaDriver implements Driver {
