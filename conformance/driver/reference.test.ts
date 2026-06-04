@@ -1,10 +1,10 @@
 import { assert, assertEquals } from '@std/assert';
 import type { Driver } from '@/driver/types.ts';
-import type { TestCase } from '@/ir/types.ts';
+import type { ExpandTree, TestCase } from '@/ir/types.ts';
 import { ReferenceDriver } from '@/driver/reference.ts';
 import { runCoreContract, runExpandStructuralContract } from '@/driver/contract.ts';
 import { commonCoreFixtures } from '@/fixtures/common-core.ts';
-import { flattenExpandTree } from '@/normalize/expand.ts';
+import { expandTreesEqual } from '@/normalize/expand.ts';
 
 // The reference passes the core contract AND (sharing our recursive expand convention) the structural-expand one.
 runCoreContract('reference', () => new ReferenceDriver());
@@ -51,12 +51,20 @@ Deno.test('reference listObjects finds all granting objects (C6)', async () => {
   assertEquals(bob.value, ['document:1']); // via editor (union)
 });
 
-Deno.test('reference expand flattens to the set check admits (C6)', async () => {
+Deno.test('reference expand is the shallow tree (C6 viewer)', async () => {
   const c6 = commonCoreFixtures.find((f) => f.tag === 'C6');
   assert(c6 !== undefined);
   const d = new ReferenceDriver();
   await load(d, c6.case);
+  // viewer = [user] or editor → shallow: direct users leaf + a computed pointer (NOT expanded).
   const r = await d.expand({ object: 'document:1', relation: 'viewer' });
   assert(r.ok);
-  assertEquals(flattenExpandTree(r.value), ['user:anne', 'user:bob']);
+  const expected: ExpandTree = {
+    kind: 'union',
+    children: [
+      { kind: 'leaf-users', users: ['user:anne'] },
+      { kind: 'leaf-computed', userset: 'document:1#editor' },
+    ],
+  };
+  assert(expandTreesEqual(r.value, expected));
 });

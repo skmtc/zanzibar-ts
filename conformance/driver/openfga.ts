@@ -83,6 +83,66 @@ const tupleKey = (t: Tuple): { user: string; relation: string; object: string } 
   object: t.object,
 });
 
+// --- expand tree mapping: OpenFGA UsersetTree → our shallow ExpandTree (drops `name`) -----------
+
+/** Read a property off an unknown object without `any`/`as` (Reflect.get returns any → unknown). */
+function prop(value: unknown, key: string): unknown {
+  if (typeof value === 'object' && value !== null) return Reflect.get(value, key);
+  return undefined;
+}
+
+const asString = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+function mapExpandTree(response: unknown): ExpandTree {
+  return mapNode(prop(prop(response, 'tree'), 'root'));
+}
+
+function mapNode(node: unknown): ExpandTree {
+  const union = prop(node, 'union');
+  if (union !== undefined) return { kind: 'union', children: mapNodes(prop(union, 'nodes')) };
+  const intersection = prop(node, 'intersection');
+  if (intersection !== undefined) {
+    return { kind: 'intersection', children: mapNodes(prop(intersection, 'nodes')) };
+  }
+  const difference = prop(node, 'difference');
+  if (difference !== undefined) {
+    return {
+      kind: 'exclusion',
+      base: mapNode(prop(difference, 'base')),
+      subtract: mapNode(prop(difference, 'subtract')),
+    };
+  }
+  const leaf = prop(node, 'leaf');
+  if (leaf !== undefined) return mapLeaf(leaf);
+  throw new OpenFgaError('internal', 'unrecognized expand node');
+}
+
+function mapNodes(value: unknown): ExpandTree[] {
+  return Array.isArray(value) ? value.map(mapNode) : [];
+}
+
+function mapLeaf(leaf: unknown): ExpandTree {
+  const users = prop(leaf, 'users');
+  if (users !== undefined) {
+    const list = prop(users, 'users');
+    const arr = Array.isArray(list) ? list.filter((u): u is string => typeof u === 'string') : [];
+    return { kind: 'leaf-users', users: arr };
+  }
+  const computed = prop(leaf, 'computed');
+  if (computed !== undefined) {
+    return { kind: 'leaf-computed', userset: asString(prop(computed, 'userset')) };
+  }
+  const ttu = prop(leaf, 'tupleToUserset');
+  if (ttu !== undefined) {
+    return {
+      kind: 'leaf-ttu',
+      tupleset: asString(prop(ttu, 'tupleset')),
+      computed: asString(prop(ttu, 'computed')),
+    };
+  }
+  return { kind: 'leaf-users', users: [] }; // empty leaf
+}
+
 export class OpenFgaDriver implements Driver {
   readonly name = 'openfga';
   readonly expandMode: ExpandMode = 'structural';
@@ -134,8 +194,15 @@ export class OpenFgaDriver implements Driver {
     });
   }
 
-  expand(_request: ExpandRequest): Promise<EngineResult<ExpandTree>> {
-    return Promise.resolve({ ok: false, error: 'unsupported' }); // Issues P2 — shallow tree, unreconciled
+  expand(request: ExpandRequest): Promise<EngineResult<ExpandTree>> {
+    return this.#guard(async () => {
+      const { storeId, modelId } = this.#require();
+      const res = await this.#post(`/stores/${storeId}/expand`, {
+        authorization_model_id: modelId,
+        tuple_key: { object: request.object, relation: request.relation },
+      });
+      return mapExpandTree(res);
+    });
   }
 
   listObjects(request: ListObjectsRequest): Promise<EngineResult<readonly string[]>> {

@@ -28,7 +28,7 @@ class AlwaysAllowDriver implements Driver {
     return Promise.resolve({ ok: true, value: true });
   }
   expand(_request: ExpandRequest): Promise<EngineResult<ExpandTree>> {
-    return Promise.resolve({ ok: true, value: { kind: 'leaf', users: [] } });
+    return Promise.resolve({ ok: true, value: { kind: 'leaf-users', users: [] } });
   }
   listObjects(_request: ListObjectsRequest): Promise<EngineResult<readonly string[]>> {
     return Promise.resolve({ ok: true, value: [] });

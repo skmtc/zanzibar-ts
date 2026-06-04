@@ -148,57 +148,44 @@ function grantedDirectly(
 }
 
 export function expand(ctx: EvalCtx, request: { object: string; relation: string }): ExpandTree {
-  return expandRelation(ctx, request.object, request.relation, new Set());
+  const rewrite = relationRewrite(ctx.model, request.object, request.relation);
+  return expandNode(ctx, rewrite, request.object, request.relation);
 }
 
-function expandRelation(
-  ctx: EvalCtx,
-  object: string,
-  relation: string,
-  visited: Set<string>,
-): ExpandTree {
-  const rewrite = relationRewrite(ctx.model, object, relation);
-  const key = `${object}#${relation}`;
-  if (visited.has(key)) return { kind: 'leaf', users: [] }; // cycle guard (fenced)
-  visited.add(key);
-  const tree = expandNode(ctx, rewrite, object, relation, visited);
-  visited.delete(key);
-  return tree;
-}
-
+// SHALLOW (matches OpenFGA): computed/TTU become pointer leaves; no recursion, no cycle guard needed.
 function expandNode(
   ctx: EvalCtx,
   node: OpenFgaUserset,
   object: string,
   ownerRelation: string,
-  visited: Set<string>,
 ): ExpandTree {
   return match(node)
     .with({ this: P._ }, (): ExpandTree => ({
-      kind: 'leaf',
+      kind: 'leaf-users',
       users: sortUnique([...ctx.store.subjectsFor(object, ownerRelation)]),
     }))
     .with({ computedUserset: P.select() }, (cu): ExpandTree => ({
-      kind: 'computed',
-      relation: cu.relation,
-      child: expandRelation(ctx, object, cu.relation, visited),
+      kind: 'leaf-computed',
+      userset: `${object}#${cu.relation}`,
     }))
     .with({ union: P.select() }, (u): ExpandTree => ({
       kind: 'union',
-      children: u.child.map((c) => expandNode(ctx, c, object, ownerRelation, visited)),
+      children: u.child.map((c) => expandNode(ctx, c, object, ownerRelation)),
     }))
     .with({ intersection: P.select() }, (i): ExpandTree => ({
       kind: 'intersection',
-      children: i.child.map((c) => expandNode(ctx, c, object, ownerRelation, visited)),
+      children: i.child.map((c) => expandNode(ctx, c, object, ownerRelation)),
     }))
     .with({ difference: P.select() }, (d): ExpandTree => ({
       kind: 'exclusion',
-      base: expandNode(ctx, d.base, object, ownerRelation, visited),
-      subtract: expandNode(ctx, d.subtract, object, ownerRelation, visited),
+      base: expandNode(ctx, d.base, object, ownerRelation),
+      subtract: expandNode(ctx, d.subtract, object, ownerRelation),
     }))
-    .with({ tupleToUserset: P._ }, (): ExpandTree => {
-      throw new ReferenceEvalError('unsupported', 'tuple-to-userset (C9+) is Phase 4');
-    })
+    .with({ tupleToUserset: P.select() }, (t): ExpandTree => ({
+      kind: 'leaf-ttu',
+      tupleset: t.tupleset.relation,
+      computed: t.computedUserset.relation,
+    }))
     .exhaustive();
 }
 

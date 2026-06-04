@@ -6,7 +6,7 @@ import { match } from 'ts-pattern';
 import type { EngineResult, ExpandMode } from '@/driver/types.ts';
 import type { ExpandTree, FenceReason, TriState } from '@/ir/types.ts';
 import { idSetsEqual } from '@/normalize/order.ts';
-import { expandTreesEqual, flattenExpandTree } from '@/normalize/expand.ts';
+import { expandTreesEqual } from '@/normalize/expand.ts';
 
 export type Comparison =
   | { readonly equal: true }
@@ -56,10 +56,9 @@ export function compareExpand(
       if (modeA === 'structural' && modeB === 'structural') {
         return expandTreesEqual(x.value, y.value) ? EQUAL : unequal('expand: trees differ');
       }
-      // At least one engine can't produce a comparable tree → compare resolved sets only.
-      return idSetsEqual(flattenExpandTree(x.value), flattenExpandTree(y.value))
-        ? EQUAL
-        : unequal('expand: flattened sets differ');
+      // `flattened`-mode (SpiceDB) resolved-set comparison is a Phase 5 concern (shallow trees have
+      // unresolved pointers); no flattened driver exists yet.
+      return unequal('expand: flattened-mode comparison deferred to Phase 5');
     })
     .otherwise(() => unequal('expand: one errored, one resolved'));
 }

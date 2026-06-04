@@ -2,7 +2,7 @@ import { assert, assertEquals } from '@std/assert';
 import type { ExpandTree } from '@/ir/types.ts';
 import type { EngineResult } from '@/driver/types.ts';
 import { idSetsEqual, sortUnique } from '@/normalize/order.ts';
-import { expandTreesEqual, flattenExpandTree } from '@/normalize/expand.ts';
+import { expandTreesEqual } from '@/normalize/expand.ts';
 import {
   compareCheck,
   compareExpand,
@@ -36,7 +36,7 @@ Deno.test('idSetsEqual ignores order and duplicates', () => {
 
 // --- expand canonicalization --------------------------------------------------------------------
 
-const leaf = (...users: string[]): ExpandTree => ({ kind: 'leaf', users });
+const leaf = (...users: string[]): ExpandTree => ({ kind: 'leaf-users', users });
 
 Deno.test('union children reordered compare equal', () => {
   const a: ExpandTree = { kind: 'union', children: [leaf('user:anne'), leaf('user:bob')] };
@@ -62,33 +62,26 @@ Deno.test('exclusion base/subtract swap compares UNEQUAL', () => {
   assert(!expandTreesEqual(a, b));
 });
 
-// --- flattened-set extractor (set algebra) ------------------------------------------------------
+// --- shallow leaves (computed pointers, not recursed) -------------------------------------------
 
-Deno.test('flatten resolves union ∪', () => {
-  const t: ExpandTree = { kind: 'union', children: [leaf('user:a', 'user:b'), leaf('user:c')] };
-  assertEquals(flattenExpandTree(t), ['user:a', 'user:b', 'user:c']);
+Deno.test('leaf-computed compares by userset pointer', () => {
+  const a: ExpandTree = { kind: 'leaf-computed', userset: 'document:1#viewer' };
+  const b: ExpandTree = { kind: 'leaf-computed', userset: 'document:1#viewer' };
+  const c: ExpandTree = { kind: 'leaf-computed', userset: 'document:1#editor' };
+  assert(expandTreesEqual(a, b));
+  assert(!expandTreesEqual(a, c));
 });
 
-Deno.test('flatten resolves intersection ∩', () => {
-  const t: ExpandTree = {
-    kind: 'intersection',
-    children: [leaf('user:a', 'user:b'), leaf('user:b', 'user:c')],
+Deno.test('union mixing direct users and a computed pointer canonicalizes order-independently', () => {
+  const a: ExpandTree = {
+    kind: 'union',
+    children: [leaf('user:anne'), { kind: 'leaf-computed', userset: 'document:1#editor' }],
   };
-  assertEquals(flattenExpandTree(t), ['user:b']);
-});
-
-Deno.test('flatten resolves exclusion base \\ subtract through nesting', () => {
-  const t: ExpandTree = {
-    kind: 'exclusion',
-    base: { kind: 'union', children: [leaf('user:a', 'user:b'), leaf('user:c')] },
-    subtract: leaf('user:b'),
+  const b: ExpandTree = {
+    kind: 'union',
+    children: [{ kind: 'leaf-computed', userset: 'document:1#editor' }, leaf('user:anne')],
   };
-  assertEquals(flattenExpandTree(t), ['user:a', 'user:c']);
-});
-
-Deno.test('flatten descends through computed/ttu wrappers', () => {
-  const t: ExpandTree = { kind: 'computed', relation: 'viewer', child: leaf('user:a') };
-  assertEquals(flattenExpandTree(t), ['user:a']);
+  assert(expandTreesEqual(a, b));
 });
 
 // --- tri-state ----------------------------------------------------------------------------------
@@ -117,11 +110,16 @@ Deno.test('two errors agree at tri-state regardless of category', () => {
 
 // --- expand comparison modes --------------------------------------------------------------------
 
-Deno.test('structurally different trees: unequal in structural mode, equal flattened', () => {
+Deno.test('structurally different trees are unequal in structural mode', () => {
   const a = tree({ kind: 'union', children: [leaf('user:a'), leaf('user:b')] });
   const b = tree(leaf('user:a', 'user:b'));
   assert(!compareExpand(a, b, 'structural', 'structural').equal);
-  assert(compareExpand(a, b, 'structural', 'flattened').equal);
+});
+
+Deno.test('flattened-mode expand comparison is deferred (Phase 5)', () => {
+  const a = tree(leaf('user:a'));
+  const b = tree(leaf('user:a'));
+  assert(!compareExpand(a, b, 'structural', 'flattened').equal); // not yet supported
 });
 
 Deno.test('both-error expand agrees; mixed disagrees', () => {

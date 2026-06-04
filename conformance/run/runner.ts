@@ -21,7 +21,7 @@ import {
   toCheckTriState,
 } from '@/normalize/compare.ts';
 import { idSetsEqual } from '@/normalize/order.ts';
-import { expandTreesEqual, flattenExpandTree } from '@/normalize/expand.ts';
+import { expandTreesEqual } from '@/normalize/expand.ts';
 
 export interface RunFailure {
   readonly case: string;
@@ -58,9 +58,8 @@ function expandMatches(
 ): boolean {
   if (expected === 'error') return !result.ok;
   if (!result.ok) return false;
-  return mode === 'structural'
-    ? expandTreesEqual(result.value, expected)
-    : idSetsEqual(flattenExpandTree(result.value), flattenExpandTree(expected));
+  if (mode !== 'structural') return false; // flattened-mode expand goldens deferred to Phase 5
+  return expandTreesEqual(result.value, expected);
 }
 
 /** Per-case lifecycle: reset + loadModel once, then additive stages; invoke `onStage` after each. */

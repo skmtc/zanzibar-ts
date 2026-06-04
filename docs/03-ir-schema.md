@@ -137,26 +137,31 @@ so imported cases never carry it — it is for curated/generated divergence case
 
 ## 5. Expand tree (canonical form)
 
-Expand returns a userset tree. Engines order children differently, so the IR's canonical form is
-**order-independent at every set node** (children compared as multisets after recursive
-canonicalization — matrix §5 "set ordering", normalizer in `conformance/normalize`).
+Expand returns OpenFGA's `UsersetTree`, which is **SHALLOW** — a single level of the queried
+`object#relation`. Computed usersets and TTUs are **pointer leaves**, NOT recursed into (verified
+empirically against the live server, 2026-06-04: `expand(can_view)` →
+`union[leaf-computed "document:1#viewer", leaf-computed "document:1#editor"]`). Per "match OpenFGA",
+our reference + engine produce this same shape, so ours / reference / OpenFGA compare structurally.
 
 ```
 ExpandTree =
-  | { kind: "leaf",         users: Subject[] }                 // sorted set of resolved subjects
-  | { kind: "union",        children: ExpandTree[] }           // children order-independent
-  | { kind: "intersection", children: ExpandTree[] }           // children order-independent
+  | { kind: "union",        children: ExpandTree[] }            // children order-independent
+  | { kind: "intersection", children: ExpandTree[] }            // children order-independent
   | { kind: "exclusion",    base: ExpandTree, subtract: ExpandTree }   // ORDER-DEPENDENT (base ≠ subtract)
-  | { kind: "computed",     relation: string, child: ExpandTree }
-  | { kind: "ttu",          tupleset: string, computedRelation: string, child: ExpandTree }  // C9+, second pass
+  | { kind: "leaf-users",   users: Subject[] }                  // `this` — directly-stored subjects (sorted)
+  | { kind: "leaf-computed", userset: string }                  // computed pointer "object#relation" (no recursion)
+  | { kind: "leaf-ttu",     tupleset: string, computed: string }  // C9+ pointer (Phase 4)
 ```
 
-Canonicalization rules (enforced by the normalizer, asserted in CHECKLIST §0.4):
+Canonicalization rules (`conformance/normalize/expand.ts`):
 
-- `leaf.users` sorted by total subject order.
-- `union` / `intersection` children sorted by a stable structural key, then compared as multisets —
-  reordering members is equal; *changing* members is unequal.
-- `exclusion` is **not** symmetric: swapping `base`/`subtract` must compare **unequal**.
+- `leaf-users.users` sorted by total subject order.
+- `union` / `intersection` children sorted by a stable structural key — reordering members is equal,
+  *changing* members is unequal.
+- `exclusion` is **not** symmetric: swapping `base`/`subtract` compares **unequal**.
+
+There is no pure tree→resolved-set "flatten": a `leaf-computed` is an unresolved pointer. A
+resolved-set comparison (needed for SpiceDB, whose expand shape differs) is a Phase 5 concern.
 
 ---
 

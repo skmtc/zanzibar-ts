@@ -26,13 +26,14 @@ sets, not order.
 
 ## 3. Expand trees (`expand.ts`)
 
-- `canonicalizeExpandTree` — recursively: sort `leaf.users`; order `union`/`intersection` children by
-  a stable structural key; **`exclusion` stays ordered** (`base` ≠ `subtract`); recurse through
-  `computed`/`ttu`.
-- `expandTreesEqual` — equality of canonical forms (structural compare).
-- `flattenExpandTree` — evaluates the set algebra (∪ / ∩ / `base \ subtract`) to the resolved, sorted
-  subject set. This is the comparable form for `flattened`-mode engines and the cross-check that
-  `flatten(expand) == { s : check(s) }` (CHECKLIST 3.6b).
+Trees are **shallow** (OpenFGA-shaped, docs/03 §5): computed/TTU are pointer leaves.
+
+- `canonicalizeExpandTree` — sort `leaf-users.users`; order `union`/`intersection` children by a
+  stable structural key; **`exclusion` stays ordered** (`base` ≠ `subtract`); `leaf-computed` /
+  `leaf-ttu` are atomic.
+- `expandTreesEqual` — equality of canonical forms. Used for ours / reference / OpenFGA (all shallow).
+- **No tree→set flatten:** a `leaf-computed` pointer can't be resolved from the tree alone. A
+  resolved-set comparison (for SpiceDB, whose expand shape diverges) is deferred to Phase 5.
 
 ## 4. Comparison (`compare.ts`)
 
@@ -42,8 +43,8 @@ sets, not order.
 
 | pair | compare |
 |---|---|
-| structural ↔ structural | `expandTreesEqual` |
-| any with a `flattened` side | `flattenExpandTree` both → `idSetsEqual` |
+| structural ↔ structural | `expandTreesEqual` (ours / reference / OpenFGA — all shallow) |
+| any with a `flattened` side | deferred to Phase 5 (no flattened driver exists yet) |
 
 ## 5. The cross-compare gate & excluded divergences
 
@@ -54,7 +55,7 @@ Excluded/fenced divergences — do **not** treat as bugs (matrix §4 fenced, §5
 |---|---|
 | error vs `false` | tri-state collapses categories; compare tri-state |
 | set ordering | `sortUnique` before compare |
-| expand-tree shape (SpiceDB) | `flattened` set compare, not structural |
+| expand-tree shape | ours/reference/OpenFGA share OpenFGA's shallow shape → structural; SpiceDB resolved-set compare (Phase 5) |
 | listObjects result limit | corpus under cap; near-cap fenced |
 | cycle / max-depth | excluded from common core; tested per-engine |
 | wildcard × exclusion | fenced; engine-specific |

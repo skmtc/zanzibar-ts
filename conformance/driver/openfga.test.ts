@@ -2,7 +2,7 @@ import { assert, assertEquals } from '@std/assert';
 import type { TestSuite } from '@/ir/types.ts';
 import { OpenFgaDriver } from '@/driver/openfga.ts';
 import { ReferenceDriver } from '@/driver/reference.ts';
-import { runCoreContract } from '@/driver/contract.ts';
+import { runCoreContract, runExpandStructuralContract } from '@/driver/contract.ts';
 import { commonCoreFixtures } from '@/fixtures/common-core.ts';
 import { runDifferential, runGolden } from '@/run/runner.ts';
 import { oraclesEnabled } from '@/run/oracles-enabled.ts';
@@ -11,8 +11,10 @@ import { oraclesEnabled } from '@/run/oracles-enabled.ts';
 if (oraclesEnabled()) {
   const fixtureSuite: TestSuite = { tests: commonCoreFixtures.map((f) => f.case) };
 
-  // OpenFGA passes the engine-agnostic contract (expand is excluded — Issues P2).
+  // OpenFGA passes the engine-agnostic contract AND the shallow-expand structural contract — i.e. our
+  // reconciled expand IR matches what the live engine returns.
   runCoreContract('openfga', () => new OpenFgaDriver());
+  runExpandStructuralContract('openfga', () => new OpenFgaDriver());
 
   // The headline: our reference's semantics match real OpenFGA on the common core.
   Deno.test('differential: openfga ↔ reference agree on C1–C8 (check + listObjects)', async () => {

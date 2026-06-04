@@ -123,11 +123,11 @@ export function runCoreContract(label: string, makeDriver: () => Driver): void {
 }
 
 /**
- * The structural-expand contract — only for drivers sharing our (recursive) expand-tree convention
- * (ours + reference). OpenFGA's expand is shallow (Issues P2) and is excluded until reconciled.
+ * The structural-expand contract. Expand trees are SHALLOW (OpenFGA-shaped): computed usersets are
+ * pointer leaves, not recursed. Ours, the reference, AND OpenFGA all satisfy it (post-reconciliation).
  */
 export function runExpandStructuralContract(label: string, makeDriver: () => Driver): void {
-  Deno.test(`${label}: expand of a union resolves to the canonical tree`, async () => {
+  Deno.test(`${label}: expand of a union is the shallow canonical tree`, async () => {
     const d = makeDriver();
     await d.loadModel(MODEL);
     await d.writeTuples([
@@ -136,11 +136,12 @@ export function runExpandStructuralContract(label: string, makeDriver: () => Dri
     ]);
     const r = await d.expand({ object: 'document:1', relation: 'can_view' });
     assert(r.ok);
+    // can_view = viewer ∪ editor (both computed) → shallow: pointer leaves, NOT expanded members.
     const expected: ExpandTree = {
       kind: 'union',
       children: [
-        { kind: 'computed', relation: 'viewer', child: { kind: 'leaf', users: ['user:anne'] } },
-        { kind: 'computed', relation: 'editor', child: { kind: 'leaf', users: ['user:bob'] } },
+        { kind: 'leaf-computed', userset: 'document:1#viewer' },
+        { kind: 'leaf-computed', userset: 'document:1#editor' },
       ],
     };
     assert(expandTreesEqual(r.value, expected), `expand tree mismatch: ${JSON.stringify(r.value)}`);

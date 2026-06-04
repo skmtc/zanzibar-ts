@@ -80,18 +80,16 @@ export interface Tuple {
 
 // --- Expand tree (canonical, order-independent at set nodes — docs/03 §5) -----------------------
 
+// Mirrors OpenFGA's Expand UsersetTree: SHALLOW — a single level of `object#relation`. Computed
+// usersets and TTUs are pointer LEAVES (not recursed), exactly as OpenFGA returns them (verified
+// against the live server, 2026-06-04). `name` is dropped (query context is fixed). docs/03 §5.
 export type ExpandTree =
-  | { readonly kind: 'leaf'; readonly users: readonly SubjectString[] }
   | { readonly kind: 'union'; readonly children: readonly ExpandTree[] }
   | { readonly kind: 'intersection'; readonly children: readonly ExpandTree[] }
   | { readonly kind: 'exclusion'; readonly base: ExpandTree; readonly subtract: ExpandTree }
-  | { readonly kind: 'computed'; readonly relation: string; readonly child: ExpandTree }
-  | {
-    readonly kind: 'ttu';
-    readonly tupleset: string;
-    readonly computedRelation: string;
-    readonly child: ExpandTree;
-  };
+  | { readonly kind: 'leaf-users'; readonly users: readonly SubjectString[] } // `this` — direct subjects
+  | { readonly kind: 'leaf-computed'; readonly userset: string } // computed pointer, "object#relation"
+  | { readonly kind: 'leaf-ttu'; readonly tupleset: string; readonly computed: string }; // C9+ pointer
 
 // --- Assertions -------------------------------------------------------------------------------
 
