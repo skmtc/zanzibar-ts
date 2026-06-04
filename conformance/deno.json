@@ -7,7 +7,10 @@
     "./ir/subject": "./ir/subject.ts",
     "./ir/validate": "./ir/validate.ts",
     "./driver/types": "./driver/types.ts",
-    "./normalize/errors": "./normalize/errors.ts"
+    "./normalize/errors": "./normalize/errors.ts",
+    "./normalize/order": "./normalize/order.ts",
+    "./normalize/expand": "./normalize/expand.ts",
+    "./normalize/compare": "./normalize/compare.ts"
   },
   "imports": {
     "@/": "./"
