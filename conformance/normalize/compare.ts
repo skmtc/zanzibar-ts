@@ -56,9 +56,11 @@ export function compareExpand(
       if (modeA === 'structural' && modeB === 'structural') {
         return expandTreesEqual(x.value, y.value) ? EQUAL : unequal('expand: trees differ');
       }
-      // `flattened`-mode (SpiceDB) resolved-set comparison is a Phase 5 concern (shallow trees have
-      // unresolved pointers); no flattened driver exists yet.
-      return unequal('expand: flattened-mode comparison deferred to Phase 5');
+      // Expand-tree shape is a documented by-design divergence (matrix §5): a `flattened`-mode driver
+      // (SpiceDB) is NOT structurally cross-compared on expand — the differential runner skips it and
+      // corroborates SpiceDB on check + listObjects instead. Unreachable from the runner; kept as an
+      // explicit "not comparable" signal for direct callers.
+      return unequal('expand: flattened-mode trees are not structurally comparable (matrix §5)');
     })
     .otherwise(() => unequal('expand: one errored, one resolved'));
 }

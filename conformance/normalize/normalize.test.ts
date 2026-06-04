@@ -116,10 +116,12 @@ Deno.test('structurally different trees are unequal in structural mode', () => {
   assert(!compareExpand(a, b, 'structural', 'structural').equal);
 });
 
-Deno.test('flattened-mode expand comparison is deferred (Phase 5)', () => {
+Deno.test('flattened-mode expand is not structurally cross-compared (matrix §5)', () => {
   const a = tree(leaf('user:a'));
   const b = tree(leaf('user:a'));
-  assert(!compareExpand(a, b, 'structural', 'flattened').equal); // not yet supported
+  // SpiceDB (flattened) expand-tree shape diverges by design; the runner skips it, so this guard
+  // reports "not comparable" for any direct caller.
+  assert(!compareExpand(a, b, 'structural', 'flattened').equal);
 });
 
 Deno.test('both-error expand agrees; mixed disagrees', () => {

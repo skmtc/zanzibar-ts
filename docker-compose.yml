@@ -1,6 +1,6 @@
-# Differential-mode oracles (CHECKLIST §1.1). OpenFGA only for now; SpiceDB added in Phase 5.
+# Differential-mode oracles (CHECKLIST §1.1, §5.1). OpenFGA (canonical) + SpiceDB (Phase 5 corroboration).
 # Brought up via `deno task oracles:up` (waits for healthy), down via `deno task oracles:down`.
-# Version pinned for reproducibility — part of the reference-engine version matrix (Issues P3).
+# Versions pinned for reproducibility — part of the reference-engine version matrix (Issues P3).
 services:
   openfga:
     image: openfga/openfga:v1.17.0
@@ -10,6 +10,20 @@ services:
       - '8081:8081' # gRPC
     healthcheck:
       test: ['CMD', '/usr/local/bin/grpc_health_probe', '-addr=localhost:8081']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  spicedb:
+    image: authzed/spicedb:v1.40.0
+    # In-memory datastore; HTTP gateway enabled so the driver talks REST/fetch (no gRPC SDK in Deno,
+    # consistent with the no-SDK OpenFGA driver). Per-case isolation = schema write + delete-all in the driver.
+    command: serve --grpc-preshared-key "zts-dev-key" --http-enabled
+    ports:
+      - '50051:50051' # gRPC
+      - '8443:8443' # HTTP gateway (the spicedb driver talks to this)
+    healthcheck:
+      test: ['CMD', 'grpc_health_probe', '-addr=localhost:50051']
       interval: 3s
       timeout: 3s
       retries: 20

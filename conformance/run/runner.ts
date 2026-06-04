@@ -185,6 +185,10 @@ export async function runDifferential(
     for (const a of stage.expandAssertions ?? []) {
       const base = await canonical.expand(a.request);
       for (const other of others) {
+        // Expand-tree shape is a documented by-design divergence (matrix §5): structural-tree compare
+        // is only among structural-mode engines (ours / reference / openfga). A `flattened`-mode driver
+        // (SpiceDB) is corroborated on check + listObjects, not on expand-tree shape.
+        if (other.expandMode !== 'structural') continue;
         total += 1;
         const cmp = compareExpand(
           base,

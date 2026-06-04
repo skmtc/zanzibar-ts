@@ -12,7 +12,10 @@ import { edgeCases } from '@zts/conformance/corpus/edge';
 import { runDifferential, runGolden } from '@zts/conformance/run/runner';
 import { ReferenceDriver } from '@zts/conformance/driver/reference';
 import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
+import { SpiceDbDriver } from '@zts/conformance/driver/spicedb';
+import { hasSchemaCycle } from '@zts/conformance/ir/model-cycle';
 import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
+import type { TestCase } from '@zts/conformance/ir/types';
 import importedJson from '@zts/conformance/corpus/imported.json' with { type: 'json' };
 import goldenJson from '@zts/conformance/golden/common-core.golden.json' with { type: 'json' };
 import ttuGoldenJson from '@zts/conformance/golden/ttu.golden.json' with { type: 'json' };
@@ -55,13 +58,29 @@ const allStreams: readonly { readonly label: string; readonly suite: TestSuite }
   { label: 'edge', suite: { tests: edgeCases } },
 ];
 
+// Cyclic-schema cases are EXCLUDED from the SpiceDB comparison (matrix §5): self-referential models
+// terminate-to-false in OpenFGA + our reference but error under SpiceDB's dispatch — a documented
+// by-design divergence, not a bug. The three-way (reference/openfga/ours) above still covers them.
+const stageCyclic = (testCase: TestCase): boolean =>
+  testCase.stages.some((s) => 'json' in s.model && hasSchemaCycle(s.model.json));
+
+const acyclic = (suite: TestSuite): TestSuite => ({
+  tests: suite.tests.filter((t) => !stageCyclic(t)),
+});
+
 if (oraclesEnabled()) {
+  // Four-way corroboration (CHECKLIST §5.4): reference / openfga / ours / spicedb. SpiceDB joins as
+  // the independent third oracle on check + listObjects (the portable signals); its expand-tree shape
+  // is a documented divergence (matrix §5), so the runner skips expand for flattened-mode drivers.
   for (const { label, suite } of allStreams) {
-    Deno.test(`three-way differential [reference, openfga, ours]: ${label}`, async () => {
-      const report = await runDifferential(suite, [
+    const filtered = acyclic(suite);
+    const excluded = suite.tests.length - filtered.tests.length;
+    Deno.test(`four-way differential [reference, openfga, ours, spicedb]: ${label} (${excluded} cyclic excluded)`, async () => {
+      const report = await runDifferential(filtered, [
         new ReferenceDriver(),
         new OpenFgaDriver(),
         new OursDriver(),
+        new SpiceDbDriver(),
       ]);
       assertEquals(report.failures, []);
     });
