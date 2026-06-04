@@ -1,0 +1,136 @@
+// The driver contract suite (CHECKLIST §0.3/§1.x), parameterized over drivers. Every driver
+// (reference, openfga, ours, spicedb) must pass it; each wires itself in via `runDriverContract`.
+
+import { assert, assertEquals } from '@std/assert';
+import type { Driver } from '@/driver/types.ts';
+import type { ExpandTree } from '@/ir/types.ts';
+import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
+import { expandTreesEqual } from '@/normalize/expand.ts';
+
+const MODEL: OpenFgaJsonModel = {
+  schema_version: '1.1',
+  type_definitions: [
+    { type: 'user' },
+    {
+      type: 'document',
+      relations: {
+        viewer: { this: {} },
+        editor: { this: {} },
+        can_view: {
+          union: {
+            child: [
+              { computedUserset: { relation: 'viewer' } },
+              { computedUserset: { relation: 'editor' } },
+            ],
+          },
+        },
+      },
+      metadata: {
+        relations: {
+          viewer: { directly_related_user_types: [{ type: 'user' }] },
+          editor: { directly_related_user_types: [{ type: 'user' }] },
+        },
+      },
+    },
+  ],
+};
+
+export function runDriverContract(label: string, makeDriver: () => Driver): void {
+  const loaded = async (): Promise<Driver> => {
+    const driver = makeDriver();
+    await driver.loadModel(MODEL);
+    return driver;
+  };
+
+  Deno.test(`${label}: check on an unwritten tuple is false (not error)`, async () => {
+    const d = await loaded();
+    const r = await d.check({ object: 'document:1', relation: 'viewer', user: 'user:anne' });
+    assert(r.ok);
+    assertEquals(r.value, false);
+  });
+
+  Deno.test(`${label}: check after writing a direct tuple is true`, async () => {
+    const d = await loaded();
+    await d.writeTuples([{ object: 'document:1', relation: 'viewer', user: 'user:anne' }]);
+    const r = await d.check({ object: 'document:1', relation: 'viewer', user: 'user:anne' });
+    assert(r.ok);
+    assertEquals(r.value, true);
+  });
+
+  Deno.test(`${label}: writeTuples is idempotent`, async () => {
+    const d = await loaded();
+    const tuple = { object: 'document:1', relation: 'viewer', user: 'user:anne' };
+    await d.writeTuples([tuple]);
+    await d.writeTuples([tuple]);
+    const objects = await d.listObjects({
+      user: 'user:anne',
+      type: 'document',
+      relation: 'viewer',
+    });
+    assert(objects.ok);
+    assertEquals(objects.value, ['document:1']); // not duplicated
+  });
+
+  Deno.test(`${label}: listObjects returns a sorted set`, async () => {
+    const d = await loaded();
+    await d.writeTuples([
+      { object: 'document:2', relation: 'viewer', user: 'user:anne' },
+      { object: 'document:1', relation: 'viewer', user: 'user:anne' },
+    ]);
+    const r = await d.listObjects({ user: 'user:anne', type: 'document', relation: 'viewer' });
+    assert(r.ok);
+    assertEquals(r.value, ['document:1', 'document:2']);
+  });
+
+  Deno.test(`${label}: expand of a union resolves to the canonical tree`, async () => {
+    const d = await loaded();
+    await d.writeTuples([
+      { object: 'document:1', relation: 'viewer', user: 'user:anne' },
+      { object: 'document:1', relation: 'editor', user: 'user:bob' },
+    ]);
+    const r = await d.expand({ object: 'document:1', relation: 'can_view' });
+    assert(r.ok);
+    const expected: ExpandTree = {
+      kind: 'union',
+      children: [
+        { kind: 'computed', relation: 'viewer', child: { kind: 'leaf', users: ['user:anne'] } },
+        { kind: 'computed', relation: 'editor', child: { kind: 'leaf', users: ['user:bob'] } },
+      ],
+    };
+    assert(expandTreesEqual(r.value, expected), `expand tree mismatch: ${JSON.stringify(r.value)}`);
+  });
+
+  Deno.test(`${label}: unresolvable relation surfaces as error, not a throw`, async () => {
+    const d = await loaded();
+    const r = await d.check({ object: 'document:1', relation: 'nope', user: 'user:anne' });
+    assert(!r.ok);
+  });
+
+  Deno.test(`${label}: reset clears case state`, async () => {
+    const d = await loaded();
+    await d.writeTuples([{ object: 'document:1', relation: 'viewer', user: 'user:anne' }]);
+    await d.reset();
+    await d.loadModel(MODEL);
+    const r = await d.check({ object: 'document:1', relation: 'viewer', user: 'user:anne' });
+    assert(r.ok);
+    assertEquals(r.value, false);
+  });
+
+  Deno.test(`${label}: stages are additive within a case`, async () => {
+    const d = await loaded();
+    await d.writeTuples([{ object: 'document:1', relation: 'viewer', user: 'user:anne' }]); // stage 1
+    await d.writeTuples([{ object: 'document:1', relation: 'editor', user: 'user:bob' }]); // stage 2
+    const stillThere = await d.check({
+      object: 'document:1',
+      relation: 'viewer',
+      user: 'user:anne',
+    });
+    const viaEditor = await d.check({
+      object: 'document:1',
+      relation: 'can_view',
+      user: 'user:bob',
+    });
+    assert(stillThere.ok && stillThere.value);
+    assert(viaEditor.ok && viaEditor.value);
+  });
+}

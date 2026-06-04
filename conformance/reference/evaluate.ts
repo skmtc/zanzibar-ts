@@ -1,0 +1,216 @@
+// Brute-force reference evaluator (CHECKLIST §1.4). Interprets OpenFGA JSON DIRECTLY and naively —
+// no clever caching beyond a per-query memo for diamond correctness + cycle termination. Trustworthy
+// by inspection; it is the in-process oracle the real engine is property-tested against. Independent
+// of @zts/core (honest-oracle boundary). C1–C8 only; tuple-to-userset is Phase 4.
+
+import { match, P } from 'ts-pattern';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '@/ir/openfga-model.ts';
+import type { ExpandTree, SubjectString } from '@/ir/types.ts';
+import type { ErrorCategory } from '@/normalize/errors.ts';
+import { parseObject, parseSubject } from '@/ir/subject.ts';
+import { sortUnique } from '@/normalize/order.ts';
+import type { ReferenceStore } from '@/reference/store.ts';
+
+/** Thrown for evaluation errors; the driver maps `category` into the tri-state `error`. */
+export class ReferenceEvalError extends Error {
+  readonly category: ErrorCategory;
+  constructor(category: ErrorCategory, message: string) {
+    super(message);
+    this.name = 'ReferenceEvalError';
+    this.category = category;
+  }
+}
+
+export type ReferenceModel = ReadonlyMap<string, ReadonlyMap<string, OpenFgaUserset>>;
+
+export function buildReferenceModel(json: OpenFgaJsonModel): ReferenceModel {
+  const model = new Map<string, Map<string, OpenFgaUserset>>();
+  for (const def of json.type_definitions) {
+    const relations = new Map<string, OpenFgaUserset>();
+    for (const [name, userset] of Object.entries(def.relations ?? {})) relations.set(name, userset);
+    model.set(def.type, relations);
+  }
+  return model;
+}
+
+interface EvalCtx {
+  readonly model: ReferenceModel;
+  readonly store: ReferenceStore;
+}
+
+function objectType(object: string): string {
+  const parsed = parseObject(object);
+  if (!parsed.ok) throw new ReferenceEvalError('validation', parsed.error);
+  return parsed.value.type;
+}
+
+function relationRewrite(model: ReferenceModel, object: string, relation: string): OpenFgaUserset {
+  const type = objectType(object);
+  const relations = model.get(type);
+  if (relations === undefined) {
+    throw new ReferenceEvalError('type_not_found', `type "${type}" is not defined`);
+  }
+  const rewrite = relations.get(relation);
+  if (rewrite === undefined) {
+    throw new ReferenceEvalError(
+      'relation_not_found',
+      `relation "${relation}" not on type "${type}"`,
+    );
+  }
+  return rewrite;
+}
+
+type Memo = Map<string, boolean | 'pending'>;
+
+export function check(
+  ctx: EvalCtx,
+  request: { object: string; relation: string; subject: SubjectString },
+): boolean {
+  return resolveCheck(ctx, request.object, request.relation, request.subject, new Map());
+}
+
+function resolveCheck(
+  ctx: EvalCtx,
+  object: string,
+  relation: string,
+  subject: SubjectString,
+  memo: Memo,
+): boolean {
+  const rewrite = relationRewrite(ctx.model, object, relation);
+  const key = `${object}#${relation}@${subject}`;
+  const cached = memo.get(key);
+  if (cached === 'pending') return false; // cycle — fenced; just terminate
+  if (typeof cached === 'boolean') return cached;
+  memo.set(key, 'pending');
+  const result = evalNode(ctx, rewrite, object, relation, subject, memo);
+  memo.set(key, result);
+  return result;
+}
+
+function evalNode(
+  ctx: EvalCtx,
+  node: OpenFgaUserset,
+  object: string,
+  ownerRelation: string,
+  subject: SubjectString,
+  memo: Memo,
+): boolean {
+  return match(node)
+    .with({ this: P._ }, () => grantedDirectly(ctx, object, ownerRelation, subject, memo))
+    .with(
+      { computedUserset: P.select() },
+      (cu) => resolveCheck(ctx, object, cu.relation, subject, memo),
+    )
+    .with(
+      { union: P.select() },
+      (u) => u.child.some((c) => evalNode(ctx, c, object, ownerRelation, subject, memo)),
+    )
+    .with(
+      { intersection: P.select() },
+      (i) => i.child.every((c) => evalNode(ctx, c, object, ownerRelation, subject, memo)),
+    )
+    .with(
+      { difference: P.select() },
+      (d) =>
+        evalNode(ctx, d.base, object, ownerRelation, subject, memo) &&
+        !evalNode(ctx, d.subtract, object, ownerRelation, subject, memo),
+    )
+    .with({ tupleToUserset: P._ }, (): boolean => {
+      throw new ReferenceEvalError('unsupported', 'tuple-to-userset (C9+) is Phase 4');
+    })
+    .exhaustive();
+}
+
+/** Resolve a `this` node: a stored tuple grants directly, via wildcard, or via a userset member. */
+function grantedDirectly(
+  ctx: EvalCtx,
+  object: string,
+  relation: string,
+  subject: SubjectString,
+  memo: Memo,
+): boolean {
+  const query = parseSubject(subject);
+  for (const stored of ctx.store.subjectsFor(object, relation)) {
+    if (stored === subject) return true; // exact direct match
+    const parsed = parseSubject(stored);
+    if (!parsed.ok) continue;
+    const granted = match(parsed.value)
+      .with({ kind: 'direct' }, () => false) // already handled by the exact-match check
+      .with({ kind: 'wildcard' }, (w) => query.ok && query.value.type === w.type)
+      .with(
+        { kind: 'userset' },
+        (u) => resolveCheck(ctx, `${u.type}:${u.id}`, u.relation, subject, memo),
+      )
+      .exhaustive();
+    if (granted) return true;
+  }
+  return false;
+}
+
+export function expand(ctx: EvalCtx, request: { object: string; relation: string }): ExpandTree {
+  return expandRelation(ctx, request.object, request.relation, new Set());
+}
+
+function expandRelation(
+  ctx: EvalCtx,
+  object: string,
+  relation: string,
+  visited: Set<string>,
+): ExpandTree {
+  const rewrite = relationRewrite(ctx.model, object, relation);
+  const key = `${object}#${relation}`;
+  if (visited.has(key)) return { kind: 'leaf', users: [] }; // cycle guard (fenced)
+  visited.add(key);
+  const tree = expandNode(ctx, rewrite, object, relation, visited);
+  visited.delete(key);
+  return tree;
+}
+
+function expandNode(
+  ctx: EvalCtx,
+  node: OpenFgaUserset,
+  object: string,
+  ownerRelation: string,
+  visited: Set<string>,
+): ExpandTree {
+  return match(node)
+    .with({ this: P._ }, (): ExpandTree => ({
+      kind: 'leaf',
+      users: sortUnique([...ctx.store.subjectsFor(object, ownerRelation)]),
+    }))
+    .with({ computedUserset: P.select() }, (cu): ExpandTree => ({
+      kind: 'computed',
+      relation: cu.relation,
+      child: expandRelation(ctx, object, cu.relation, visited),
+    }))
+    .with({ union: P.select() }, (u): ExpandTree => ({
+      kind: 'union',
+      children: u.child.map((c) => expandNode(ctx, c, object, ownerRelation, visited)),
+    }))
+    .with({ intersection: P.select() }, (i): ExpandTree => ({
+      kind: 'intersection',
+      children: i.child.map((c) => expandNode(ctx, c, object, ownerRelation, visited)),
+    }))
+    .with({ difference: P.select() }, (d): ExpandTree => ({
+      kind: 'exclusion',
+      base: expandNode(ctx, d.base, object, ownerRelation, visited),
+      subtract: expandNode(ctx, d.subtract, object, ownerRelation, visited),
+    }))
+    .with({ tupleToUserset: P._ }, (): ExpandTree => {
+      throw new ReferenceEvalError('unsupported', 'tuple-to-userset (C9+) is Phase 4');
+    })
+    .exhaustive();
+}
+
+export function listObjects(
+  ctx: EvalCtx,
+  request: { subject: SubjectString; type: string; relation: string },
+): readonly string[] {
+  const matched: string[] = [];
+  for (const object of ctx.store.objectsOfType(request.type)) {
+    if (resolveCheck(ctx, object, request.relation, request.subject, new Map())) {
+      matched.push(object);
+    }
+  }
+  return sortUnique(matched);
+}
