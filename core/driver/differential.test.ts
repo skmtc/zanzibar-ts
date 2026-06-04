@@ -13,6 +13,7 @@ import { runDifferential, runGolden } from '@zts/conformance/run/runner';
 import { ReferenceDriver } from '@zts/conformance/driver/reference';
 import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
 import { SpiceDbDriver } from '@zts/conformance/driver/spicedb';
+import { DatalogDriver } from '@zts/conformance/driver/datalog';
 import { hasSchemaCycle } from '@zts/conformance/ir/model-cycle';
 import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
 import type { TestCase } from '@zts/conformance/ir/types';
@@ -68,19 +69,38 @@ const acyclic = (suite: TestSuite): TestSuite => ({
   tests: suite.tests.filter((t) => !stageCyclic(t)),
 });
 
+// Offline three-way [reference, ours, datalog] — runs EVERY commit (no Docker). The Datalog oracle
+// (CHECKLIST §8.4) is a third, paradigm-independent interpreter: bottom-up stratified fixpoint vs the
+// top-down recursion shared by ours + the reference. It corroborates check + listObjects (it is
+// flattened-mode, so the runner skips its expand-tree shape — matrix §5, same as SpiceDB). Cyclic-schema
+// cases are excluded for parity with the live lane (the structural three-way still covers them).
+for (const { label, suite } of allStreams) {
+  const filtered = acyclic(suite);
+  Deno.test(`offline differential [reference, ours, datalog]: ${label}`, async () => {
+    const report = await runDifferential(filtered, [
+      new ReferenceDriver(),
+      new OursDriver(),
+      new DatalogDriver(),
+    ]);
+    assertEquals(report.failures, []);
+    assert(report.total > 0);
+  });
+}
+
 if (oraclesEnabled()) {
-  // Four-way corroboration (CHECKLIST §5.4): reference / openfga / ours / spicedb. SpiceDB joins as
-  // the independent third oracle on check + listObjects (the portable signals); its expand-tree shape
-  // is a documented divergence (matrix §5), so the runner skips expand for flattened-mode drivers.
+  // Five-way corroboration (CHECKLIST §5.4 + §8.4): reference / openfga / ours / spicedb / datalog.
+  // SpiceDB + Datalog join as independent oracles on check + listObjects (the portable signals); both
+  // are flattened-mode, so the runner skips their expand-tree shape (a documented divergence, matrix §5).
   for (const { label, suite } of allStreams) {
     const filtered = acyclic(suite);
     const excluded = suite.tests.length - filtered.tests.length;
-    Deno.test(`four-way differential [reference, openfga, ours, spicedb]: ${label} (${excluded} cyclic excluded)`, async () => {
+    Deno.test(`five-way differential [reference, openfga, ours, spicedb, datalog]: ${label} (${excluded} cyclic excluded)`, async () => {
       const report = await runDifferential(filtered, [
         new ReferenceDriver(),
         new OpenFgaDriver(),
         new OursDriver(),
         new SpiceDbDriver(),
+        new DatalogDriver(),
       ]);
       assertEquals(report.failures, []);
     });

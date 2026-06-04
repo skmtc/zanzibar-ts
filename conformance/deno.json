@@ -30,6 +30,8 @@
     "./run/oracles-enabled": "./run/oracles-enabled.ts",
     "./translate/ofga-to-spicedb": "./translate/ofga-to-spicedb.ts",
     "./driver/spicedb": "./driver/spicedb.ts",
+    "./driver/datalog": "./driver/datalog.ts",
+    "./oracle-datalog/program": "./oracle-datalog/program.ts",
     "./gates/coverage-matrix": "./gates/coverage-matrix.ts",
     "./run/runner": "./run/runner.ts",
     "./load/loader": "./load/loader.ts",
