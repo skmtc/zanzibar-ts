@@ -51,6 +51,18 @@ export const COVERAGE_CELLS: readonly CoverageCell[] = [
     description: 'exclusion with a direct base ([user] but not X)',
     tags: ['C8'],
   },
+  // Phase 4 — TTU + nesting (C9–C11).
+  { id: 'C9:ttu-arrow', description: 'tuple-to-userset arrow (viewer from parent)', tags: ['C9'] },
+  {
+    id: 'C10:ttu-union',
+    description: 'union of a direct base and a TTU arrow ([user] or viewer from parent)',
+    tags: ['C10'],
+  },
+  {
+    id: 'C11:nested-set-ops',
+    description: 'a set operator nested inside another ((a or b) and c)',
+    tags: ['C11'],
+  },
 ];
 
 export function cellIds(): readonly string[] {

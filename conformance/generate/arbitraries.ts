@@ -93,3 +93,91 @@ export const arbScenario: fc.Arbitrary<Scenario> = arbOps.chain((ops) => {
   );
   return fc.record({ model: fc.constant(built.model), tuples: arbTuples, checks: arbChecks });
 });
+
+// --- TTU (C9–C11, Phase 4) ---------------------------------------------------------------------
+// A fixed `document → folder` arrow model; only tuples + queries vary. `document.viewer` is the C10
+// blend (`[user] or viewer from parent`), so both the direct branch and the arrow branch are fuzzed,
+// and documents may have multiple parents (the arrow's "any parent grants" OR). Single-level on
+// purpose — no folder→folder parent — so no data cycles arise to confuse the fuzz comparison.
+
+const TTU_MODEL: OpenFgaJsonModel = {
+  schema_version: '1.1',
+  type_definitions: [
+    { type: 'user' },
+    {
+      type: 'folder',
+      relations: { viewer: { this: {} } },
+      metadata: { relations: { viewer: { directly_related_user_types: [{ type: 'user' }] } } },
+    },
+    {
+      type: 'document',
+      relations: {
+        parent: { this: {} },
+        viewer: {
+          union: {
+            child: [
+              { this: {} },
+              {
+                tupleToUserset: {
+                  tupleset: { relation: 'parent' },
+                  computedUserset: { relation: 'viewer' },
+                },
+              },
+            ],
+          },
+        },
+      },
+      metadata: {
+        relations: {
+          parent: { directly_related_user_types: [{ type: 'folder' }] },
+          viewer: { directly_related_user_types: [{ type: 'user' }] },
+        },
+      },
+    },
+  ],
+};
+
+const FOLDERS: readonly string[] = ['folder:f0', 'folder:f1', 'folder:f2'];
+const DOCS: readonly string[] = ['document:d0', 'document:d1', 'document:d2'];
+
+export interface TtuScenario {
+  readonly model: OpenFgaJsonModel;
+  readonly tuples: readonly Tuple[];
+  readonly checks: readonly {
+    readonly object: string;
+    readonly relation: string;
+    readonly user: string;
+  }[];
+  readonly listObjects: readonly { readonly user: string }[];
+}
+
+export const arbTtuScenario: fc.Arbitrary<TtuScenario> = fc.record({
+  folderViewers: fc.array(
+    fc.record({ folder: fc.constantFrom(...FOLDERS), user: fc.constantFrom(...USERS) }),
+    { maxLength: 6 },
+  ),
+  docParents: fc.array(
+    fc.record({ doc: fc.constantFrom(...DOCS), folder: fc.constantFrom(...FOLDERS) }),
+    { maxLength: 6 },
+  ),
+  docDirect: fc.array(
+    fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
+    { maxLength: 6 },
+  ),
+  checks: fc.array(
+    fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
+    { minLength: 1, maxLength: 6 },
+  ),
+}).map(({ folderViewers, docParents, docDirect, checks }): TtuScenario => {
+  const tuples: Tuple[] = [
+    ...folderViewers.map((r) => ({ object: r.folder, relation: 'viewer', user: r.user })),
+    ...docParents.map((r) => ({ object: r.doc, relation: 'parent', user: r.folder })),
+    ...docDirect.map((r) => ({ object: r.doc, relation: 'viewer', user: r.user })),
+  ];
+  return {
+    model: TTU_MODEL,
+    tuples,
+    checks: checks.map((c) => ({ object: c.doc, relation: 'viewer', user: c.user })),
+    listObjects: USERS.map((user) => ({ user })),
+  };
+});

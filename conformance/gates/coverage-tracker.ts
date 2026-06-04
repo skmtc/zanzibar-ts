@@ -37,11 +37,13 @@ function classifyRelation(
   match(userset)
     .with({ this: P._ }, () => {}) // covered via DRUT
     .with({ computedUserset: P._ }, () => hit.add('C5:computed-alias'))
-    .with({ tupleToUserset: P._ }, () => {}) // C9+, out of scope
+    .with({ tupleToUserset: P._ }, () => hit.add('C9:ttu-arrow')) // C9 — the bare arrow
     .with({ union: P.select() }, (u) => {
       const hasThisChild = u.child.some((c) => hasThis(c));
       const hasComputed = u.child.some((c) => 'computedUserset' in c);
+      const hasTtuChild = u.child.some((c) => 'tupleToUserset' in c);
       if (hasThisChild && hasComputed) hit.add('C6:union-this-computed');
+      if (hasThisChild && hasTtuChild) hit.add('C10:ttu-union'); // C10 — direct base + arrow
       if (u.child.length >= 3) hit.add('C6:union-multi-child');
       if (!hasThisChild) hit.add('C6:union-computed-only');
     })
@@ -52,6 +54,24 @@ function classifyRelation(
       hit.add(hasThis(d.base) ? 'C8:exclusion-blended' : 'C8:exclusion-computed');
     })
     .exhaustive();
+  if (hasNestedSetOp(userset)) hit.add('C11:nested-set-ops'); // C11 — a set op inside another
+}
+
+const isSetNode = (u: OpenFgaUserset): boolean =>
+  'union' in u || 'intersection' in u || 'difference' in u;
+
+function setChildren(u: OpenFgaUserset): readonly OpenFgaUserset[] {
+  return match(u)
+    .with({ union: P.select() }, (n) => n.child)
+    .with({ intersection: P.select() }, (n) => n.child)
+    .with({ difference: P.select() }, (n) => [n.base, n.subtract])
+    .otherwise(() => []);
+}
+
+/** A set operator nested directly inside another set operator, anywhere in the tree (C11). */
+function hasNestedSetOp(u: OpenFgaUserset): boolean {
+  if (isSetNode(u) && setChildren(u).some(isSetNode)) return true;
+  return setChildren(u).some(hasNestedSetOp);
 }
 
 export function cellsHitByModel(model: OpenFgaJsonModel): ReadonlySet<string> {

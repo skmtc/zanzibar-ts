@@ -85,10 +85,36 @@ function evalNode(
       if (!base) return false;
       return !(await evalNode(ctx, e.subtract, object, ownerRelation, subject, memo, depth));
     })
-    .with({ kind: 'tupleToUserset' }, (): Promise<boolean> => {
-      throw new EvalError('unsupported', 'tuple-to-userset (C9+) is Phase 4');
-    })
+    .with(
+      { kind: 'tupleToUserset' },
+      (t) => resolveTtu(ctx, object, t.tupleset, t.computedRelation, subject, memo, depth),
+    )
     .exhaustive();
+}
+
+/**
+ * Resolve a tuple-to-userset arrow (C9+): read the `tupleset` relation's directly-stored tuples on
+ * this object — each subject is a parent OBJECT — then resolve `computedRelation` on each parent (a
+ * hop, depth+1, through the same memo/cycle/depth machinery). True if any parent grants. The tupleset
+ * is read raw (OpenFGA requires it to be a directly-assignable relation), not recursively evaluated.
+ */
+async function resolveTtu(
+  ctx: EvalCtx,
+  object: ObjectRef,
+  tupleset: string,
+  computedRelation: string,
+  subject: Subject,
+  memo: Memo,
+  depth: number,
+): Promise<boolean> {
+  for (const parent of await ctx.store.subjectsFor(object, tupleset)) {
+    if (parent.kind !== 'direct') continue; // a tupleset user is a concrete parent object
+    const parentObject = { type: parent.type, id: parent.id };
+    if (await resolveCheck(ctx, parentObject, computedRelation, subject, memo, depth + 1)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Resolve a `this` node: a stored tuple grants directly, via a typed wildcard, or via a userset member. */

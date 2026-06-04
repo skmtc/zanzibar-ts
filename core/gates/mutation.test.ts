@@ -19,6 +19,7 @@ import type {
 import type { ModelSource, Stage, TestCase, TestSuite } from '@zts/conformance/ir/types';
 import type { BakedGoldens } from '@zts/conformance/golden/bake';
 import { commonCoreFixtures } from '@zts/conformance/fixtures/common-core';
+import { ttuFixtures } from '@zts/conformance/fixtures/ttu';
 import { curatedScenarios } from '@zts/conformance/corpus/curated';
 import { edgeCases } from '@zts/conformance/corpus/edge';
 import { runGolden } from '@zts/conformance/run/runner';
@@ -33,6 +34,7 @@ const baked = goldenJson as unknown as BakedGoldens;
 const corpus: TestSuite = {
   tests: [
     ...commonCoreFixtures.map((f) => f.case),
+    ...ttuFixtures.map((f) => f.case),
     ...curatedScenarios,
     ...edgeCases,
     ...imported.tests,
@@ -125,11 +127,53 @@ function mutateSuite(suite: TestSuite, t: UsersetTransform): TestSuite {
   return { tests };
 }
 
+/** Recursively flip a TTU arrow's direction (swap tupleset ↔ computed relation). */
+const flipArrow: UsersetTransform = (node) =>
+  match(node)
+    .with({ tupleToUserset: P.select() }, (t): OpenFgaUserset => ({
+      tupleToUserset: {
+        tupleset: { relation: t.computedUserset.relation },
+        computedUserset: { relation: t.tupleset.relation },
+      },
+    }))
+    .with({ union: P.select() }, (u): OpenFgaUserset => ({
+      union: { child: u.child.map(flipArrow) },
+    }))
+    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
+      intersection: { child: i.child.map(flipArrow) },
+    }))
+    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
+      difference: { base: flipArrow(d.base), subtract: flipArrow(d.subtract) },
+    }))
+    .otherwise((n) => n);
+
+/** Recursively point a TTU arrow's tupleset at a non-existent relation. */
+const breakTupleset: UsersetTransform = (node) =>
+  match(node)
+    .with({ tupleToUserset: P.select() }, (t): OpenFgaUserset => ({
+      tupleToUserset: {
+        tupleset: { relation: `${t.tupleset.relation}__mut` },
+        computedUserset: t.computedUserset,
+      },
+    }))
+    .with({ union: P.select() }, (u): OpenFgaUserset => ({
+      union: { child: u.child.map(breakTupleset) },
+    }))
+    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
+      intersection: { child: i.child.map(breakTupleset) },
+    }))
+    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
+      difference: { base: breakTupleset(d.base), subtract: breakTupleset(d.subtract) },
+    }))
+    .otherwise((n) => n);
+
 const CATALOG: readonly { readonly name: string; readonly mutate: UsersetTransform }[] = [
   { name: 'flip union↔intersection', mutate: flipSetOps },
   { name: 'drop exclusion subtract', mutate: dropExclusionSubtract },
   { name: 'swap exclusion base/subtract', mutate: swapExclusion },
   { name: 'repoint computed userset', mutate: repointComputed },
+  { name: 'flip TTU arrow direction', mutate: flipArrow },
+  { name: 'break TTU tupleset relation', mutate: breakTupleset },
 ];
 
 Deno.test('G2 control: the unmutated corpus is golden-green through ours', async () => {

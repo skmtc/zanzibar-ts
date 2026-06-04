@@ -1,0 +1,443 @@
+{
+  "stamp": {
+    "openfga": "v1.17.0",
+    "syntaxTransformer": "0.2.1"
+  },
+  "source": "openfga",
+  "suite": {
+    "tests": [
+      {
+        "name": "c9-ttu-arrow",
+        "scope": [
+          "C9"
+        ],
+        "stages": [
+          {
+            "model": {
+              "json": {
+                "schema_version": "1.1",
+                "type_definitions": [
+                  {
+                    "type": "user"
+                  },
+                  {
+                    "type": "folder",
+                    "relations": {
+                      "viewer": {
+                        "this": {}
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "viewer": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "document",
+                    "relations": {
+                      "parent": {
+                        "this": {}
+                      },
+                      "viewer": {
+                        "tupleToUserset": {
+                          "tupleset": {
+                            "relation": "parent"
+                          },
+                          "computedUserset": {
+                            "relation": "viewer"
+                          }
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "parent": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "folder"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "tuples": [
+              {
+                "object": "folder:f1",
+                "relation": "viewer",
+                "user": "user:anne"
+              },
+              {
+                "object": "document:d1",
+                "relation": "parent",
+                "user": "folder:f1"
+              }
+            ],
+            "checkAssertions": [
+              {
+                "tuple": {
+                  "object": "document:d1",
+                  "relation": "viewer",
+                  "user": "user:anne"
+                },
+                "expectation": "true"
+              },
+              {
+                "tuple": {
+                  "object": "document:d1",
+                  "relation": "viewer",
+                  "user": "user:bob"
+                },
+                "expectation": "false"
+              },
+              {
+                "tuple": {
+                  "object": "document:d2",
+                  "relation": "viewer",
+                  "user": "user:anne"
+                },
+                "expectation": "false"
+              }
+            ],
+            "listObjectsAssertions": [
+              {
+                "request": {
+                  "user": "user:anne",
+                  "type": "document",
+                  "relation": "viewer"
+                },
+                "expectation": [
+                  "document:d1"
+                ]
+              }
+            ],
+            "expandAssertions": []
+          }
+        ]
+      },
+      {
+        "name": "c10-ttu-union",
+        "scope": [
+          "C10"
+        ],
+        "stages": [
+          {
+            "model": {
+              "json": {
+                "schema_version": "1.1",
+                "type_definitions": [
+                  {
+                    "type": "user"
+                  },
+                  {
+                    "type": "folder",
+                    "relations": {
+                      "viewer": {
+                        "this": {}
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "viewer": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "document",
+                    "relations": {
+                      "parent": {
+                        "this": {}
+                      },
+                      "viewer": {
+                        "union": {
+                          "child": [
+                            {
+                              "this": {}
+                            },
+                            {
+                              "tupleToUserset": {
+                                "tupleset": {
+                                  "relation": "parent"
+                                },
+                                "computedUserset": {
+                                  "relation": "viewer"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "parent": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "folder"
+                            }
+                          ]
+                        },
+                        "viewer": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "tuples": [
+              {
+                "object": "document:d1",
+                "relation": "viewer",
+                "user": "user:direct"
+              },
+              {
+                "object": "document:d1",
+                "relation": "parent",
+                "user": "folder:f1"
+              },
+              {
+                "object": "folder:f1",
+                "relation": "viewer",
+                "user": "user:cascade"
+              }
+            ],
+            "checkAssertions": [
+              {
+                "tuple": {
+                  "object": "document:d1",
+                  "relation": "viewer",
+                  "user": "user:direct"
+                },
+                "expectation": "true"
+              },
+              {
+                "tuple": {
+                  "object": "document:d1",
+                  "relation": "viewer",
+                  "user": "user:cascade"
+                },
+                "expectation": "true"
+              },
+              {
+                "tuple": {
+                  "object": "document:d1",
+                  "relation": "viewer",
+                  "user": "user:nobody"
+                },
+                "expectation": "false"
+              }
+            ],
+            "listObjectsAssertions": [
+              {
+                "request": {
+                  "user": "user:cascade",
+                  "type": "document",
+                  "relation": "viewer"
+                },
+                "expectation": [
+                  "document:d1"
+                ]
+              }
+            ],
+            "expandAssertions": []
+          }
+        ]
+      },
+      {
+        "name": "c11-nested-set-ops",
+        "scope": [
+          "C11"
+        ],
+        "stages": [
+          {
+            "model": {
+              "json": {
+                "schema_version": "1.1",
+                "type_definitions": [
+                  {
+                    "type": "user"
+                  },
+                  {
+                    "type": "document",
+                    "relations": {
+                      "a": {
+                        "this": {}
+                      },
+                      "b": {
+                        "this": {}
+                      },
+                      "c": {
+                        "this": {}
+                      },
+                      "x": {
+                        "intersection": {
+                          "child": [
+                            {
+                              "union": {
+                                "child": [
+                                  {
+                                    "computedUserset": {
+                                      "relation": "a"
+                                    }
+                                  },
+                                  {
+                                    "computedUserset": {
+                                      "relation": "b"
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "computedUserset": {
+                                "relation": "c"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "a": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        },
+                        "b": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        },
+                        "c": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "tuples": [
+              {
+                "object": "document:d1",
+                "relation": "a",
+                "user": "user:anne"
+              },
+              {
+                "object": "document:d1",
+                "relation": "c",
+                "user": "user:anne"
+              },
+              {
+                "object": "document:d1",
+                "relation": "b",
+                "user": "user:dave"
+              },
+              {
+                "object": "document:d1",
+                "relation": "c",
+                "user": "user:dave"
+              },
+              {
+                "object": "document:d1",
+                "relation": "a",
+                "user": "user:bob"
+              },
+              {
+                "object": "document:d1",
+                "relation": "c",
+                "user": "user:carol"
+              }
+            ],
+            "checkAssertions": [
+              {
+                "tuple": {
+                  "object": "document:d1",
+                  "relation": "x",
+                  "user": "user:anne"
+                },
+                "expectation": "true"
+              },
+              {
+                "tuple": {
+                  "object": "document:d1",
+                  "relation": "x",
+                  "user": "user:dave"
+                },
+                "expectation": "true"
+              },
+              {
+                "tuple": {
+                  "object": "document:d1",
+                  "relation": "x",
+                  "user": "user:bob"
+                },
+                "expectation": "false"
+              },
+              {
+                "tuple": {
+                  "object": "document:d1",
+                  "relation": "x",
+                  "user": "user:carol"
+                },
+                "expectation": "false"
+              }
+            ],
+            "listObjectsAssertions": [
+              {
+                "request": {
+                  "user": "user:anne",
+                  "type": "document",
+                  "relation": "x"
+                },
+                "expectation": [
+                  "document:d1"
+                ]
+              },
+              {
+                "request": {
+                  "user": "user:bob",
+                  "type": "document",
+                  "relation": "x"
+                },
+                "expectation": []
+              }
+            ],
+            "expandAssertions": []
+          }
+        ]
+      }
+    ]
+  }
+}
