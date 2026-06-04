@@ -184,3 +184,153 @@ export const arbTtuScenario: fc.Arbitrary<TtuScenario> = fc.record({
     listObjects: USERS.map((user) => ({ user })),
   };
 });
+
+// --- rich generator (CHECKLIST §8.7 generator diversity) ---------------------------------------
+// The C1–C8 and TTU generators above each fuzz ONE narrow shape. This one fuzzes a single FIXED but
+// deliberately rich schema — multiple types, userset subjects, recursion, the arrow, and a deeply
+// nested rewrite — varying only tuples + queries. It exercises construct INTERACTIONS the narrow
+// generators miss (a banned member of a group that grants editor via a parent folder…), and is the
+// seed shape intended to feed the live differential fuzz loop (§8.2).
+
+const RICH_MODEL: OpenFgaJsonModel = {
+  schema_version: '1.1',
+  type_definitions: [
+    { type: 'user' },
+    {
+      type: 'group',
+      relations: { member: { this: {} } },
+      metadata: {
+        relations: {
+          member: {
+            directly_related_user_types: [{ type: 'user' }, { type: 'group', relation: 'member' }],
+          },
+        },
+      },
+    },
+    {
+      type: 'folder',
+      relations: { viewer: { this: {} } },
+      metadata: {
+        relations: {
+          viewer: {
+            directly_related_user_types: [{ type: 'user' }, { type: 'group', relation: 'member' }],
+          },
+        },
+      },
+    },
+    {
+      type: 'document',
+      relations: {
+        parent: { this: {} },
+        owner: { this: {} },
+        banned: { this: {} },
+        editor: { union: { child: [{ this: {} }, { computedUserset: { relation: 'owner' } }] } },
+        viewer: {
+          difference: {
+            base: {
+              union: {
+                child: [
+                  { this: {} },
+                  { computedUserset: { relation: 'editor' } },
+                  {
+                    tupleToUserset: {
+                      tupleset: { relation: 'parent' },
+                      computedUserset: { relation: 'viewer' },
+                    },
+                  },
+                ],
+              },
+            },
+            subtract: { computedUserset: { relation: 'banned' } },
+          },
+        },
+      },
+      metadata: {
+        relations: {
+          parent: { directly_related_user_types: [{ type: 'folder' }] },
+          owner: { directly_related_user_types: [{ type: 'user' }] },
+          banned: { directly_related_user_types: [{ type: 'user' }] },
+          editor: {
+            directly_related_user_types: [{ type: 'user' }, { type: 'group', relation: 'member' }],
+          },
+          viewer: {
+            directly_related_user_types: [{ type: 'user' }, { type: 'group', relation: 'member' }],
+          },
+        },
+      },
+    },
+  ],
+};
+
+const GROUPS: readonly string[] = ['group:g0', 'group:g1'];
+
+export interface RichScenario {
+  readonly model: OpenFgaJsonModel;
+  readonly tuples: readonly Tuple[];
+  readonly checks: readonly {
+    readonly object: string;
+    readonly relation: string;
+    readonly user: string;
+  }[];
+  readonly listObjects: readonly {
+    readonly type: string;
+    readonly relation: string;
+    readonly user: string;
+  }[];
+}
+
+const userOrGroupset = fc.oneof(
+  fc.constantFrom(...USERS),
+  fc.constantFrom(...GROUPS.map((g) => `${g}#member`)),
+);
+
+export const arbRichScenario: fc.Arbitrary<RichScenario> = fc.record({
+  groupMembers: fc.array(fc.record({ group: fc.constantFrom(...GROUPS), member: userOrGroupset }), {
+    maxLength: 6,
+  }),
+  folderViewers: fc.array(
+    fc.record({ folder: fc.constantFrom(...FOLDERS), user: userOrGroupset }),
+    { maxLength: 5 },
+  ),
+  docParents: fc.array(
+    fc.record({ doc: fc.constantFrom(...DOCS), folder: fc.constantFrom(...FOLDERS) }),
+    { maxLength: 5 },
+  ),
+  docOwners: fc.array(
+    fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
+    {
+      maxLength: 4,
+    },
+  ),
+  docEditors: fc.array(fc.record({ doc: fc.constantFrom(...DOCS), user: userOrGroupset }), {
+    maxLength: 4,
+  }),
+  docBanned: fc.array(
+    fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
+    {
+      maxLength: 4,
+    },
+  ),
+  docViewers: fc.array(fc.record({ doc: fc.constantFrom(...DOCS), user: userOrGroupset }), {
+    maxLength: 4,
+  }),
+}).map((g): RichScenario => {
+  const tuples: Tuple[] = [
+    ...g.groupMembers.map((r) => ({ object: r.group, relation: 'member', user: r.member })),
+    ...g.folderViewers.map((r) => ({ object: r.folder, relation: 'viewer', user: r.user })),
+    ...g.docParents.map((r) => ({ object: r.doc, relation: 'parent', user: r.folder })),
+    ...g.docOwners.map((r) => ({ object: r.doc, relation: 'owner', user: r.user })),
+    ...g.docEditors.map((r) => ({ object: r.doc, relation: 'editor', user: r.user })),
+    ...g.docBanned.map((r) => ({ object: r.doc, relation: 'banned', user: r.user })),
+    ...g.docViewers.map((r) => ({ object: r.doc, relation: 'viewer', user: r.user })),
+  ];
+  const checks = DOCS.flatMap((doc) =>
+    USERS.map((user) => ({ object: doc, relation: 'viewer', user }))
+  );
+  const listObjects = USERS.flatMap((user) => [
+    { type: 'document', relation: 'viewer', user },
+    { type: 'document', relation: 'editor', user },
+    { type: 'folder', relation: 'viewer', user },
+  ]);
+  return { model: RICH_MODEL, tuples, checks, listObjects };
+});

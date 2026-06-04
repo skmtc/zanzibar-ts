@@ -23,6 +23,7 @@ import { ttuFixtures } from '@zts/conformance/fixtures/ttu';
 import { curatedScenarios } from '@zts/conformance/corpus/curated';
 import { edgeCases } from '@zts/conformance/corpus/edge';
 import { runGolden } from '@zts/conformance/run/runner';
+import { ReferenceDriver } from '@zts/conformance/driver/reference';
 import importedJson from '@zts/conformance/corpus/imported.json' with { type: 'json' };
 import goldenJson from '@zts/conformance/golden/common-core.golden.json' with { type: 'json' };
 import { OursDriver } from '@/driver/ours.ts';
@@ -167,13 +168,88 @@ const breakTupleset: UsersetTransform = (node) =>
     }))
     .otherwise((n) => n);
 
+/** Replace an exclusion with the UNION of its parts (base ∪ subtract instead of base \ subtract). */
+const exclusionToUnion: UsersetTransform = (node) =>
+  match(node)
+    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
+      union: { child: [exclusionToUnion(d.base), exclusionToUnion(d.subtract)] },
+    }))
+    .with({ union: P.select() }, (u): OpenFgaUserset => ({
+      union: { child: u.child.map(exclusionToUnion) },
+    }))
+    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
+      intersection: { child: i.child.map(exclusionToUnion) },
+    }))
+    .otherwise((n) => n);
+
+/** Weaken an intersection to its FIRST child only (drops the conjunction → admits too many). */
+const intersectionToFirst: UsersetTransform = (node) =>
+  match(node)
+    .with(
+      { intersection: P.select() },
+      (i): OpenFgaUserset => (i.child[0] === undefined
+        ? { intersection: i }
+        : intersectionToFirst(i.child[0])),
+    )
+    .with({ union: P.select() }, (u): OpenFgaUserset => ({
+      union: { child: u.child.map(intersectionToFirst) },
+    }))
+    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
+      difference: { base: intersectionToFirst(d.base), subtract: intersectionToFirst(d.subtract) },
+    }))
+    .otherwise((n) =>
+      n
+    );
+
+/** Collapse a union to its FIRST child only (drops alternative grant paths → admits too few). */
+const unionToFirst: UsersetTransform = (node) =>
+  match(node)
+    .with(
+      { union: P.select() },
+      (u): OpenFgaUserset => (u.child[0] === undefined ? { union: u } : unionToFirst(u.child[0])),
+    )
+    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
+      intersection: { child: i.child.map(unionToFirst) },
+    }))
+    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
+      difference: { base: unionToFirst(d.base), subtract: unionToFirst(d.subtract) },
+    }))
+    .otherwise((n) => n);
+
+/** Point a TTU arrow's COMPUTED userset at the tupleset relation (a different arrow miswiring). */
+const repointArrowComputed: UsersetTransform = (node) =>
+  match(node)
+    .with({ tupleToUserset: P.select() }, (t): OpenFgaUserset => ({
+      tupleToUserset: {
+        tupleset: t.tupleset,
+        computedUserset: { relation: `${t.computedUserset.relation}__mut` },
+      },
+    }))
+    .with({ union: P.select() }, (u): OpenFgaUserset => ({
+      union: { child: u.child.map(repointArrowComputed) },
+    }))
+    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
+      intersection: { child: i.child.map(repointArrowComputed) },
+    }))
+    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
+      difference: {
+        base: repointArrowComputed(d.base),
+        subtract: repointArrowComputed(d.subtract),
+      },
+    }))
+    .otherwise((n) => n);
+
 const CATALOG: readonly { readonly name: string; readonly mutate: UsersetTransform }[] = [
   { name: 'flip union↔intersection', mutate: flipSetOps },
   { name: 'drop exclusion subtract', mutate: dropExclusionSubtract },
   { name: 'swap exclusion base/subtract', mutate: swapExclusion },
+  { name: 'exclusion → union (base ∪ subtract)', mutate: exclusionToUnion },
+  { name: 'intersection → first child', mutate: intersectionToFirst },
+  { name: 'union → first child', mutate: unionToFirst },
   { name: 'repoint computed userset', mutate: repointComputed },
   { name: 'flip TTU arrow direction', mutate: flipArrow },
   { name: 'break TTU tupleset relation', mutate: breakTupleset },
+  { name: 'repoint TTU computed relation', mutate: repointArrowComputed },
 ];
 
 Deno.test('G2 control: the unmutated corpus is golden-green through ours', async () => {
@@ -189,4 +265,24 @@ Deno.test('G2: every catalogued mutant is killed by the corpus (score = 100%)', 
     killed += 1;
   }
   assertEquals(killed, CATALOG.length); // mutation score = killed / total = 100%
+});
+
+// Mutate the REFERENCE too (CHECKLIST §8.6): the brute-force reference is the oracle the property/
+// stateful/exhaustive lanes lean on, so a corpus that only kills *ours* bugs would leave the reference
+// unguarded. The goldens are OpenFGA-baked (engine-independent truth), so replaying a mutated model
+// through the reference must ALSO fail — proving the corpus catches a reference-side regression, not
+// just an engine-side one.
+Deno.test('G2 control (reference): the unmutated corpus is golden-green through the reference', async () => {
+  const report = await runGolden(corpus, new ReferenceDriver());
+  assertEquals(report.failures, []);
+});
+
+Deno.test('G2 (reference): every catalogued mutant is killed through the reference too', async () => {
+  let killed = 0;
+  for (const mutant of CATALOG) {
+    const report = await runGolden(mutateSuite(corpus, mutant.mutate), new ReferenceDriver());
+    assert(report.failures.length > 0, `mutant SURVIVED the reference: ${mutant.name}`);
+    killed += 1;
+  }
+  assertEquals(killed, CATALOG.length);
 });
