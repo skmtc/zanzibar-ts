@@ -2,7 +2,16 @@
   "name": "@zts/core",
   "version": "0.0.0",
   "exports": {
-    ".": "./version.ts"
+    ".": "./version.ts",
+    "./result": "./result.ts",
+    "./tuple/types": "./tuple/types.ts",
+    "./tuple/tuple": "./tuple/tuple.ts",
+    "./model/types": "./model/types.ts",
+    "./model/build": "./model/build.ts",
+    "./model/query": "./model/query.ts",
+    "./store/types": "./store/types.ts",
+    "./store/memory": "./store/memory.ts",
+    "./store/contract": "./store/contract.ts"
   },
   "imports": {
     "@/": "./"

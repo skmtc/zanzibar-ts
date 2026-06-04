@@ -1,0 +1,211 @@
+// Ingest an OpenFGA JSON model → the internal `{ assignableTypes, rewrite }` IR (CHECKLIST §3.2,
+// matrix §1). Two passes: (1) lower every relation's rewrite + assignable restrictions, (2) validate
+// references (dangling computed-userset / type-restriction) and the assignable⇔this invariant.
+// Failures are VALUES (`Result`), not throws (docs/07-engine-api).
+
+import { match, P } from 'ts-pattern';
+import type {
+  OpenFgaRelationReference,
+  OpenFgaTypeDefinition,
+  OpenFgaUserset,
+} from '@zts/model/openfga-model';
+import type { ErrorCategory } from '@zts/model/errors';
+import { err, ok, type Result } from '@/result.ts';
+import type { Model, RelationDef, RewriteExpr, TypeDef, TypeRestriction } from '@/model/types.ts';
+import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+
+export interface ModelError {
+  readonly category: ErrorCategory;
+  readonly message: string;
+}
+
+const modelErr = (category: ErrorCategory, message: string): ModelError => ({ category, message });
+
+/** Lower one OpenFGA untagged userset into the internal tagged `RewriteExpr`. */
+function lowerRewrite(node: OpenFgaUserset): RewriteExpr {
+  return match(node)
+    .with({ this: P._ }, (): RewriteExpr => ({ kind: 'this' }))
+    .with(
+      { computedUserset: P.select() },
+      (cu): RewriteExpr => ({ kind: 'computed', relation: cu.relation }),
+    )
+    .with({ tupleToUserset: P.select() }, (ttu): RewriteExpr => ({
+      kind: 'tupleToUserset',
+      tupleset: ttu.tupleset.relation,
+      computedRelation: ttu.computedUserset.relation,
+    }))
+    .with({ union: P.select() }, (u): RewriteExpr => ({
+      kind: 'union',
+      children: u.child.map(lowerRewrite),
+    }))
+    .with({ intersection: P.select() }, (i): RewriteExpr => ({
+      kind: 'intersection',
+      children: i.child.map(lowerRewrite),
+    }))
+    .with({ difference: P.select() }, (d): RewriteExpr => ({
+      kind: 'exclusion',
+      base: lowerRewrite(d.base),
+      subtract: lowerRewrite(d.subtract),
+    }))
+    .exhaustive();
+}
+
+/** Lower a `directly_related_user_types` entry into a `TypeRestriction`. */
+function lowerRestriction(ref: OpenFgaRelationReference): TypeRestriction {
+  if (ref.wildcard !== undefined) return { kind: 'wildcard', type: ref.type };
+  if (ref.relation !== undefined) {
+    return { kind: 'userset', type: ref.type, relation: ref.relation };
+  }
+  return { kind: 'type', type: ref.type };
+}
+
+function assignableTypesOf(
+  def: OpenFgaTypeDefinition,
+  relation: string,
+): readonly TypeRestriction[] {
+  const refs = def.metadata?.relations?.[relation]?.directly_related_user_types ?? [];
+  return refs.map(lowerRestriction);
+}
+
+/** Does the rewrite tree contain a `this` node anywhere? (assignable⇔this invariant.) */
+function containsThis(expr: RewriteExpr): boolean {
+  return match(expr)
+    .with({ kind: 'this' }, () => true)
+    .with({ kind: 'computed' }, () => false)
+    .with({ kind: 'tupleToUserset' }, () => false)
+    .with({ kind: 'union' }, (u) => u.children.some(containsThis))
+    .with({ kind: 'intersection' }, (i) => i.children.some(containsThis))
+    .with({ kind: 'exclusion' }, (e) => containsThis(e.base) || containsThis(e.subtract))
+    .exhaustive();
+}
+
+function lowerType(def: OpenFgaTypeDefinition): TypeDef {
+  const relations = new Map<string, RelationDef>();
+  for (const [name, userset] of Object.entries(def.relations ?? {})) {
+    relations.set(name, {
+      name,
+      assignableTypes: assignableTypesOf(def, name),
+      rewrite: lowerRewrite(userset),
+    });
+  }
+  return { type: def.type, relations };
+}
+
+/** Validate that every `computed`/TTU reference resolves to a relation defined on `ownerType`. */
+function validateRewriteRefs(
+  expr: RewriteExpr,
+  ownerType: TypeDef,
+): ModelError | undefined {
+  return match(expr)
+    .with({ kind: 'this' }, () => undefined)
+    .with({ kind: 'computed' }, (c) =>
+      ownerType.relations.has(c.relation) ? undefined : modelErr(
+        'relation_not_found',
+        `dangling computed userset: relation "${c.relation}" not defined on type "${ownerType.type}"`,
+      ))
+    .with(
+      { kind: 'tupleToUserset' },
+      (t) =>
+        ownerType.relations.has(t.tupleset) ? undefined : modelErr(
+          'relation_not_found',
+          `dangling tupleset: relation "${t.tupleset}" not defined on type "${ownerType.type}"`,
+        ),
+    )
+    .with(
+      { kind: 'union' },
+      (u) => firstError(u.children, (c) => validateRewriteRefs(c, ownerType)),
+    )
+    .with(
+      { kind: 'intersection' },
+      (i) => firstError(i.children, (c) => validateRewriteRefs(c, ownerType)),
+    )
+    .with(
+      { kind: 'exclusion' },
+      (e) => validateRewriteRefs(e.base, ownerType) ?? validateRewriteRefs(e.subtract, ownerType),
+    )
+    .exhaustive();
+}
+
+function firstError<T>(
+  items: readonly T[],
+  check: (item: T) => ModelError | undefined,
+): ModelError | undefined {
+  for (const item of items) {
+    const e = check(item);
+    if (e !== undefined) return e;
+  }
+  return undefined;
+}
+
+/** Validate a single restriction references a defined type (and, for usersets, a defined relation). */
+function validateRestriction(r: TypeRestriction, model: Model): ModelError | undefined {
+  return match(r)
+    .with({ kind: 'type' }, (t) =>
+      model.types.has(t.type) ? undefined : modelErr(
+        'type_not_found',
+        `dangling type restriction: type "${t.type}" is not defined`,
+      ))
+    .with({ kind: 'wildcard' }, (w) =>
+      model.types.has(w.type) ? undefined : modelErr(
+        'type_not_found',
+        `dangling wildcard restriction: type "${w.type}" is not defined`,
+      ))
+    .with({ kind: 'userset' }, (u) => {
+      const target = model.types.get(u.type);
+      if (target === undefined) {
+        return modelErr(
+          'type_not_found',
+          `dangling userset restriction: type "${u.type}" undefined`,
+        );
+      }
+      return target.relations.has(u.relation) ? undefined : modelErr(
+        'relation_not_found',
+        `dangling userset restriction: relation "${u.relation}" not on type "${u.type}"`,
+      );
+    })
+    .exhaustive();
+}
+
+function validateRelation(
+  def: RelationDef,
+  ownerType: TypeDef,
+  model: Model,
+): ModelError | undefined {
+  // assignable ⇔ this invariant (matrix §1): storable iff the rewrite admits direct tuples.
+  const hasThis = containsThis(def.rewrite);
+  const hasAssignable = def.assignableTypes.length > 0;
+  if (hasThis && !hasAssignable) {
+    return modelErr(
+      'validation',
+      `relation "${ownerType.type}#${def.name}" uses "this" but declares no assignable types`,
+    );
+  }
+  if (!hasThis && hasAssignable) {
+    return modelErr(
+      'validation',
+      `relation "${ownerType.type}#${def.name}" declares assignable types but has no "this"`,
+    );
+  }
+  const refErr = validateRewriteRefs(def.rewrite, ownerType);
+  if (refErr !== undefined) return refErr;
+  return firstError(def.assignableTypes, (r) => validateRestriction(r, model));
+}
+
+export function buildModel(json: OpenFgaJsonModel): Result<Model, ModelError> {
+  const types = new Map<string, TypeDef>();
+  for (const def of json.type_definitions) {
+    if (types.has(def.type)) {
+      return err(modelErr('validation', `duplicate type definition "${def.type}"`));
+    }
+    types.set(def.type, lowerType(def));
+  }
+  const model: Model = { types };
+
+  for (const typeDef of types.values()) {
+    for (const relation of typeDef.relations.values()) {
+      const e = validateRelation(relation, typeDef, model);
+      if (e !== undefined) return err(e);
+    }
+  }
+  return ok(model);
+}

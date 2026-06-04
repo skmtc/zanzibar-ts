@@ -1,7 +1,7 @@
 {
-  "workspace": ["./core", "./conformance"],
+  "workspace": ["./model", "./core", "./conformance"],
   "tasks": {
-    "check": "deno check core conformance",
+    "check": "deno check model core conformance",
     "test": "deno test",
     "lint": "deno lint",
     "fmt": "deno fmt",
