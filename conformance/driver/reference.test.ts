@@ -2,12 +2,13 @@ import { assert, assertEquals } from '@std/assert';
 import type { Driver } from '@/driver/types.ts';
 import type { TestCase } from '@/ir/types.ts';
 import { ReferenceDriver } from '@/driver/reference.ts';
-import { runDriverContract } from '@/driver/contract.ts';
+import { runCoreContract, runExpandStructuralContract } from '@/driver/contract.ts';
 import { commonCoreFixtures } from '@/fixtures/common-core.ts';
 import { flattenExpandTree } from '@/normalize/expand.ts';
 
-// The reference must pass the same contract suite every driver does.
-runDriverContract('reference', () => new ReferenceDriver());
+// The reference passes the core contract AND (sharing our recursive expand convention) the structural-expand one.
+runCoreContract('reference', () => new ReferenceDriver());
+runExpandStructuralContract('reference', () => new ReferenceDriver());
 
 async function load(driver: Driver, testCase: TestCase): Promise<void> {
   const first = testCase.stages[0];

@@ -9,6 +9,7 @@
     "./ir/scope-lint": "./ir/scope-lint.ts",
     "./driver/types": "./driver/types.ts",
     "./driver/reference": "./driver/reference.ts",
+    "./driver/openfga": "./driver/openfga.ts",
     "./driver/contract": "./driver/contract.ts",
     "./reference/store": "./reference/store.ts",
     "./reference/evaluate": "./reference/evaluate.ts",

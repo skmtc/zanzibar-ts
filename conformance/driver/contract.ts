@@ -35,7 +35,12 @@ const MODEL: OpenFgaJsonModel = {
   ],
 };
 
-export function runDriverContract(label: string, makeDriver: () => Driver): void {
+/**
+ * The engine-agnostic contract every driver must satisfy (check / listObjects / lifecycle).
+ * Expand is split out (see `runExpandStructuralContract`) because expand tree shape is engine-
+ * specific — OpenFGA's is shallow (Issues P2), so only structural-convention drivers run that part.
+ */
+export function runCoreContract(label: string, makeDriver: () => Driver): void {
   const loaded = async (): Promise<Driver> => {
     const driver = makeDriver();
     await driver.loadModel(MODEL);
@@ -82,24 +87,6 @@ export function runDriverContract(label: string, makeDriver: () => Driver): void
     assertEquals(r.value, ['document:1', 'document:2']);
   });
 
-  Deno.test(`${label}: expand of a union resolves to the canonical tree`, async () => {
-    const d = await loaded();
-    await d.writeTuples([
-      { object: 'document:1', relation: 'viewer', user: 'user:anne' },
-      { object: 'document:1', relation: 'editor', user: 'user:bob' },
-    ]);
-    const r = await d.expand({ object: 'document:1', relation: 'can_view' });
-    assert(r.ok);
-    const expected: ExpandTree = {
-      kind: 'union',
-      children: [
-        { kind: 'computed', relation: 'viewer', child: { kind: 'leaf', users: ['user:anne'] } },
-        { kind: 'computed', relation: 'editor', child: { kind: 'leaf', users: ['user:bob'] } },
-      ],
-    };
-    assert(expandTreesEqual(r.value, expected), `expand tree mismatch: ${JSON.stringify(r.value)}`);
-  });
-
   Deno.test(`${label}: unresolvable relation surfaces as error, not a throw`, async () => {
     const d = await loaded();
     const r = await d.check({ object: 'document:1', relation: 'nope', user: 'user:anne' });
@@ -132,5 +119,30 @@ export function runDriverContract(label: string, makeDriver: () => Driver): void
     });
     assert(stillThere.ok && stillThere.value);
     assert(viaEditor.ok && viaEditor.value);
+  });
+}
+
+/**
+ * The structural-expand contract — only for drivers sharing our (recursive) expand-tree convention
+ * (ours + reference). OpenFGA's expand is shallow (Issues P2) and is excluded until reconciled.
+ */
+export function runExpandStructuralContract(label: string, makeDriver: () => Driver): void {
+  Deno.test(`${label}: expand of a union resolves to the canonical tree`, async () => {
+    const d = makeDriver();
+    await d.loadModel(MODEL);
+    await d.writeTuples([
+      { object: 'document:1', relation: 'viewer', user: 'user:anne' },
+      { object: 'document:1', relation: 'editor', user: 'user:bob' },
+    ]);
+    const r = await d.expand({ object: 'document:1', relation: 'can_view' });
+    assert(r.ok);
+    const expected: ExpandTree = {
+      kind: 'union',
+      children: [
+        { kind: 'computed', relation: 'viewer', child: { kind: 'leaf', users: ['user:anne'] } },
+        { kind: 'computed', relation: 'editor', child: { kind: 'leaf', users: ['user:bob'] } },
+      ],
+    };
+    assert(expandTreesEqual(r.value, expected), `expand tree mismatch: ${JSON.stringify(r.value)}`);
   });
 }
