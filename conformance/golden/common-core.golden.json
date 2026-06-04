@@ -1,0 +1,616 @@
+{
+  "stamp": {
+    "openfga": "v1.17.0",
+    "syntaxTransformer": "0.2.1"
+  },
+  "source": "openfga",
+  "suite": {
+    "tests": [
+      {
+        "name": "c1-type-definition",
+        "scope": [
+          "C1"
+        ],
+        "stages": [
+          {
+            "model": {
+              "json": {
+                "schema_version": "1.1",
+                "type_definitions": [
+                  {
+                    "type": "user"
+                  },
+                  {
+                    "type": "document"
+                  }
+                ]
+              }
+            },
+            "tuples": [],
+            "checkAssertions": [],
+            "listObjectsAssertions": [],
+            "expandAssertions": []
+          }
+        ]
+      },
+      {
+        "name": "c2-direct-single-type",
+        "scope": [
+          "C2"
+        ],
+        "stages": [
+          {
+            "model": {
+              "json": {
+                "schema_version": "1.1",
+                "type_definitions": [
+                  {
+                    "type": "user"
+                  },
+                  {
+                    "type": "document",
+                    "relations": {
+                      "viewer": {
+                        "this": {}
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "viewer": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "tuples": [
+              {
+                "object": "document:1",
+                "relation": "viewer",
+                "user": "user:anne"
+              }
+            ],
+            "checkAssertions": [
+              {
+                "tuple": {
+                  "object": "document:1",
+                  "relation": "viewer",
+                  "user": "user:anne"
+                },
+                "expectation": "true"
+              },
+              {
+                "tuple": {
+                  "object": "document:2",
+                  "relation": "viewer",
+                  "user": "user:anne"
+                },
+                "expectation": "false"
+              }
+            ],
+            "listObjectsAssertions": [],
+            "expandAssertions": []
+          }
+        ]
+      },
+      {
+        "name": "c3-direct-multi-type",
+        "scope": [
+          "C3"
+        ],
+        "stages": [
+          {
+            "model": {
+              "json": {
+                "schema_version": "1.1",
+                "type_definitions": [
+                  {
+                    "type": "user"
+                  },
+                  {
+                    "type": "service"
+                  },
+                  {
+                    "type": "document",
+                    "relations": {
+                      "viewer": {
+                        "this": {}
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "viewer": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            },
+                            {
+                              "type": "service"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "tuples": [
+              {
+                "object": "document:1",
+                "relation": "viewer",
+                "user": "service:bot"
+              }
+            ],
+            "checkAssertions": [
+              {
+                "tuple": {
+                  "object": "document:1",
+                  "relation": "viewer",
+                  "user": "service:bot"
+                },
+                "expectation": "true"
+              }
+            ],
+            "listObjectsAssertions": [],
+            "expandAssertions": []
+          }
+        ]
+      },
+      {
+        "name": "c4-userset-subject",
+        "scope": [
+          "C4"
+        ],
+        "stages": [
+          {
+            "model": {
+              "json": {
+                "schema_version": "1.1",
+                "type_definitions": [
+                  {
+                    "type": "user"
+                  },
+                  {
+                    "type": "group",
+                    "relations": {
+                      "member": {
+                        "this": {}
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "member": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "document",
+                    "relations": {
+                      "viewer": {
+                        "this": {}
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "viewer": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "group",
+                              "relation": "member"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "tuples": [
+              {
+                "object": "group:eng",
+                "relation": "member",
+                "user": "user:anne"
+              },
+              {
+                "object": "document:1",
+                "relation": "viewer",
+                "user": "group:eng#member"
+              }
+            ],
+            "checkAssertions": [
+              {
+                "tuple": {
+                  "object": "document:1",
+                  "relation": "viewer",
+                  "user": "user:anne"
+                },
+                "expectation": "true"
+              }
+            ],
+            "listObjectsAssertions": [],
+            "expandAssertions": []
+          }
+        ]
+      },
+      {
+        "name": "c5-computed-userset",
+        "scope": [
+          "C5"
+        ],
+        "stages": [
+          {
+            "model": {
+              "json": {
+                "schema_version": "1.1",
+                "type_definitions": [
+                  {
+                    "type": "user"
+                  },
+                  {
+                    "type": "document",
+                    "relations": {
+                      "viewer": {
+                        "this": {}
+                      },
+                      "can_read": {
+                        "computedUserset": {
+                          "relation": "viewer"
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "viewer": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "tuples": [
+              {
+                "object": "document:1",
+                "relation": "viewer",
+                "user": "user:anne"
+              }
+            ],
+            "checkAssertions": [
+              {
+                "tuple": {
+                  "object": "document:1",
+                  "relation": "can_read",
+                  "user": "user:anne"
+                },
+                "expectation": "true"
+              },
+              {
+                "tuple": {
+                  "object": "document:1",
+                  "relation": "viewer",
+                  "user": "user:anne"
+                },
+                "expectation": "true"
+              }
+            ],
+            "listObjectsAssertions": [],
+            "expandAssertions": []
+          }
+        ]
+      },
+      {
+        "name": "c6-union",
+        "scope": [
+          "C6"
+        ],
+        "stages": [
+          {
+            "model": {
+              "json": {
+                "schema_version": "1.1",
+                "type_definitions": [
+                  {
+                    "type": "user"
+                  },
+                  {
+                    "type": "document",
+                    "relations": {
+                      "editor": {
+                        "this": {}
+                      },
+                      "viewer": {
+                        "union": {
+                          "child": [
+                            {
+                              "this": {}
+                            },
+                            {
+                              "computedUserset": {
+                                "relation": "editor"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "editor": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        },
+                        "viewer": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "tuples": [
+              {
+                "object": "document:1",
+                "relation": "editor",
+                "user": "user:bob"
+              },
+              {
+                "object": "document:1",
+                "relation": "viewer",
+                "user": "user:anne"
+              }
+            ],
+            "checkAssertions": [
+              {
+                "tuple": {
+                  "object": "document:1",
+                  "relation": "viewer",
+                  "user": "user:anne"
+                },
+                "expectation": "true"
+              },
+              {
+                "tuple": {
+                  "object": "document:1",
+                  "relation": "viewer",
+                  "user": "user:bob"
+                },
+                "expectation": "true"
+              }
+            ],
+            "listObjectsAssertions": [],
+            "expandAssertions": []
+          }
+        ]
+      },
+      {
+        "name": "c7-intersection",
+        "scope": [
+          "C7"
+        ],
+        "stages": [
+          {
+            "model": {
+              "json": {
+                "schema_version": "1.1",
+                "type_definitions": [
+                  {
+                    "type": "user"
+                  },
+                  {
+                    "type": "document",
+                    "relations": {
+                      "editor": {
+                        "this": {}
+                      },
+                      "active": {
+                        "this": {}
+                      },
+                      "can_edit": {
+                        "intersection": {
+                          "child": [
+                            {
+                              "computedUserset": {
+                                "relation": "editor"
+                              }
+                            },
+                            {
+                              "computedUserset": {
+                                "relation": "active"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "editor": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        },
+                        "active": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "tuples": [
+              {
+                "object": "document:1",
+                "relation": "editor",
+                "user": "user:anne"
+              },
+              {
+                "object": "document:1",
+                "relation": "active",
+                "user": "user:anne"
+              },
+              {
+                "object": "document:1",
+                "relation": "editor",
+                "user": "user:bob"
+              }
+            ],
+            "checkAssertions": [
+              {
+                "tuple": {
+                  "object": "document:1",
+                  "relation": "can_edit",
+                  "user": "user:anne"
+                },
+                "expectation": "true"
+              },
+              {
+                "tuple": {
+                  "object": "document:1",
+                  "relation": "can_edit",
+                  "user": "user:bob"
+                },
+                "expectation": "false"
+              }
+            ],
+            "listObjectsAssertions": [],
+            "expandAssertions": []
+          }
+        ]
+      },
+      {
+        "name": "c8-exclusion",
+        "scope": [
+          "C8"
+        ],
+        "stages": [
+          {
+            "model": {
+              "json": {
+                "schema_version": "1.1",
+                "type_definitions": [
+                  {
+                    "type": "user"
+                  },
+                  {
+                    "type": "document",
+                    "relations": {
+                      "editor": {
+                        "this": {}
+                      },
+                      "banned": {
+                        "this": {}
+                      },
+                      "can_edit": {
+                        "difference": {
+                          "base": {
+                            "computedUserset": {
+                              "relation": "editor"
+                            }
+                          },
+                          "subtract": {
+                            "computedUserset": {
+                              "relation": "banned"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "metadata": {
+                      "relations": {
+                        "editor": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        },
+                        "banned": {
+                          "directly_related_user_types": [
+                            {
+                              "type": "user"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "tuples": [
+              {
+                "object": "document:1",
+                "relation": "editor",
+                "user": "user:anne"
+              },
+              {
+                "object": "document:1",
+                "relation": "editor",
+                "user": "user:bob"
+              },
+              {
+                "object": "document:1",
+                "relation": "banned",
+                "user": "user:bob"
+              }
+            ],
+            "checkAssertions": [
+              {
+                "tuple": {
+                  "object": "document:1",
+                  "relation": "can_edit",
+                  "user": "user:anne"
+                },
+                "expectation": "true"
+              },
+              {
+                "tuple": {
+                  "object": "document:1",
+                  "relation": "can_edit",
+                  "user": "user:bob"
+                },
+                "expectation": "false"
+              }
+            ],
+            "listObjectsAssertions": [],
+            "expandAssertions": []
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -20,7 +20,9 @@
     "./fixtures/common-core": "./fixtures/common-core.ts",
     "./gates/coverage-matrix": "./gates/coverage-matrix.ts",
     "./run/runner": "./run/runner.ts",
-    "./load/loader": "./load/loader.ts"
+    "./load/loader": "./load/loader.ts",
+    "./golden/bake": "./golden/bake.ts",
+    "./golden/versions": "./golden/versions.ts"
   },
   "imports": {
     "@/": "./"
