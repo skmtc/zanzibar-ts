@@ -17,7 +17,8 @@
     "./normalize/expand": "./normalize/expand.ts",
     "./normalize/compare": "./normalize/compare.ts",
     "./fixtures/common-core": "./fixtures/common-core.ts",
-    "./gates/coverage-matrix": "./gates/coverage-matrix.ts"
+    "./gates/coverage-matrix": "./gates/coverage-matrix.ts",
+    "./run/runner": "./run/runner.ts"
   },
   "imports": {
     "@/": "./"
