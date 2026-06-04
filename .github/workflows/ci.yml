@@ -50,6 +50,8 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      # bounded-exhaustive sweep at the WIDER scope (§8.3); offline but heavy-lane by plan.
+      - run: EXHAUSTIVE=1 deno test --allow-env core/eval/exhaustive.test.ts
       - run: deno task oracles:up # OpenFGA + SpiceDB, waits healthy
       - run: deno task test:differential # four-way [reference, openfga, ours, spicedb]
       - if: always()

@@ -10,7 +10,7 @@ import type { OpenFgaJsonModel, OpenFgaUserset } from '@/ir/openfga-model.ts';
 import type { Tuple } from '@/ir/types.ts';
 
 export type Op = 'direct' | 'computed' | 'union' | 'intersection' | 'exclusion';
-const OPS: readonly Op[] = ['direct', 'computed', 'union', 'intersection', 'exclusion'];
+export const OPS: readonly Op[] = ['direct', 'computed', 'union', 'intersection', 'exclusion'];
 
 export interface BuiltModel {
   readonly model: OpenFgaJsonModel;
@@ -103,7 +103,7 @@ export const arbScenario: fc.Arbitrary<Scenario> = arbOps.chain((ops) => {
 // and documents may have multiple parents (the arrow's "any parent grants" OR). Single-level on
 // purpose — no folder→folder parent — so no data cycles arise to confuse the fuzz comparison.
 
-const TTU_MODEL: OpenFgaJsonModel = {
+export const TTU_MODEL: OpenFgaJsonModel = {
   schema_version: '1.1',
   type_definitions: [
     { type: 'user' },
