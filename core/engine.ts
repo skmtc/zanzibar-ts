@@ -13,6 +13,7 @@ import { parseObjectRef, parseSubject } from '@/tuple/tuple.ts';
 import { MemoryStore } from '@/store/memory.ts';
 import type { TupleStore } from '@/store/types.ts';
 import { DEFAULT_MAX_DEPTH, type EvalCtx } from '@/eval/context.ts';
+import type { Tracer } from '@/eval/trace.ts';
 import { EvalError } from '@/eval/errors.ts';
 import { check as evalCheck } from '@/eval/check.ts';
 import { expand as evalExpand } from '@/eval/expand.ts';
@@ -46,6 +47,8 @@ export interface ListObjectsRequest {
 export interface EngineOptions {
   readonly store?: TupleStore;
   readonly maxDepth?: number;
+  /** Optional resolution-path recorder (CHECKLIST §6); off by default. */
+  readonly tracer?: Tracer;
 }
 
 export interface Engine {
@@ -76,7 +79,12 @@ async function outcome<T>(compute: () => Promise<T>): Promise<Outcome<T>> {
 
 export function createEngine(model: Model, options: EngineOptions = {}): Engine {
   const store = options.store ?? new MemoryStore();
-  const ctx: EvalCtx = { model, store, maxDepth: options.maxDepth ?? DEFAULT_MAX_DEPTH };
+  const ctx: EvalCtx = {
+    model,
+    store,
+    maxDepth: options.maxDepth ?? DEFAULT_MAX_DEPTH,
+    tracer: options.tracer,
+  };
 
   return {
     write: (tuples) => store.write(tuples.map(parseTupleInput)),

@@ -4,6 +4,7 @@
 
 import type { Model } from '@/model/types.ts';
 import type { TupleStore } from '@/store/types.ts';
+import type { Tracer } from '@/eval/trace.ts';
 
 /** OpenFGA's documented default resolution depth. Hops beyond it are fenced (`max_depth_exceeded`). */
 export const DEFAULT_MAX_DEPTH = 25;
@@ -13,4 +14,6 @@ export interface EvalCtx {
   readonly store: TupleStore;
   /** Max computed/userset/TTU hops before the resolution is fenced. Defaults to {@link DEFAULT_MAX_DEPTH}. */
   readonly maxDepth: number;
+  /** Optional resolution-path recorder (CHECKLIST §6); off by default. */
+  readonly tracer?: Tracer;
 }

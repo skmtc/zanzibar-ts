@@ -18,6 +18,7 @@ function createEngine(model: Model, options?: EngineOptions): Engine;
 interface EngineOptions {
   store?: TupleStore;   // defaults to an in-memory store (@zts/core/store/memory)
   maxDepth?: number;    // resolution depth cap; defaults to 25 (OpenFGA's documented default)
+  tracer?: Tracer;      // optional resolution-path recorder (@zts/core/eval/trace); off by default
 }
 
 interface Engine {
@@ -34,7 +35,13 @@ interface TupleInput { object: string; relation: string; subject: string }
 
 - **Async methods** even though resolution is in-process — the store may be async (D1). The in-memory
   store resolves immediately. (A sync fast path for the pure in-memory Workers embed is deferred; it
-  was an open question and is not needed for correctness — revisit under Phase 6 performance.)
+  was an open question and is not needed for correctness — the Phase 6 baseline shows single-digit-µs
+  in-process checks, ample headroom, so the sync path stays unbuilt.)
+- **Optional eval trace** (`@zts/core/eval/trace`, Phase 6): pass a `CollectingTracer` to record the
+  resolution path (each `(object, relation, subject)` sub-check, memo hits, cycle fences) + derived
+  stats (`resolves`, `memoHits`, `maxDepth`, `hitRate`). Off by default; used for triaging differential
+  mismatches and as the CPU-budget gate (resolution-step count is the deterministic work proxy). The
+  engine bundles to ~20KB for `--platform=browser` (Workers-deployable; `deno task bundle`).
 - **Results, not exceptions, for evaluation outcomes.** Both the value and the errored variants are
   carried by `Outcome<T>` (the errored side holds an `ErrorCategory`). `buildModel` likewise returns a
   `Result` so model-validation failures are values. Genuine programming/transport faults still throw.

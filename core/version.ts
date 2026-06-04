@@ -1,4 +1,5 @@
-// @zts/core — the engine package. Phases 3+4 complete: the C1–C11 evaluator (check/expand/listObjects,
-// incl. the tuple-to-userset arrow) is three-way green (ours == openfga == reference). Modules are
-// exported explicitly via this package's deno.json `exports` map (no barrel files).
-export const VERSION = '0.2.0';
+// @zts/core — the engine package. Phases 3–6: the C1–C11 evaluator (check/expand/listObjects, incl.
+// the tuple-to-userset arrow) is four-way green (ours == openfga == reference == spicedb); Phase 6
+// adds an optional eval trace + memo stats and a recorded perf baseline. Modules are exported
+// explicitly via this package's deno.json `exports` map (no barrel files).
+export const VERSION = '0.3.0';

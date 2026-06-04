@@ -11,6 +11,7 @@ import type { RewriteExpr } from '@/model/types.ts';
 import { relationDef } from '@/model/query.ts';
 import { EvalError } from '@/eval/errors.ts';
 import type { EvalCtx } from '@/eval/context.ts';
+import type { TraceKind } from '@/eval/trace.ts';
 
 /** `(object, relation, subject) → resolved | in-progress`. Per-query: created fresh per top-level call. */
 type Memo = Map<string, boolean | 'pending'>;
@@ -42,13 +43,39 @@ export function resolveCheck(
 
   const key = memoKey(object, relation, subject);
   const cached = memo.get(key);
-  if (cached === 'pending') return Promise.resolve(false); // cycle — fenced, terminate
-  if (typeof cached === 'boolean') return Promise.resolve(cached);
+  if (cached === 'pending') {
+    trace(ctx, object, relation, subject, depth, 'cycle', false);
+    return Promise.resolve(false); // cycle — fenced, terminate
+  }
+  if (typeof cached === 'boolean') {
+    trace(ctx, object, relation, subject, depth, 'memo-hit', cached);
+    return Promise.resolve(cached);
+  }
   memo.set(key, 'pending');
 
   return evalNode(ctx, def.value.rewrite, object, relation, subject, memo, depth).then((result) => {
     memo.set(key, result);
+    trace(ctx, object, relation, subject, depth, 'resolve', result);
     return result;
+  });
+}
+
+function trace(
+  ctx: EvalCtx,
+  object: ObjectRef,
+  relation: string,
+  subject: Subject,
+  depth: number,
+  kind: TraceKind,
+  result: boolean,
+): void {
+  ctx.tracer?.record({
+    object: serializeObjectRef(object),
+    relation,
+    subject: serializeSubject(subject),
+    depth,
+    kind,
+    result,
   });
 }
 
