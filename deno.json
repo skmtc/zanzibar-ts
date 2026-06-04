@@ -16,7 +16,8 @@
     "@std/yaml": "jsr:@std/yaml@^1.0.5",
     "ts-pattern": "npm:ts-pattern@^5.9.0",
     "@openfga/syntax-transformer": "npm:@openfga/syntax-transformer@0.2.1",
-    "@openfga/sdk": "npm:@openfga/sdk@0.9.6"
+    "@openfga/sdk": "npm:@openfga/sdk@0.9.6",
+    "fast-check": "npm:fast-check@^3.23.1"
   },
   "fmt": {
     "lineWidth": 100,
