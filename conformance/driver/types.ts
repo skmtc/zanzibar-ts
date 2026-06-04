@@ -1,0 +1,59 @@
+// Driver interface (CHECKLIST §0.3, docs/04-driver-interface.md). The uniform contract every
+// engine/oracle implements so the runner is engine-agnostic: reference-driver, openfga-driver,
+// ours-driver (the one allowed core→conformance bridge), and later spicedb-driver.
+//
+// Lives in conformance; honest-oracle boundary applies (no import of @zts/core).
+
+import type { ExpandTree, OpenFgaJsonModel, SubjectString, Tuple } from '@/ir/types.ts';
+import type { ErrorCategory } from '@/normalize/errors.ts';
+
+/** Every engine call yields either a normalized value or a normalized error category. */
+export type EngineResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: ErrorCategory };
+
+export interface CheckRequest {
+  readonly object: string;
+  readonly relation: string;
+  readonly user: SubjectString;
+}
+
+export interface ExpandRequest {
+  readonly object: string;
+  readonly relation: string;
+}
+
+export interface ListObjectsRequest {
+  readonly user: SubjectString;
+  readonly type: string;
+  readonly relation: string;
+}
+
+/**
+ * How a driver's `expand` may be compared (matrix §5 expand-tree divergence):
+ * - `structural` — full canonicalized tree compare (ours, reference, OpenFGA).
+ * - `flattened`  — the engine can't produce a comparable tree; it returns its result as a single
+ *   `{ kind: 'leaf', users }` node and the runner compares by flattened resolved-set only (SpiceDB).
+ */
+export type ExpandMode = 'structural' | 'flattened';
+
+/**
+ * Lifecycle contract (the runner orchestrates; see docs/04):
+ * - `loadModel` + `writeTuples` build per-case state. Within one case, stages are **additive**:
+ *   `writeTuples` is called once per stage and `reset` is NOT called between stages.
+ * - `reset` clears all case state; the runner calls it **between cases** so nothing leaks.
+ * - All methods are async (engines may be network-backed) and never throw for *evaluation* errors —
+ *   those surface as `EngineResult.error`. They may reject only for genuine transport/setup failures.
+ */
+export interface Driver {
+  readonly name: string;
+  readonly expandMode: ExpandMode;
+  loadModel(model: OpenFgaJsonModel): Promise<void>;
+  writeTuples(tuples: readonly Tuple[]): Promise<void>;
+  check(request: CheckRequest): Promise<EngineResult<boolean>>;
+  /** `flattened`-mode drivers return the resolved set packed as a single leaf node. */
+  expand(request: ExpandRequest): Promise<EngineResult<ExpandTree>>;
+  /** Object ids, returned **sorted** (driver-agnostic ordering). */
+  listObjects(request: ListObjectsRequest): Promise<EngineResult<readonly string[]>>;
+  reset(): Promise<void>;
+}
