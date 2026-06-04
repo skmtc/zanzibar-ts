@@ -148,37 +148,93 @@ The external engines then verify our *semantics* are right, not merely internall
 
 ## 5. Repo layout
 
+A **Deno workspace (monorepo)**, structured like the `@std` library — one config at the root, each
+unit is its own package with a scoped `@zts/*` name and an explicit `exports` map (no barrel
+`mod.ts` files; modules are exported individually for isolation + faster resolution).
+
 ```
 zanzibar-root/
   openfga/  spicedb/  openfga-language/   # gitignored read-only oracle clones
-  zanzibar-ts/          # our implementation, incl. brute-force reference evaluator
-    docs/               # this folder
-    conformance/        # portable: corpus (IR) + drivers + generators + normalizer
-  docker-compose.yml    # openfga + spicedb, for differential mode
+  docker-compose.yml                      # openfga + spicedb, for differential mode
+  zanzibar-ts/                            # === workspace root (deno.json: workspace + shared tasks/deps) ===
+    docs/
+    core/                                 # @zts/core  — the engine (+ brute-force reference evaluator)
+    conformance/                          # @zts/conformance — portable corpus (IR) + drivers + generators + normalizer
 ```
 
-`conformance/` **must not depend on the engine implementation**, so it stays an honest oracle —
-keep it a separate package/entrypoint even though it lives under `zanzibar-ts/`.
+Conventions (enforced project-wide):
+
+- **Imports:** absolute via each package's `@/` alias (`@/ir/types.ts`), never deep relative `../../`.
+  Cross-package uses the scoped name (`@zts/core`).
+- **No barrel files.** Public surface is the `exports` map in each package's `deno.json`.
+- **Honest-oracle boundary:** `@zts/conformance` **must not import `@zts/core`**, so the
+  harness stays independent of the engine it tests. Separate packages make a violation a loud,
+  explicit cross-package import (CI-greppable) rather than a quiet relative path.
 
 ---
 
 ## 6. Sequence of attack
 
+**SpiceDB is deferred** (decision 2026-06-04, §7): OpenFGA is the base and canonical oracle; the
+*second* oracle in early phases is the in-process **brute-force reference**, not SpiceDB. SpiceDB
+joins later (Phase 5) as an independent third check. The detailed line-by-line plan is in
+`CHECKLIST.md`; this table is the shape.
+
 | Phase | Goal | Proves |
 |---|---|---|
-| **0 — Contracts** | IR, driver interface, common-core feature matrix, equivalence/normalization rules | Scope & semantics pinned before code |
-| **1 — Stand up oracles** | Docker OpenFGA+SpiceDB; OpenFGA & SpiceDB drivers + OFGA→SpiceDB translator; run existing consolidated corpus through both | Harness works *before* we have an impl |
-| **2 — Build corpus** | Import + curate + property generator; freeze goldens from cross-engine agreement | A large, trustworthy oracle exists |
-| **3 — Implementation grows in** | Brute-force reference evaluator + our driver + per-component unit tests, TDD against the suite | Real impl, measured continuously |
-| **4 — CI lanes** | Fast lane (units + goldens) every commit; heavy lane (differential + fuzz) scheduled | Robustness enforced, not aspirational |
+| **0 — Contracts** | IR, driver interface, normalization + error taxonomy, fixtures, engine-API sketch | Scope & semantics pinned before code |
+| **1 — OpenFGA oracle + harness** | Docker OpenFGA; loader (DSL→JSON + server round-trip); OpenFGA driver; **brute-force reference**; runner; goldens | Harness works *before* our engine, on 2 independent oracles |
+| **2 — Build corpus** | Import + curate + fast-check generator; freeze goldens from OpenFGA↔reference agreement | A large, trustworthy oracle exists |
+| **3 — Engine grows in** | Tuple/model/store, evaluator (check/expand/listObjects), `ours-driver`; TDD to `ours == OpenFGA == reference` | Real impl, three-way green |
+| **4 — TTU second pass** | Fold in C9–C11 (tuple-to-userset + nesting) | Full common core |
+| **5 — SpiceDB corroboration** | SpiceDB driver + OFGA→SpiceDB translator (blended→split); 4-way differential | Independent check on our *understanding* of semantics |
+| **6 — Performance** | Benchmarks, memo hit-rate, Workers CPU-budget smoke, eval trace | Edge-deployable, measured |
+| **7 — CI lanes** | Fast lane (verify + goldens) every commit; heavy lane (differential + fuzz) scheduled | Robustness enforced, not aspirational |
 
 ---
 
-## 7. Open decisions
+## 7. Decisions (resolved 2026-06-04)
 
-1. **Test runner / toolchain** — Vitest (Node) is the path of least resistance and matches the TS
-   SDKs. Confirm, or prefer Deno?
-2. **Common-core scope for v1** — start with direct + union/intersection/exclusion + computed
-   userset + TTU (proposed), or defer TTU until the harness is proven?
-3. **Schema source surface** — depend on `@openfga/syntax-transformer` for DSL parsing, or ingest
-   OpenFGA **JSON** models directly and treat the DSL as test-authoring sugar only?
+These three were the open decisions blocking Phase 0 detail. Settled:
+
+1. **Test runner / toolchain → Deno.** Matches the user's other Deno/SKMTC work; native TS, built-in
+   test runner, JSR. We accept the extra friction of consuming the Node-oriented TS SDKs from Deno
+   via `npm:` specifiers (a non-issue in practice — Deno consumes npm packages cleanly).
+2. **v1 common-core scope → C1–C8 first**, TTU (C9–C11) folded in as a second pass once the harness
+   and the blended→split translator are proven on the simpler set. (Confirms the proposal in
+   `02-feature-matrix.md §6`.)
+3. **Schema source surface → JSON IR in the core; DSL→JSON at the test edge only.** The engine core
+   consumes OpenFGA **JSON** models exclusively — `loadModel` never accepts DSL text, so the core
+   takes **no dependency on OpenFGA's parser** and stays self-owned / Workers-native. The DSL is
+   parsed *only* in the test-authoring / CLI layer via `@openfga/syntax-transformer`, lowered to JSON
+   before it reaches the engine.
+
+   **Why keep `@openfga/syntax-transformer` at the edge rather than write our own DSL parser:** during
+   the differential phase, using OpenFGA's own parser to produce the JSON guarantees the model we feed
+   our engine is byte-identical to the one we feed the live OpenFGA oracle. A hand-rolled DSL→JSON
+   lowering could diverge and pollute the differential signal — we'd no longer know whether a
+   disagreement came from the engine or the parser. The edge dependency is isolated to dev/test deps
+   and trivially swappable later if we ever want our own DSL surface.
+
+### Follow-on decisions (resolved 2026-06-04)
+
+A second round, after re-affirming "**OpenFGA is the base; SpiceDB contributes one idea (the
+persisted/derived split), already internalized**":
+
+4. **SpiceDB is deferred to Phase 5**, not a Phase-1 co-oracle. Early phases use **OpenFGA
+   (canonical) + an in-process brute-force reference** as the two oracles. SpiceDB's value is being a
+   genuinely *independent* implementation that catches errors in our *understanding* of OpenFGA — a
+   self-authored reference shares our blind spots — so it's worth keeping, but not worth paying its
+   (translator-heavy) cost before the core is proven. Still satisfies "oracle before implementation"
+   (OpenFGA + reference are both built first).
+5. **The brute-force reference lives in `@zts/conformance`** and interprets OpenFGA JSON
+   *independently* (it does not reuse core's model layer), so it stays an honest oracle. The **only**
+   `core → conformance` bridge is the `ours-driver` adapter (in core). Dependency direction is
+   strictly `core → conformance`; conformance never imports core.
+6. **Expand comparison:** structural-tree equivalence (after canonicalization) is asserted only
+   between **ours, the reference, and OpenFGA**. SpiceDB's expand tree differs by design, so SpiceDB
+   is compared by **flattened resolved-set** (or fenced). See matrix §5.
+7. **OpenFGA per-case isolation:** a **fresh store per case** (idiomatic; stores are cheap and built
+   for isolation) — correctness of the differential signal over speed (heavy lane is scheduled).
+8. **Property/fuzz library: `fast-check`** — seeded reproducibility + shrinking for free; the
+   generator's oracle is `reference == OpenFGA`, so the library carries no semantic weight.

@@ -147,14 +147,15 @@ must avoid them. Do **not** treat as bugs.
 | **Wildcard × exclusion** | `[user:*] but not X` edge semantics differ | EXCLUDE from common core; fence as engine-specific |
 | **Set ordering** | Expand/ListObjects return order differs | Normalize: sort sets, canonicalize expand trees before compare |
 | **Duplicate / idempotent writes** | re-writing an identical tuple differs (error vs no-op) | Driver normalizes writes to idempotent upsert semantics |
+| **Expand tree shape** | OpenFGA `Expand` and SpiceDB `ExpandPermissionTree` produce structurally different trees (computed-userset / TTU nesting) | Structural-tree compare only among **ours / reference / OpenFGA**; SpiceDB compared by **flattened resolved-set** (decision 2026-06-04) |
+| **ListObjects result limit** | both engines cap/paginate results (OpenFGA `ListObjectsMaxResults`); completeness + order differ near the cap | Corpus result sets stay well under the smaller cap; normalize by sort. Large-result cases fenced |
 
 ---
 
-## 6. v1 cut line (proposed)
+## 6. v1 cut line (resolved 2026-06-04)
 
-To prove the harness fastest, the **first** cross-engine pass uses **C1–C8** (types, direct,
-multi-type, userset subjects, computed userset, union, intersection, exclusion). **C9–C11**
-(tuple-to-userset + nesting) come in immediately after the harness + blended-split translator are
-proven on the simpler set, because TTU is where translation and resolution bugs concentrate.
-
-Open question carried from `01-strategy.md §7`: confirm this cut line, or pull TTU into the first pass.
+**Confirmed: C1–C8 first.** To prove the harness fastest, the **first** cross-engine pass uses
+**C1–C8** (types, direct, multi-type, userset subjects, computed userset, union, intersection,
+exclusion). **C9–C11** (tuple-to-userset + nesting) come in immediately after the harness +
+blended-split translator are proven on the simpler set, because TTU is where translation and
+resolution bugs concentrate.

@@ -1,0 +1,10 @@
+{
+  "name": "@zts/core",
+  "version": "0.0.0",
+  "exports": {
+    ".": "./version.ts"
+  },
+  "imports": {
+    "@/": "./"
+  }
+}

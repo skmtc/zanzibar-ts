@@ -1,0 +1,13 @@
+{
+  "name": "@zts/conformance",
+  "version": "0.0.0",
+  "exports": {
+    "./ir/types": "./ir/types.ts",
+    "./ir/openfga-model": "./ir/openfga-model.ts",
+    "./ir/subject": "./ir/subject.ts",
+    "./ir/validate": "./ir/validate.ts"
+  },
+  "imports": {
+    "@/": "./"
+  }
+}
