@@ -61,7 +61,7 @@ export function buildModel(ops: readonly Op[]): BuiltModel {
   return { model, assignable, all };
 }
 
-const USERS: readonly string[] = ['user:u0', 'user:u1', 'user:u2'];
+export const USERS: readonly string[] = ['user:u0', 'user:u1', 'user:u2'];
 
 export const arbOps: fc.Arbitrary<Op[]> = fc.array(fc.constantFrom(...OPS), {
   minLength: 1,
@@ -140,8 +140,8 @@ const TTU_MODEL: OpenFgaJsonModel = {
   ],
 };
 
-const FOLDERS: readonly string[] = ['folder:f0', 'folder:f1', 'folder:f2'];
-const DOCS: readonly string[] = ['document:d0', 'document:d1', 'document:d2'];
+export const FOLDERS: readonly string[] = ['folder:f0', 'folder:f1', 'folder:f2'];
+export const DOCS: readonly string[] = ['document:d0', 'document:d1', 'document:d2'];
 
 export interface TtuScenario {
   readonly model: OpenFgaJsonModel;
