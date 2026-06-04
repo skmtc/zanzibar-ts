@@ -10,7 +10,8 @@
     "./normalize/errors": "./normalize/errors.ts",
     "./normalize/order": "./normalize/order.ts",
     "./normalize/expand": "./normalize/expand.ts",
-    "./normalize/compare": "./normalize/compare.ts"
+    "./normalize/compare": "./normalize/compare.ts",
+    "./fixtures/common-core": "./fixtures/common-core.ts"
   },
   "imports": {
     "@/": "./"
