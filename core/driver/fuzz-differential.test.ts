@@ -1,0 +1,152 @@
+// Differential fuzzing — live oracles in the GENERATED loop (CHECKLIST §8.2). The single biggest
+// multiplier: machine-generated models run against the CANONICAL engine (OpenFGA) + SpiceDB + the
+// Datalog oracle + the reference, not just ours-vs-reference. Where `core/eval/property*.test.ts` fuzz
+// ours against the reference offline, this fuzzes the SAME generators through the full five-way live
+// differential, so a divergence anyone of the five disagrees on is caught and fast-check shrinks it to a
+// minimal model + tuples + query.
+//
+// HEAVY lane only: gated on `oraclesEnabled()` (ORACLES=1 + --allow-env, the `deno task test:differential`
+// lane). Inert in the offline fast lane — no Docker, no network. Bring up oracles first:
+//   deno task oracles:up && deno task test:differential   (then deno task oracles:down)
+// Seed floor via FUZZ_RUNS (default 300; the nightly lane cranks it to several thousand).
+//
+// `core → conformance` import IN A TEST (drivers + generators) — allowed; the honest-oracle boundary
+// forbids the engine RUNTIME from importing conformance, not the test suite.
+//
+// FIRST-RUN NOTE: this loop has never executed against live oracles in this environment (Docker is
+// sandboxed here). The first live run is a TRIAGE gate — any divergence it surfaces is either a real bug
+// (freeze it as a golden + a G2 mutant, the G4 loop) or a documented by-design divergence (fence it, e.g.
+// the SpiceDB cyclic / wildcard×exclusion classes in matrix §5). Cyclic-schema models are already fenced.
+
+import { assert } from '@std/assert';
+import fc from 'fast-check';
+import type {
+  CheckAssertion,
+  ListObjectsAssertion,
+  Stage,
+  TestSuite,
+} from '@zts/conformance/ir/types';
+import type { OpenFgaJsonModel, Tuple } from '@zts/conformance/ir/types';
+import {
+  arbRichScenario,
+  arbScenario,
+  arbTtuScenario,
+} from '@zts/conformance/generate/arbitraries';
+import { runDifferential } from '@zts/conformance/run/runner';
+import { ReferenceDriver } from '@zts/conformance/driver/reference';
+import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
+import { SpiceDbDriver } from '@zts/conformance/driver/spicedb';
+import { DatalogDriver } from '@zts/conformance/driver/datalog';
+import { hasSchemaCycle } from '@zts/conformance/ir/model-cycle';
+import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
+import type { Driver } from '@zts/conformance/driver/types';
+import { OursDriver } from '@/driver/ours.ts';
+
+interface CheckQuery {
+  readonly object: string;
+  readonly relation: string;
+  readonly user: string;
+}
+interface ListQuery {
+  readonly user: string;
+  readonly type: string;
+  readonly relation: string;
+}
+
+/** One generated scenario → a single-case suite the runner can drive (differential ignores the
+ * placeholder expectations — it compares drivers against each other, not against baked truth). */
+function toSuite(
+  name: string,
+  model: OpenFgaJsonModel,
+  tuples: readonly Tuple[],
+  checks: readonly CheckQuery[],
+  lists: readonly ListQuery[],
+): TestSuite {
+  const checkAssertions: CheckAssertion[] = checks.map((tuple) => ({
+    tuple,
+    expectation: 'false',
+  }));
+  const listObjectsAssertions: ListObjectsAssertion[] = lists.map((request) => ({
+    request,
+    expectation: [],
+  }));
+  const stage: Stage = { model: { json: model }, tuples, checkAssertions, listObjectsAssertions };
+  return { tests: [{ name, stages: [stage] }] };
+}
+
+function divergence(model: OpenFgaJsonModel, tuples: readonly Tuple[], failures: unknown): string {
+  return `DIVERGENCE (minimal after shrink):\n${
+    JSON.stringify({ model, tuples, failures }, null, 2)
+  }`;
+}
+
+const RUNS = oraclesEnabled() ? Number(Deno.env.get('FUZZ_RUNS') ?? '300') : 0;
+
+if (oraclesEnabled()) {
+  // One shared driver set, reused across scenarios — the runner resets + reloads the model per case.
+  const drivers: readonly Driver[] = [
+    new ReferenceDriver(),
+    new OpenFgaDriver(),
+    new OursDriver(),
+    new SpiceDbDriver(),
+    new DatalogDriver(),
+  ];
+  const names = drivers.map((d) => d.name).join(', ');
+
+  Deno.test(`fuzz five-way differential [${names}]: C1–C8 generated models (${RUNS} seeds)`, async () => {
+    await fc.assert(
+      fc.asyncProperty(arbScenario, async (s) => {
+        fc.pre(!hasSchemaCycle(s.model)); // cyclic schemas are a documented divergence (matrix §5)
+        const relations = [...new Set(s.checks.map((c) => c.relation))];
+        const users = [...new Set(s.checks.map((c) => c.user))];
+        const checks = s.checks.map((c) => ({
+          object: 'document:1',
+          relation: c.relation,
+          user: c.user,
+        }));
+        const lists = relations.flatMap((relation) =>
+          users.map((user) => ({ user, type: 'document', relation }))
+        );
+        const report = await runDifferential(
+          toSuite('fuzz-c18', s.model, s.tuples, checks, lists),
+          drivers,
+        );
+        assert(report.failures.length === 0, divergence(s.model, s.tuples, report.failures));
+      }),
+      { numRuns: RUNS },
+    );
+  });
+
+  Deno.test(`fuzz five-way differential [${names}]: TTU generated models (${RUNS} seeds)`, async () => {
+    await fc.assert(
+      fc.asyncProperty(arbTtuScenario, async (s) => {
+        fc.pre(!hasSchemaCycle(s.model));
+        const lists = s.listObjects.map((l) => ({
+          user: l.user,
+          type: 'document',
+          relation: 'viewer',
+        }));
+        const report = await runDifferential(
+          toSuite('fuzz-ttu', s.model, s.tuples, s.checks, lists),
+          drivers,
+        );
+        assert(report.failures.length === 0, divergence(s.model, s.tuples, report.failures));
+      }),
+      { numRuns: RUNS },
+    );
+  });
+
+  Deno.test(`fuzz five-way differential [${names}]: rich generated models (${RUNS} seeds)`, async () => {
+    await fc.assert(
+      fc.asyncProperty(arbRichScenario, async (s) => {
+        fc.pre(!hasSchemaCycle(s.model));
+        const report = await runDifferential(
+          toSuite('fuzz-rich', s.model, s.tuples, s.checks, s.listObjects),
+          drivers,
+        );
+        assert(report.failures.length === 0, divergence(s.model, s.tuples, report.failures));
+      }),
+      { numRuns: RUNS },
+    );
+  });
+}
