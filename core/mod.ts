@@ -75,6 +75,21 @@ export { buildModel, MAX_REWRITE_DEPTH } from '@/model/build.ts';
 export type { ModelError } from '@/model/build.ts';
 export { parseOpenFgaModel } from '@/model/parse.ts';
 
+// The typed model builder (§16.2) — also at `@zts/core/model`; author models in TypeScript, no OpenFGA JSON.
+export { condition, defineModel, ModelDefinitionError } from '@/model/define.ts';
+export type {
+  AssignRef,
+  ConditionSpec,
+  DefineModelOptions,
+  Relations,
+  RelationSpec,
+  Schema,
+  Toolkit,
+  TypedModel,
+  TypeSpec,
+  WithRef,
+} from '@/model/define.ts';
+
 // --- Model IR (the validated, normalized shape `buildModel` returns) ------------------------------------
 export type {
   CelType,

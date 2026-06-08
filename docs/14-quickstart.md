@@ -127,6 +127,8 @@ the condition is true. (The condition language is a hand-rolled, bounded CEL sub
 arithmetic, logic, `timestamp()`/`duration()` — validated against OpenFGA's cel-go live.)
 
 ```ts
+import { condition, defineModel } from "@zts/core/model";
+
 export const authz = defineModel((t) => ({
   user: t.type(),
   document: t.type({
@@ -134,8 +136,10 @@ export const authz = defineModel((t) => ({
     viewer: t.assign(t.with("user", "unexpired")),
   }),
 }), {
+  // conditions are declared with the standalone `condition` helper (the schema callback's `t` is not in
+  // scope here); reference them by name from `t.with(type, name)` above.
   conditions: {
-    unexpired: t.condition("now < expiry", { now: "timestamp", expiry: "timestamp" }),
+    unexpired: condition("now < expiry", { now: "timestamp", expiry: "timestamp" }),
   },
 });
 
@@ -175,7 +179,7 @@ This quickstart is the **target**. Against the current `0.0.0`:
 | --- | --- | --- |
 | `deno add jsr:@zts/core` | unpublished | **16.1** publish + curated front door |
 | `import { createEngine } from "@zts/core"` | per-path imports (`@zts/core/engine`); exports map leaks test shims | **16.1** curated `mod.ts` |
-| `defineModel((t) => …)` typed builder | author OpenFGA **JSON** + `buildModel(json)` | **16.2** typed model builder |
+| `defineModel((t) => …)` typed builder | ✅ real at `@zts/core/model` (runtime-equivalent to `buildModel(json)`); query type-safety still pending | **16.2** typed model builder (done) |
 | type-safe `check`/`list`/`listUsers` over the model | string-typed args | **16.3** type-flow into queries |
 | this file as a tested README | internal design docs only; no user quickstart | **16.4** Diátaxis docs + `deno test --doc` |
 | `TRUST.md` | the five-way story lives only in `docs/08` | **16.5** trust page |

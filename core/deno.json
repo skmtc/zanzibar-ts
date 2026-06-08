@@ -8,6 +8,7 @@
     "./result": "./result.ts",
     "./tuple/types": "./tuple/types.ts",
     "./tuple/tuple": "./tuple/tuple.ts",
+    "./model": "./model/define.ts",
     "./model/types": "./model/types.ts",
     "./model/build": "./model/build.ts",
     "./model/parse": "./model/parse.ts",
