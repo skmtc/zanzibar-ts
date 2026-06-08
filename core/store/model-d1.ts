@@ -4,30 +4,36 @@
 // UNCHANGED (the point of pinning the contract). The engine is untouched: this is a sibling persistence
 // concern to `D1Store`, not part of evaluation.
 //
-// Versioning: `seq` is a monotonic counter derived as `MAX(seq)+1`; the id is `formatModelId(seq)` so
-// lexicographic order == creation order (matching MemoryModelStore). Model writes are rare and single-store, so
-// the read-then-insert is not contended in practice; a future multi-tenant layer can scope `seq` per store_id.
+// Versioning: `seq` is a monotonic counter derived as `MAX(seq)+1` PER STORE (§13); the id is
+// `formatModelId(seq)` so lexicographic order == creation order (matching MemoryModelStore). Model writes are
+// rare, so the read-then-insert is not contended in practice. `storeId` (ctor; default `'default'`) partitions
+// every query so many tenants share one `models` table — see `docs/11-multi-tenancy`.
 
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
 import { parseOpenFgaModel } from '@/model/parse.ts';
 import type { D1Database } from '@/store/d1.ts';
 import { formatModelId, type ModelStore, type StoredModel } from '@/store/model-types.ts';
 
-/** The canonical schema. Kept in sync with migrations/0002_init_models.sql. */
+/** The canonical schema. `store_id` leads the PK so version ids are per-store sequences (§13). Kept in sync
+ * with migrations/0002_init_models.sql. */
 export const D1_MODELS_SCHEMA: string = `
 CREATE TABLE IF NOT EXISTS models (
-  id TEXT PRIMARY KEY,
+  store_id TEXT NOT NULL,
+  id TEXT NOT NULL,
   seq INTEGER NOT NULL,
-  model_json TEXT NOT NULL
+  model_json TEXT NOT NULL,
+  PRIMARY KEY (store_id, id)
 );
-CREATE INDEX IF NOT EXISTS models_seq ON models (seq);
+CREATE INDEX IF NOT EXISTS models_seq ON models (store_id, seq);
 `;
 
-const NEXT_SEQ = `SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM models`;
-const INSERT = `INSERT INTO models (id, seq, model_json) VALUES (?, ?, ?)`;
-const SELECT_BY_ID = `SELECT model_json FROM models WHERE id = ?`;
-const SELECT_LATEST = `SELECT id, model_json FROM models ORDER BY seq DESC LIMIT 1`;
-const SELECT_IDS = `SELECT id FROM models ORDER BY seq DESC`;
+const NEXT_SEQ = `SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM models WHERE store_id = ?`;
+const INSERT = `INSERT INTO models (store_id, id, seq, model_json) VALUES (?, ?, ?, ?)`;
+const SELECT_BY_ID = `SELECT model_json FROM models WHERE store_id = ? AND id = ?`;
+const SELECT_LATEST =
+  `SELECT id, model_json FROM models WHERE store_id = ? ORDER BY seq DESC LIMIT 1`;
+const SELECT_IDS = `SELECT id FROM models WHERE store_id = ? ORDER BY seq DESC`;
+const DELETE_STORE = `DELETE FROM models WHERE store_id = ?`;
 
 function readStr(row: unknown, key: string): string | undefined {
   if (typeof row === 'object' && row !== null) {
@@ -58,26 +64,30 @@ function parseStored(json: string | undefined): OpenFgaJsonModel {
 
 export class D1ModelStore implements ModelStore {
   readonly #db: D1Database;
-  constructor(db: D1Database) {
+  readonly #storeId: string;
+  /** `storeId` partitions this instance's model versions (§13); defaults to `'default'` for single-store use.
+   * Version sequences are independent per store. */
+  constructor(db: D1Database, storeId: string = 'default') {
     this.#db = db;
+    this.#storeId = storeId;
   }
 
   async put(model: OpenFgaJsonModel): Promise<string> {
-    const { results } = await this.#db.prepare(NEXT_SEQ).all();
+    const { results } = await this.#db.prepare(NEXT_SEQ).bind(this.#storeId).all();
     const seq = readNum(results[0], 'next');
     const id = formatModelId(seq);
-    await this.#db.prepare(INSERT).bind(id, seq, JSON.stringify(model)).run();
+    await this.#db.prepare(INSERT).bind(this.#storeId, id, seq, JSON.stringify(model)).run();
     return id;
   }
 
   async get(id: string): Promise<OpenFgaJsonModel | undefined> {
-    const { results } = await this.#db.prepare(SELECT_BY_ID).bind(id).all();
+    const { results } = await this.#db.prepare(SELECT_BY_ID).bind(this.#storeId, id).all();
     if (results.length === 0) return undefined;
     return parseStored(readStr(results[0], 'model_json'));
   }
 
   async latest(): Promise<StoredModel | undefined> {
-    const { results } = await this.#db.prepare(SELECT_LATEST).all();
+    const { results } = await this.#db.prepare(SELECT_LATEST).bind(this.#storeId).all();
     if (results.length === 0) return undefined;
     const id = readStr(results[0], 'id');
     if (id === undefined) return undefined;
@@ -85,7 +95,7 @@ export class D1ModelStore implements ModelStore {
   }
 
   async list(): Promise<readonly string[]> {
-    const { results } = await this.#db.prepare(SELECT_IDS).all();
+    const { results } = await this.#db.prepare(SELECT_IDS).bind(this.#storeId).all();
     const ids: string[] = [];
     for (const row of results) {
       const id = readStr(row, 'id');
@@ -95,6 +105,7 @@ export class D1ModelStore implements ModelStore {
   }
 
   async reset(): Promise<void> {
-    await this.#db.exec('DELETE FROM models');
+    // Per-store: resetting one tenant's model history must not wipe another (§13).
+    await this.#db.prepare(DELETE_STORE).bind(this.#storeId).run();
   }
 }

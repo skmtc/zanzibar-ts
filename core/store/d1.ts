@@ -43,10 +43,12 @@ export interface D1Database extends D1Queryable {
 }
 
 /** The canonical schema. The full-tuple PRIMARY KEY gives idempotent writes (INSERT OR IGNORE) AND serves as
- * the FORWARD index (its prefix `object_type,object_id,relation` answers `subjectsFor`); the two extra
- * indexes serve `objectRelationsFor` (reverse) and `objectsOfType`. Kept in sync with migrations/0001. */
+ * the FORWARD index (its prefix `store_id,object_type,object_id,relation` answers `subjectsFor`); the two extra
+ * indexes serve `objectRelationsFor` (reverse) and `objectsOfType`. `store_id` LEADS the PK + both indexes so
+ * many tenants share one table without colliding (§13). Kept in sync with migrations/0001. */
 export const D1_SCHEMA: string = `
 CREATE TABLE IF NOT EXISTS tuples (
+  store_id TEXT NOT NULL,
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,
   relation TEXT NOT NULL,
@@ -54,10 +56,10 @@ CREATE TABLE IF NOT EXISTS tuples (
   subject_type TEXT NOT NULL,
   subject_id TEXT NOT NULL,
   subject_relation TEXT NOT NULL,
-  PRIMARY KEY (object_type, object_id, relation, subject_kind, subject_type, subject_id, subject_relation)
+  PRIMARY KEY (store_id, object_type, object_id, relation, subject_kind, subject_type, subject_id, subject_relation)
 );
-CREATE INDEX IF NOT EXISTS tuples_reverse ON tuples (subject_kind, subject_type, subject_id, subject_relation);
-CREATE INDEX IF NOT EXISTS tuples_object ON tuples (object_type);
+CREATE INDEX IF NOT EXISTS tuples_reverse ON tuples (store_id, subject_kind, subject_type, subject_id, subject_relation);
+CREATE INDEX IF NOT EXISTS tuples_object ON tuples (store_id, object_type);
 `;
 
 // --- Subject ⇄ columns (empty-string sentinels, never NULL) ------------------------------------------
@@ -119,15 +121,18 @@ const rowToObjectRelation = (row: unknown): ObjectRelation => ({
 
 // --- SQL --------------------------------------------------------------------------------------------
 
-const COLS = 'object_type,object_id,relation,subject_kind,subject_type,subject_id,subject_relation';
-const INSERT = `INSERT OR IGNORE INTO tuples (${COLS}) VALUES (?,?,?,?,?,?,?)`;
+const COLS =
+  'store_id,object_type,object_id,relation,subject_kind,subject_type,subject_id,subject_relation';
+const INSERT = `INSERT OR IGNORE INTO tuples (${COLS}) VALUES (?,?,?,?,?,?,?,?)`;
 const DELETE_ONE =
-  `DELETE FROM tuples WHERE object_type=? AND object_id=? AND relation=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
+  `DELETE FROM tuples WHERE store_id=? AND object_type=? AND object_id=? AND relation=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
 const SELECT_SUBJECTS =
-  `SELECT subject_kind,subject_type,subject_id,subject_relation FROM tuples WHERE object_type=? AND object_id=? AND relation=?`;
+  `SELECT subject_kind,subject_type,subject_id,subject_relation FROM tuples WHERE store_id=? AND object_type=? AND object_id=? AND relation=?`;
 const SELECT_OBJREL =
-  `SELECT DISTINCT object_type,object_id,relation FROM tuples WHERE subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
-const SELECT_OBJECTS = `SELECT DISTINCT object_type,object_id FROM tuples WHERE object_type=?`;
+  `SELECT DISTINCT object_type,object_id,relation FROM tuples WHERE store_id=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
+const SELECT_OBJECTS =
+  `SELECT DISTINCT object_type,object_id FROM tuples WHERE store_id=? AND object_type=?`;
+const DELETE_STORE = `DELETE FROM tuples WHERE store_id=?`;
 
 // --- consistency sessions (§11, docs/09) -------------------------------------------------------------
 
@@ -153,15 +158,19 @@ function sessionDatabase(session: D1DatabaseSession, db: D1Database): D1Database
 
 export class D1Store implements SessionStore {
   readonly #db: D1Database;
-  constructor(db: D1Database) {
+  readonly #storeId: string;
+  /** `storeId` partitions this instance's tuples (§13); defaults to `'default'` for single-store/embedded use.
+   * A multi-tenant deploy passes the per-request tenant id so many stores share one D1 table. */
+  constructor(db: D1Database, storeId: string = 'default') {
     this.#db = db;
+    this.#storeId = storeId;
   }
 
   // Open a D1 read-replication Session at the requested consistency; the session-scoped store runs its
   // reads/writes through it and `bookmark()` reports the advanced bookmark (= the consistency token).
   session(consistency: Consistency): StoreSession {
     const session = this.#db.withSession(constraintFor(consistency));
-    const store = new D1Store(sessionDatabase(session, this.#db));
+    const store = new D1Store(sessionDatabase(session, this.#db), this.#storeId);
     return {
       store,
       bookmark: (): Promise<ConsistencyToken> => Promise.resolve(session.getBookmark() ?? ''),
@@ -173,6 +182,7 @@ export class D1Store implements SessionStore {
     await this.#db.batch(tuples.map((t) => {
       const s = subjectCols(t.subject);
       return this.#db.prepare(INSERT).bind(
+        this.#storeId,
         t.object.type,
         t.object.id,
         t.relation,
@@ -189,6 +199,7 @@ export class D1Store implements SessionStore {
     await this.#db.batch(tuples.map((t) => {
       const s = subjectCols(t.subject);
       return this.#db.prepare(DELETE_ONE).bind(
+        this.#storeId,
         t.object.type,
         t.object.id,
         t.relation,
@@ -202,23 +213,24 @@ export class D1Store implements SessionStore {
 
   async subjectsFor(object: ObjectRef, relation: string): Promise<readonly Subject[]> {
     const { results } = await this.#db.prepare(SELECT_SUBJECTS)
-      .bind(object.type, object.id, relation).all();
+      .bind(this.#storeId, object.type, object.id, relation).all();
     return results.map(rowToSubject);
   }
 
   async objectRelationsFor(subject: Subject): Promise<readonly ObjectRelation[]> {
     const s = subjectCols(subject);
     const { results } = await this.#db.prepare(SELECT_OBJREL)
-      .bind(s.kind, s.type, s.id, s.relation).all();
+      .bind(this.#storeId, s.kind, s.type, s.id, s.relation).all();
     return results.map(rowToObjectRelation);
   }
 
   async objectsOfType(type: string): Promise<readonly ObjectRef[]> {
-    const { results } = await this.#db.prepare(SELECT_OBJECTS).bind(type).all();
+    const { results } = await this.#db.prepare(SELECT_OBJECTS).bind(this.#storeId, type).all();
     return results.map(rowToObjectRef);
   }
 
   async reset(): Promise<void> {
-    await this.#db.exec('DELETE FROM tuples');
+    // Per-store: resetting one tenant must not wipe another (§13).
+    await this.#db.prepare(DELETE_STORE).bind(this.#storeId).run();
   }
 }

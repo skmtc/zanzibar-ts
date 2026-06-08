@@ -3,11 +3,12 @@
 -- core/store/d1.ts (the constant the test shim applies); the two are intentionally identical.
 --
 -- The full-tuple PRIMARY KEY gives idempotent writes (INSERT OR IGNORE) AND is the forward index
--- (its prefix object_type,object_id,relation answers subjectsFor). The Subject union is encoded with
+-- (its prefix store_id,object_type,object_id,relation answers subjectsFor). The Subject union is encoded with
 -- EMPTY-STRING sentinels (never NULL) so the PK dedupes wildcard/userset rows (SQLite treats NULLs as
--- distinct under UNIQUE/PK).
+-- distinct under UNIQUE/PK). store_id LEADS the PK + both indexes so many tenants share one table (§13).
 
 CREATE TABLE IF NOT EXISTS tuples (
+  store_id TEXT NOT NULL,
   object_type TEXT NOT NULL,
   object_id TEXT NOT NULL,
   relation TEXT NOT NULL,
@@ -15,7 +16,7 @@ CREATE TABLE IF NOT EXISTS tuples (
   subject_type TEXT NOT NULL,
   subject_id TEXT NOT NULL,
   subject_relation TEXT NOT NULL,
-  PRIMARY KEY (object_type, object_id, relation, subject_kind, subject_type, subject_id, subject_relation)
+  PRIMARY KEY (store_id, object_type, object_id, relation, subject_kind, subject_type, subject_id, subject_relation)
 );
-CREATE INDEX IF NOT EXISTS tuples_reverse ON tuples (subject_kind, subject_type, subject_id, subject_relation);
-CREATE INDEX IF NOT EXISTS tuples_object ON tuples (object_type);
+CREATE INDEX IF NOT EXISTS tuples_reverse ON tuples (store_id, subject_kind, subject_type, subject_id, subject_relation);
+CREATE INDEX IF NOT EXISTS tuples_object ON tuples (store_id, object_type);

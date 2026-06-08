@@ -3,13 +3,14 @@
 // `worker/d1-smoke.test.mjs` validates the whole stack (Worker → engine → D1 stores → workerd D1) and the
 // `node:sqlite` shim's fidelity against the real thing.
 //
-// §12 made the model PERSISTENT/VERSIONED — the embedded model is gone. `POST /models {model}` parses untrusted
-// JSON (parseOpenFgaModel, no `as`) + validates (buildModel) + stores a new version (D1ModelStore), returning
-// its id; `GET /models` lists versions. check/write/list load a model per request (an optional `model_id`, else
-// the latest) — so a check is version-addressable across a §8.8 model narrowing. The HTTP boundary parses
-// untrusted JSON through guards and a catch-all → 400.
-// Routes: POST /migrate · POST /models {model} · GET /models · POST /write {tuples, model_id?} ·
-//         POST /check {query, model_id?, consistency?} · POST /list {query, model_id?, consistency?}.
+// §12 made the model PERSISTENT/VERSIONED — the embedded model is gone. §13 made it MULTI-TENANT — every data
+// route is scoped to a `/stores/:storeId/...` path, so many tenants share one D1 (the storeId scopes the
+// per-request D1Store/D1ModelStore). `POST .../models {model}` parses untrusted JSON (parseOpenFgaModel, no
+// `as`) + validates (buildModel) + stores a new version; `GET .../models` lists versions. check/write/list load
+// a model per request (an optional `model_id`, else the latest) — so a check is version-addressable across a
+// §8.8 model narrowing. The HTTP boundary parses untrusted JSON through guards and a catch-all → 400.
+// Routes: POST /migrate (global) · {GET|POST} /stores/:storeId/models · POST /stores/:storeId/write {tuples,
+//   model_id?} · POST /stores/:storeId/{check,list} {query, model_id?, consistency?}.
 
 import { buildModel } from '@zts/core/model/build';
 import { parseOpenFgaModel } from '@zts/core/model/parse';
@@ -78,22 +79,34 @@ async function migrate(db: D1Database): Promise<void> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const store = new D1Store(env.DB);
-    const models = new D1ModelStore(env.DB);
+    const segments = url.pathname.split('/').filter((s) => s.length > 0);
     try {
-      if (request.method === 'GET' && url.pathname === '/models') {
+      if (url.pathname === '/migrate') {
+        if (request.method !== 'POST') return Response.json({ error: 'POST only' }, { status: 405 });
+        await migrate(env.DB); // global — creates the shared tables
+        return Response.json({ ok: true });
+      }
+
+      // Every data route is tenant-scoped: /stores/:storeId/{models,write,check,list} (§13).
+      if (segments[0] !== 'stores' || segments.length < 3) {
+        return Response.json(
+          { error: 'route is /migrate or /stores/:storeId/{models,write,check,list}' },
+          { status: 404 },
+        );
+      }
+      const storeId = segments[1];
+      const action = segments[2];
+      const store = new D1Store(env.DB, storeId);
+      const models = new D1ModelStore(env.DB, storeId);
+
+      if (action === 'models' && request.method === 'GET') {
         return Response.json({ models: await models.list() });
       }
       if (request.method !== 'POST') return Response.json({ error: 'POST only' }, { status: 405 });
 
-      if (url.pathname === '/migrate') {
-        await migrate(env.DB);
-        return Response.json({ ok: true });
-      }
-
       const body: unknown = await request.json();
 
-      if (url.pathname === '/models') {
+      if (action === 'models') {
         const parsed = parseOpenFgaModel(field(body, 'model'));
         if (!parsed.ok) return Response.json({ error: parsed.error.message }, { status: 422 });
         const built = buildModel(parsed.value); // semantic gate before persisting
@@ -104,7 +117,7 @@ export default {
 
       const modelId = field(body, 'model_id');
 
-      if (url.pathname === '/write') {
+      if (action === 'write') {
         const loaded = await engineFor(store, models, modelId);
         if (!loaded.ok) return Response.json({ error: loaded.error }, { status: loaded.status });
         const raw = field(body, 'tuples');
@@ -120,7 +133,7 @@ export default {
       if (query === undefined) return Response.json({ error: 'bad query' }, { status: 400 });
       const consistency = readConsistency(field(body, 'consistency'));
 
-      if (url.pathname === '/check') {
+      if (action === 'check') {
         const loaded = await engineFor(store, models, modelId);
         if (!loaded.ok) return Response.json({ error: loaded.error }, { status: loaded.status });
         const r = await loaded.engine.check(query, consistency);
@@ -129,7 +142,7 @@ export default {
           : Response.json({ error: r.error }, { status: 422 });
       }
 
-      if (url.pathname === '/list') {
+      if (action === 'list') {
         const loaded = await engineFor(store, models, modelId);
         if (!loaded.ok) return Response.json({ error: loaded.error }, { status: loaded.status });
         const r = await loaded.engine.listObjects({

@@ -30,6 +30,31 @@ const model = (relation: string): OpenFgaJsonModel => ({
 
 const RELATIONS = ['viewer', 'editor', 'owner', 'member'] as const;
 
+Deno.test('D1ModelStore: two store_ids share one db with independent version sequences (§13)', async () => {
+  const db = makeSqliteD1();
+  const a = new D1ModelStore(db, 'storeA');
+  const b = new D1ModelStore(db, 'storeB');
+
+  const a1 = await a.put(model('viewer'));
+  const b1 = await b.put(model('editor'));
+  // Each store's sequence starts independently, so both first versions share the id — but the rows are distinct
+  // (store_id leads the PK) and each store sees only its own model.
+  assertEquals(a1, b1, 'per-store sequences both start at 1');
+  assertEquals(await a.get(a1), model('viewer'));
+  assertEquals(await b.get(b1), model('editor'));
+  assertEquals(await a.list(), [a1], 'store A sees only its version');
+  assertEquals(await b.list(), [b1], 'store B sees only its version');
+
+  // reset is per-store.
+  await a.reset();
+  assertEquals(await a.latest(), undefined, 'store A reset');
+  assertEquals(
+    await b.latest(),
+    { id: b1, model: model('editor') },
+    'store B survives store A reset',
+  );
+});
+
 Deno.test('D1ModelStore ≡ MemoryModelStore over random put histories', async () => {
   await fc.assert(
     fc.asyncProperty(

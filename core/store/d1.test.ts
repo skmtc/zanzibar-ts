@@ -46,6 +46,34 @@ Deno.test('D1Store: userset + wildcard subjects round-trip through the column en
   }
 });
 
+Deno.test('D1Store: two store_ids in one db are isolated (§13 multi-tenancy)', async () => {
+  const db = makeSqliteD1();
+  const a = new D1Store(db, 'storeA');
+  const b = new D1Store(db, 'storeB');
+  const anne: Subject = { kind: 'direct', type: 'user', id: 'anne' };
+
+  // The SAME tuple written under each store is two independent rows (store_id leads the PK).
+  await a.write([{ object: doc('1'), relation: 'viewer', subject: anne }]);
+  assertEquals((await a.subjectsFor(doc('1'), 'viewer')).length, 1);
+  assertEquals(
+    (await b.subjectsFor(doc('1'), 'viewer')).length,
+    0,
+    'store B does not see store A tuples',
+  );
+
+  await b.write([{ object: doc('1'), relation: 'viewer', subject: anne }]);
+  assertEquals((await b.subjectsFor(doc('1'), 'viewer')).length, 1);
+
+  // reset is per-store: clearing A leaves B intact.
+  await a.reset();
+  assertEquals((await a.subjectsFor(doc('1'), 'viewer')).length, 0, 'store A reset');
+  assertEquals(
+    (await b.subjectsFor(doc('1'), 'viewer')).length,
+    1,
+    'store B survives store A reset',
+  );
+});
+
 Deno.test('D1Store: is a SessionStore — a write through a session, then a token-fresh read sees it (§11)', async () => {
   const store = new D1Store(makeSqliteD1());
   assertEquals(isSessionStore(store), true);
