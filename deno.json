@@ -16,7 +16,9 @@
     "publish:dry": "deno publish --dry-run",
     "cover": "rm -rf coverage && deno test --coverage=coverage core/",
     "cover:check": "deno run --allow-read --allow-run=deno scripts/check-coverage.ts",
-    "ci": "deno task verify && deno task check:boundary && deno task publish:dry && deno task cover && deno task cover:check"
+    "cover:conf": "rm -rf cov-conf && deno test --coverage=cov-conf conformance/",
+    "cover:conf:check": "deno run --allow-read --allow-run=deno scripts/check-conformance-coverage.ts",
+    "ci": "deno task verify && deno task check:boundary && deno task publish:dry && deno task cover && deno task cover:check && deno task cover:conf && deno task cover:conf:check"
   },
   "imports": {
     "@std/assert": "jsr:@std/assert@^1.0.8",
