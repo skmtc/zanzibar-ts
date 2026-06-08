@@ -12,6 +12,7 @@ import type {
   ExpandRequest,
   ListObjectsRequest,
   ListUsersRequest,
+  RequestContext,
 } from '@/driver/types.ts';
 import type { ExpandTree, Tuple } from '@/ir/types.ts';
 import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
@@ -96,6 +97,9 @@ function readError(data: unknown): { code: string; message: string } {
 function categorize(code: string, message: string): ErrorCategory {
   const text = `${code} ${message}`.toLowerCase();
   return match(text)
+    // §15: a failed condition evaluation (missing param / type error). MUST precede the rules below — OpenFGA
+    // returns code `validation_error` and a message mentioning "relationship"/"tuple", so 'condition' must win.
+    .with(P.when((t: string) => t.includes('condition')), (): ErrorCategory => 'condition_error')
     .with(P.when((t: string) => t.includes('relation')), (): ErrorCategory => 'relation_not_found')
     .with(P.when((t: string) => t.includes('type')), (): ErrorCategory => 'type_not_found')
     .with(P.when((t: string) => t.includes('tuple')), (): ErrorCategory => 'invalid_tuple')
@@ -103,11 +107,22 @@ function categorize(code: string, message: string): ErrorCategory {
     .otherwise((): ErrorCategory => 'internal');
 }
 
-const tupleKey = (t: Tuple): { user: string; relation: string; object: string } => ({
-  user: t.user,
-  relation: t.relation,
-  object: t.object,
-});
+/** A write/check tuple key, carrying its condition (§15) when present — OpenFGA's `condition: {name, context}`. */
+function tupleKey(t: Tuple): Record<string, unknown> {
+  const key: Record<string, unknown> = { user: t.user, relation: t.relation, object: t.object };
+  if (t.condition !== undefined) {
+    key.condition = { name: t.condition.name, context: t.condition.context ?? {} };
+  }
+  return key;
+}
+
+/** Add the §15 `context` + `contextual_tuples` fields to a request body when the request carries them. */
+function applyContext(body: Record<string, unknown>, request: RequestContext): void {
+  if (request.context !== undefined) body.context = request.context;
+  if (request.contextualTuples !== undefined && request.contextualTuples.length > 0) {
+    body.contextual_tuples = { tuple_keys: request.contextualTuples.map(tupleKey) };
+  }
+}
 
 // --- expand tree mapping: OpenFGA UsersetTree → our shallow ExpandTree (drops `name`) -----------
 
@@ -228,14 +243,16 @@ export class OpenFgaDriver implements Driver {
   check(request: CheckRequest): Promise<EngineResult<boolean>> {
     return this.#guard(async () => {
       const { storeId, modelId } = this.#require();
-      const res = await this.#post(`/stores/${storeId}/check`, {
+      const body: Record<string, unknown> = {
         authorization_model_id: modelId,
         tuple_key: tupleKey({
           object: request.object,
           relation: request.relation,
           user: request.user,
         }),
-      });
+      };
+      applyContext(body, request);
+      const res = await this.#post(`/stores/${storeId}/check`, body);
       return readAllowed(res);
     });
   }
@@ -254,12 +271,14 @@ export class OpenFgaDriver implements Driver {
   listObjects(request: ListObjectsRequest): Promise<EngineResult<readonly string[]>> {
     return this.#guard(async () => {
       const { storeId, modelId } = this.#require();
-      const res = await this.#post(`/stores/${storeId}/list-objects`, {
+      const body: Record<string, unknown> = {
         authorization_model_id: modelId,
         user: request.user,
         relation: request.relation,
         type: request.type,
-      });
+      };
+      applyContext(body, request);
+      const res = await this.#post(`/stores/${storeId}/list-objects`, body);
       return sortUnique(readObjects(res));
     });
   }
@@ -267,12 +286,14 @@ export class OpenFgaDriver implements Driver {
   listUsers(request: ListUsersRequest): Promise<EngineResult<readonly string[]>> {
     return this.#guard(async () => {
       const { storeId, modelId } = this.#require();
-      const res = await this.#post(`/stores/${storeId}/list-users`, {
+      const body: Record<string, unknown> = {
         authorization_model_id: modelId,
         object: splitObject(request.object),
         relation: request.relation,
         user_filters: [{ type: request.userType }],
-      });
+      };
+      applyContext(body, request);
+      const res = await this.#post(`/stores/${storeId}/list-users`, body);
       return sortUnique(readUsers(res));
     });
   }

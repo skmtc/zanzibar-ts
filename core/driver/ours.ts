@@ -20,8 +20,13 @@ import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
 import type { ExpandTree } from '@zts/model/expand-tree';
 import type { ErrorCategory } from '@zts/model/errors';
 import { buildModel } from '@/model/build.ts';
-import { createEngine, type Engine, type Outcome } from '@/engine.ts';
+import { createEngine, type Engine, type Outcome, type TupleInput } from '@/engine.ts';
 import { MemoryStore } from '@/store/memory.ts';
+
+/** Map a conformance IR tuple → the engine's string-form input, carrying its condition (§15). */
+function toTupleInput(t: Tuple): TupleInput {
+  return { object: t.object, relation: t.relation, subject: t.user, condition: t.condition };
+}
 
 export class OursDriver implements Driver {
   readonly name = 'ours';
@@ -56,14 +61,18 @@ export class OursDriver implements Driver {
   async writeTuples(tuples: readonly Tuple[]): Promise<void> {
     if (this.#engine === undefined) return;
     // The engine's write returns a consistency token (§11); the driver interface is token-agnostic, so discard.
-    await this.#engine.write(
-      tuples.map((t) => ({ object: t.object, relation: t.relation, subject: t.user })),
-    );
+    await this.#engine.write(tuples.map(toTupleInput));
   }
 
   check(request: CheckRequest): Promise<EngineResult<boolean>> {
     return this.#run((e) =>
-      e.check({ object: request.object, relation: request.relation, subject: request.user })
+      e.check({
+        object: request.object,
+        relation: request.relation,
+        subject: request.user,
+        context: request.context,
+        contextualTuples: request.contextualTuples?.map(toTupleInput),
+      })
     );
   }
 
@@ -73,7 +82,13 @@ export class OursDriver implements Driver {
 
   listObjects(request: ListObjectsRequest): Promise<EngineResult<readonly string[]>> {
     return this.#run((e) =>
-      e.listObjects({ subject: request.user, type: request.type, relation: request.relation })
+      e.listObjects({
+        subject: request.user,
+        type: request.type,
+        relation: request.relation,
+        context: request.context,
+        contextualTuples: request.contextualTuples?.map(toTupleInput),
+      })
     );
   }
 
@@ -83,6 +98,8 @@ export class OursDriver implements Driver {
         object: request.object,
         relation: request.relation,
         userType: request.userType,
+        context: request.context,
+        contextualTuples: request.contextualTuples?.map(toTupleInput),
       })
     );
   }

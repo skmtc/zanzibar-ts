@@ -1,8 +1,9 @@
 // §15.5 — conditions at the engine level: a conditioned tuple grants only when its CEL condition holds for
 // the request context; a missing required parameter is an ERROR (not a deny); the tuple's write-time baked
-// context is merged UNDER the request context (request wins); contextual tuples participate ephemerally; and
-// listObjects / listUsers honour conditions through the shared check path. Plus the additivity guarantee:
-// an unconditioned model is unaffected by (the absence/presence of) a context.
+// context WINS over the request context (the request only fills params the tuple left unset — OpenFGA
+// semantics, verified live in §15.6); contextual tuples participate ephemerally; and listObjects / listUsers
+// honour conditions through the shared check path. Plus the additivity guarantee: an unconditioned model is
+// unaffected by (the absence/presence of) a context.
 
 import { assert, assertEquals } from '@std/assert';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
@@ -81,7 +82,7 @@ Deno.test('§15.5 a missing required parameter is an ERROR (condition_error), no
   assertEquals(result, { ok: false, error: 'condition_error' });
 });
 
-Deno.test('§15.5 baked tuple context is merged UNDER the request context (request wins)', async () => {
+Deno.test('§15.5 the baked tuple context WINS over the request context (OpenFGA semantics, §15.6)', async () => {
   const engine = conditionedEngine();
   await engine.write([{
     object: 'document:1',
@@ -95,7 +96,35 @@ Deno.test('§15.5 baked tuple context is merged UNDER the request context (reque
     await engine.check({ object: 'document:1', relation: 'viewer', subject: 'user:jon' }),
     { ok: true, value: true },
   );
-  // The request context overrides the baked value → x=500 fails.
+  // A conflicting request value is IGNORED — the write-time baked x=10 wins (verified live vs cel-go, §15.6).
+  assertEquals(
+    await engine.check({
+      object: 'document:1',
+      relation: 'viewer',
+      subject: 'user:jon',
+      context: { x: 500 },
+    }),
+    { ok: true, value: true },
+  );
+});
+
+Deno.test('§15.5 the request context FILLS a parameter the baked context does not freeze', async () => {
+  const engine = conditionedEngine();
+  await engine.write([{
+    object: 'document:1',
+    relation: 'viewer',
+    subject: 'user:jon',
+    condition: { name: 'x_less_than', context: {} }, // baked, but leaves x unset
+  }]);
+  assertEquals(
+    await engine.check({
+      object: 'document:1',
+      relation: 'viewer',
+      subject: 'user:jon',
+      context: { x: 5 },
+    }),
+    { ok: true, value: true },
+  );
   assertEquals(
     await engine.check({
       object: 'document:1',

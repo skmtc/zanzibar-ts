@@ -71,11 +71,21 @@ export type ModelSource =
 
 // --- Tuples -------------------------------------------------------------------------------------
 
-/** A relationship tuple, split-field form (mirrors OpenFGA's `{ object, relation, user }`). */
+/** A condition attached to a tuple (§15, docs/13): the named condition that must hold, plus an optional
+ * partial `context` baked at write time. Independent of `@zts/core`'s `TupleCondition` (honest-oracle
+ * boundary) but structurally the same wire shape. */
+export interface TupleCondition {
+  readonly name: string;
+  readonly context?: Record<string, unknown>;
+}
+
+/** A relationship tuple, split-field form (mirrors OpenFGA's `{ object, relation, user }`), optionally
+ * written `with` a condition (§15). */
 export interface Tuple {
   readonly object: string;
   readonly relation: string;
   readonly user: SubjectString;
+  readonly condition?: TupleCondition;
 }
 
 // --- Expand tree (canonical, order-independent at set nodes — docs/03 §5) -----------------------

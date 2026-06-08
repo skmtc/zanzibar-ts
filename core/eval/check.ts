@@ -266,9 +266,9 @@ async function grantedDirectly(
 /**
  * Does the tuple `object#relation@stored`'s condition (§15) hold for this request? `true` if the tuple has no
  * condition (the common case once `mayBeConditioned` gated us here). Otherwise evaluate the named condition's
- * pre-parsed AST against the request context merged OVER the tuple's write-time baked context (request wins on
- * a key clash — OpenFGA semantics). A CEL evaluation error (missing/invalid param, type error, div-by-zero)
- * throws `condition_error`; the caller never silently grants.
+ * pre-parsed AST against the tuple's write-time baked context layered OVER the request context (the BAKED
+ * value wins on a key clash — OpenFGA semantics, verified live §15.6). A CEL evaluation error (missing/invalid
+ * param, type error, div-by-zero) throws `condition_error`; the caller never silently grants.
  */
 async function conditionHolds(
   ctx: EvalCtx,
@@ -291,14 +291,15 @@ async function conditionHolds(
   return result.value;
 }
 
-/** The tuple's write-time baked context with the request context layered ON TOP (request wins on a clash). */
+/** The request context with the tuple's write-time baked context layered ON TOP — the BAKED value wins on a
+ * key clash; the request only fills keys the tuple did not freeze (OpenFGA semantics, verified live §15.6). */
 function mergeContext(
   tupleCond: TupleCondition,
   request: CelContext | undefined,
 ): CelContext {
   if (tupleCond.context === undefined) return request ?? EMPTY_CONTEXT;
-  const merged = new Map<string, unknown>(Object.entries(tupleCond.context));
-  if (request !== undefined) { for (const [k, v] of request) merged.set(k, v); }
+  const merged = new Map<string, unknown>(request ?? []);
+  for (const [k, v] of Object.entries(tupleCond.context)) merged.set(k, v);
   return merged;
 }
 

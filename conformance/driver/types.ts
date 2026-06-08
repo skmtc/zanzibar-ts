@@ -12,7 +12,14 @@ export type EngineResult<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: ErrorCategory };
 
-export interface CheckRequest {
+/** The per-request CEL context (§15): parameter values + ephemeral contextual tuples a read evaluates
+ * conditions against. Both optional — absent for an unconditioned (ReBAC) query. */
+export interface RequestContext {
+  readonly context?: Record<string, unknown>;
+  readonly contextualTuples?: readonly Tuple[];
+}
+
+export interface CheckRequest extends RequestContext {
   readonly object: string;
   readonly relation: string;
   readonly user: SubjectString;
@@ -23,13 +30,13 @@ export interface ExpandRequest {
   readonly relation: string;
 }
 
-export interface ListObjectsRequest {
+export interface ListObjectsRequest extends RequestContext {
   readonly user: SubjectString;
   readonly type: string;
   readonly relation: string;
 }
 
-export interface ListUsersRequest {
+export interface ListUsersRequest extends RequestContext {
   readonly object: string;
   readonly relation: string;
   /** The subject type to enumerate (concrete users; §14). */
