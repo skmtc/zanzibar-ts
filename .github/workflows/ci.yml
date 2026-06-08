@@ -30,8 +30,10 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      # verify = fmt:check + lint + check + test (incl. G1 saturation + G2 mutation gates).
+      # verify = fmt:check + lint + check + test (--trace-leaks; incl. G1 saturation + G2 mutation gates).
       - run: deno task verify
+      # §9.15: re-run the suite in shuffled order to catch inter-test coupling / hidden global state.
+      - run: deno task test:shuffle
       # honest-oracle boundary: conformance/ must not import @zts/core.
       - run: deno task check:boundary
       # packaging + exports/slow-types coherence (clean tree post-checkout).
@@ -39,6 +41,9 @@ jobs:
       # G3: core branch coverage ≥ 90%.
       - run: deno task cover
       - run: deno task cover:check
+      # §8.7: harness self-coverage — conformance/ branch coverage ≥ 82% (excl. live drivers).
+      - run: deno task cover:conf
+      - run: deno task cover:conf:check
 
   heavy:
     name: heavy lane (live oracles)
