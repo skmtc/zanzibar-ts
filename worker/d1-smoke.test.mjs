@@ -136,11 +136,53 @@ try {
   assert.deepEqual(await t1.listModels().then((r) => r.body.models), [v2, v1], 'tenant-1 still has its 2 versions');
   assert.deepEqual((await t2.listModels()).body.models, [t2v1], 'tenant-2 has only its 1 version');
 
+  // §15 — conditions/caveats (ABAC) through real workerd D1. A conditioned tuple grants only when its CEL
+  // condition holds for the request `context`; a missing required parameter is an ERROR (422 condition_error),
+  // NOT a deny; contextual tuples are ephemeral. Exercises the §15.3 value-column condition persistence too.
+  const t3 = api('tenant-3');
+  const CONDMODEL = {
+    schema_version: '1.1',
+    type_definitions: [
+      { type: 'user' },
+      {
+        type: 'document',
+        relations: { viewer: { this: {} } },
+        metadata: {
+          relations: { viewer: { directly_related_user_types: [{ type: 'user', condition: 'x_less_than' }] } },
+        },
+      },
+    ],
+    conditions: {
+      x_less_than: { name: 'x_less_than', expression: 'x < 100', parameters: { x: { type_name: 'TYPE_NAME_INT' } } },
+    },
+  };
+  await t3.putModel(CONDMODEL);
+  await t3.write([{ object: 'document:c', relation: 'viewer', subject: 'user:jon', condition: { name: 'x_less_than' } }]);
+  assert.equal(await t3.check('document:c', 'user:jon', { context: { x: 10 } }), true, '§15 condition satisfied → allow');
+  assert.equal(await t3.check('document:c', 'user:jon', { context: { x: 200 } }), false, '§15 condition fails → deny');
+  // the persisted condition (D1 value columns) is re-read + re-evaluated on a fresh request.
+  assert.equal(await t3.check('document:c', 'user:jon', { context: { x: 99 } }), true, '§15 persisted condition re-evaluated');
+  // a missing required parameter is an ERROR (422 condition_error), not a silent deny.
+  const miss = await post('/stores/tenant-3/check', {
+    query: { object: 'document:c', relation: 'viewer', subject: 'user:jon' },
+  });
+  assert.equal(miss.status, 422, '§15 missing param → 422');
+  assert.equal(miss.body.error, 'condition_error', '§15 missing param surfaces condition_error');
+  // an ephemeral conditioned contextual tuple grants only for this request — not persisted.
+  const ctxTuple = { object: 'document:ephemeral', relation: 'viewer', subject: 'user:amy', condition: { name: 'x_less_than' } };
+  assert.equal(
+    await t3.check('document:ephemeral', 'user:amy', { context: { x: 5 }, contextual_tuples: [ctxTuple] }),
+    true,
+    '§15 conditioned contextual tuple grants ephemerally',
+  );
+  assert.equal(await t3.check('document:ephemeral', 'user:amy', { context: { x: 5 } }), false, '§15 contextual tuple not persisted');
+
   console.log('✓ §10.6 D1 smoke: migrate→write→check/list through real workerd D1 (engine in workerd, tuples in D1)');
   console.log('✓ §11 consistency: /write returns a bookmark; an at-least-as-fresh /check honours it (monotonic read)');
   console.log('✓ §12 model storage: POST .../models versions a model; a check is version-addressable across a §8.8 narrowing');
   console.log('✓ §13 multi-tenancy: two stores share one D1; models + tuples + checks are fully partitioned by store_id');
   console.log('✓ §14 listUsers: the reverse of /list — who holds the relation — version-addressable through real workerd D1');
+  console.log('✓ §15 caveats: a conditioned check honours context (allow/deny), missing param → 422 condition_error, contextual tuples are ephemeral — through real workerd D1');
 } finally {
   await mf.dispose();
 }

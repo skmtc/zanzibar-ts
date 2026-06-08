@@ -16,6 +16,7 @@
 import { buildModel } from '@zts/core/model/build';
 import { parseOpenFgaModel } from '@zts/core/model/parse';
 import { createEngine, type Engine, type TupleInput } from '@zts/core/engine';
+import type { TupleCondition } from '@zts/core/tuple/types';
 import { D1_SCHEMA, type D1Database, D1Store } from '@zts/core/store/d1';
 import { D1_MODELS_SCHEMA, D1ModelStore } from '@zts/core/store/model-d1';
 import type { ModelStore } from '@zts/core/store/model-types';
@@ -25,16 +26,43 @@ interface Env {
   readonly DB: D1Database;
 }
 
-/** Narrow an unknown JSON value to a `{object, relation, subject}` triple (a tuple OR a check query). */
+/** Narrow an unknown JSON value to a `{object, relation, subject}` triple (a tuple OR a check query),
+ * carrying an optional `condition: {name, context?}` (§15) for conditioned writes / contextual tuples. */
 function readTriple(v: unknown): TupleInput | undefined {
   if (typeof v !== 'object' || v === null) return undefined;
   const object = Reflect.get(v, 'object');
   const relation = Reflect.get(v, 'relation');
   const subject = Reflect.get(v, 'subject');
   if (typeof object === 'string' && typeof relation === 'string' && typeof subject === 'string') {
-    return { object, relation, subject };
+    const condition = readCondition(Reflect.get(v, 'condition'));
+    return condition === undefined
+      ? { object, relation, subject }
+      : { object, relation, subject, condition };
   }
   return undefined;
+}
+
+/** Narrow a JSON value to a plain string-keyed object (the §15 CEL context / a condition's baked context). */
+function readContext(v: unknown): Record<string, unknown> | undefined {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(v)) out[key] = Reflect.get(v, key);
+  return out;
+}
+
+/** Narrow a JSON value to a tuple `condition: {name, context?}` (§15); undefined if it has no string name. */
+function readCondition(v: unknown): TupleCondition | undefined {
+  const name = field(v, 'name');
+  if (typeof name !== 'string') return undefined;
+  const context = readContext(field(v, 'context'));
+  return context === undefined ? { name } : { name, context };
+}
+
+/** The request's ephemeral contextual tuples (§15), each a triple optionally `with` a condition. */
+function readContextualTuples(v: unknown): readonly TupleInput[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const tuples = v.map(readTriple).filter((t): t is TupleInput => t !== undefined);
+  return tuples.length > 0 ? tuples : undefined;
 }
 
 function field(body: unknown, key: string): unknown {
@@ -133,11 +161,20 @@ export default {
       const query = readTriple(field(body, 'query'));
       if (query === undefined) return Response.json({ error: 'bad query' }, { status: 400 });
       const consistency = readConsistency(field(body, 'consistency'));
+      // §15: a read may carry a CEL `context` (parameter values) + ephemeral `contextual_tuples`.
+      const context = readContext(field(body, 'context'));
+      const contextualTuples = readContextualTuples(field(body, 'contextual_tuples'));
 
       if (action === 'check') {
         const loaded = await engineFor(store, models, modelId);
         if (!loaded.ok) return Response.json({ error: loaded.error }, { status: loaded.status });
-        const r = await loaded.engine.check(query, consistency);
+        const r = await loaded.engine.check({
+          object: query.object,
+          relation: query.relation,
+          subject: query.subject,
+          context,
+          contextualTuples,
+        }, consistency);
         return r.ok
           ? Response.json({ allowed: r.value })
           : Response.json({ error: r.error }, { status: 422 });
@@ -150,6 +187,8 @@ export default {
           type: query.object,
           relation: query.relation,
           subject: query.subject,
+          context,
+          contextualTuples,
         }, consistency);
         return r.ok
           ? Response.json({ objects: r.value })
@@ -164,6 +203,8 @@ export default {
           object: query.object,
           relation: query.relation,
           userType: query.subject,
+          context,
+          contextualTuples,
         }, consistency);
         return r.ok
           ? Response.json({ users: r.value })

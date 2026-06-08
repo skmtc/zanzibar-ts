@@ -24,14 +24,20 @@ interface EngineOptions {
 interface Engine {
   write(tuples: readonly TupleInput[]): Promise<ConsistencyToken>;
   delete(tuples: readonly TupleInput[]): Promise<ConsistencyToken>;
-  check(req: { object; relation; subject }, consistency?: Consistency): Promise<Outcome<boolean>>;
+  check(req: CheckRequest, consistency?: Consistency): Promise<Outcome<boolean>>;
   expand(req: { object; relation }, consistency?: Consistency): Promise<Outcome<ExpandTree>>;
-  listObjects(req: { subject; type; relation }, consistency?: Consistency): Promise<Outcome<readonly string[]>>;
-  listUsers(req: { object; relation; userType }, consistency?: Consistency): Promise<Outcome<readonly string[]>>;
+  listObjects(req: ListObjectsRequest, consistency?: Consistency): Promise<Outcome<readonly string[]>>;
+  listUsers(req: ListUsersRequest, consistency?: Consistency): Promise<Outcome<readonly string[]>>;
 }
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; error: ErrorCategory };
-interface TupleInput { object: string; relation: string; subject: string }
+// §15: a tuple may be written `with` a condition; the read methods accept a per-request CEL context.
+interface TupleCondition { name: string; context?: Record<string, unknown> }
+interface TupleInput { object: string; relation: string; subject: string; condition?: TupleCondition }
+interface RequestContext { context?: Record<string, unknown>; contextualTuples?: readonly TupleInput[] }
+interface CheckRequest extends RequestContext { object; relation; subject }
+interface ListObjectsRequest extends RequestContext { subject; type; relation }
+interface ListUsersRequest extends RequestContext { object; relation; userType }
 ```
 
 - **Consistency / zookies (Phase 11, `@zts/core/store/session`, `docs/09`):** `write`/`delete` return a
@@ -42,6 +48,14 @@ interface TupleInput { object: string; relation: string; subject: string }
   `SessionStore` capability; a plain store (e.g. `MemoryStore`) is wrapped always-fresh, so the in-memory
   embed pays nothing.
 
+- **Conditions / caveats — ABAC (Phase 15, `@zts/core/eval/cel`, `docs/13`):** a tuple may be written `with`
+  a CEL `condition` (`TupleInput.condition`); the read methods accept an optional per-request `context`
+  (parameter values) and ephemeral `contextualTuples` (request-only tuples, never persisted, via a read-only
+  overlay store). The condition is evaluated at the direct-grant leaf: true → grant, false → skip the tuple, a
+  CEL error (missing/invalid param, type error) → the `condition_error` category. The tuple's write-time baked
+  context WINS over the request context (the request fills only params the tuple left unset — OpenFGA
+  semantics). Purely additive: an unconditioned model that omits `context` is byte-identical to pre-Phase-15.
+  The CEL subset is hand-rolled (no JS `eval`); out-of-subset constructs are rejected at `buildModel`.
 - **Async methods** even though resolution is in-process — the store may be async (D1). The in-memory
   store resolves immediately. (A sync fast path for the pure in-memory Workers embed is deferred; it
   was an open question and is not needed for correctness — the Phase 6 baseline shows single-digit-µs
@@ -50,7 +64,8 @@ interface TupleInput { object: string; relation: string; subject: string }
   resolution path (each `(object, relation, subject)` sub-check, memo hits, cycle fences) + derived
   stats (`resolves`, `memoHits`, `maxDepth`, `hitRate`). Off by default; used for triaging differential
   mismatches and as the CPU-budget gate (resolution-step count is the deterministic work proxy). The
-  engine bundles to ~20KB for `--platform=browser` (Workers-deployable; `deno task bundle`).
+  engine bundles to ~29KB for `--platform=browser` (Workers-deployable; `deno task bundle`) — ~20KB pre-§15
+  plus the hand-rolled CEL evaluator; the cel-js dev-oracle (149KB) is never bundled.
 - **Results, not exceptions, for evaluation outcomes.** Both the value and the errored variants are
   carried by `Outcome<T>` (the errored side holds an `ErrorCategory`). `buildModel` likewise returns a
   `Result` so model-validation failures are values. Genuine programming/transport faults still throw.
