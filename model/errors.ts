@@ -13,6 +13,7 @@ export type ErrorCategory =
   | 'max_depth_exceeded' // resolution exceeded the depth cap
   | 'cycle_detected' // resolution hit a model/data cycle
   | 'unsupported' // construct outside the common core for this engine (fence signal)
+  | 'condition_error' // a CEL condition failed to evaluate (§15: missing/invalid param, type error, div-by-zero)
   | 'internal'; // anything else — an unmapped engine failure (should trend to zero)
 
 export const ERROR_CATEGORIES: readonly ErrorCategory[] = [
@@ -23,5 +24,6 @@ export const ERROR_CATEGORIES: readonly ErrorCategory[] = [
   'max_depth_exceeded',
   'cycle_detected',
   'unsupported',
+  'condition_error',
   'internal',
 ];

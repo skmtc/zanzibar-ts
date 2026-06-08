@@ -12,6 +12,7 @@ import type {
 } from '@zts/model/openfga-model';
 import type { ErrorCategory } from '@zts/model/errors';
 import { err, ok, type Result } from '@/result.ts';
+import { freeVariables, parseCel } from '@/eval/cel/cel.ts';
 import type {
   CelType,
   ConditionDef,
@@ -108,8 +109,12 @@ function lowerRestriction(ref: OpenFgaRelationReference): TypeRestriction {
   return { kind: 'type', type: ref.type, ...cond };
 }
 
-/** Lower one OpenFGA condition into the IR, mapping each parameter's `type_name` to an in-scope {@link CelType}.
- * An out-of-scope param type is rejected (`unsupported`) — the fail-closed fence (docs/13 §15). */
+/** Lower one OpenFGA condition into the IR (docs/13 §15), fail-closed at every step:
+ *  1. map each parameter's `type_name` to an in-scope {@link CelType} (out-of-scope type → `unsupported`);
+ *  2. parse the CEL expression ONCE (`parseCel`) — a syntax error → `validation`, an out-of-subset construct
+ *     (member access, macros, `in`, indexing, unknown functions) → `unsupported` (the fence signal);
+ *  3. require every free variable in the expression to be a declared parameter (else → `validation`).
+ * The parsed AST is stored on the `ConditionDef` so the evaluator only ever walks in-scope trees. */
 function lowerCondition(cond: OpenFgaCondition): Result<ConditionDef, ModelError> {
   const parameters = new Map<string, CelType>();
   for (const [param, ptype] of Object.entries(cond.parameters ?? {})) {
@@ -123,7 +128,24 @@ function lowerCondition(cond: OpenFgaCondition): Result<ConditionDef, ModelError
     }
     parameters.set(param, celType);
   }
-  return ok({ name: cond.name, expression: cond.expression, parameters });
+
+  const parsed = parseCel(cond.expression);
+  if (!parsed.ok) {
+    const category: ErrorCategory = parsed.error.kind === 'unsupported'
+      ? 'unsupported'
+      : 'validation';
+    return err(modelErr(category, `condition "${cond.name}": ${parsed.error.message}`));
+  }
+  for (const variable of freeVariables(parsed.value)) {
+    if (!parameters.has(variable)) {
+      return err(modelErr(
+        'validation',
+        `condition "${cond.name}" references undeclared parameter "${variable}"`,
+      ));
+    }
+  }
+
+  return ok({ name: cond.name, expression: cond.expression, parameters, ast: parsed.value });
 }
 
 function assignableTypesOf(

@@ -5,6 +5,8 @@
 // Built from OpenFGA JSON by `@/model/build.ts`. Consumed by the store (assignable check) and the
 // evaluator (rewrite resolution).
 
+import type { CelAst } from '@/eval/cel/ast.ts';
+
 /** The storable side of a relation — what kinds of subject may be directly assigned (matrix §1). A `condition`
  * (§15) marks a `[<type> with <cond>]` restriction: a matching tuple grants only if the named condition holds. */
 export type TypeRestriction =
@@ -46,12 +48,14 @@ export interface TypeDef {
  * (bytes / ipaddress / list / map / …) are rejected at `buildModel` — fail-closed, never mis-evaluated. */
 export type CelType = 'int' | 'uint' | 'double' | 'bool' | 'string' | 'timestamp' | 'duration';
 
-/** A lowered condition (§15): a named CEL boolean expression over typed parameters. The expression is held as
- * the raw source; the CEL parser/evaluator (15.4) interprets it against a per-request context. */
+/** A lowered condition (§15): a named CEL boolean expression over typed parameters. The expression is parsed
+ * ONCE at `buildModel` into `ast` (parse-once, eval-many); the evaluator (15.4) walks `ast` against a
+ * per-request context. The raw `expression` source is retained for round-tripping / diagnostics. */
 export interface ConditionDef {
   readonly name: string;
   readonly expression: string;
   readonly parameters: ReadonlyMap<string, CelType>;
+  readonly ast: CelAst;
 }
 
 export interface Model {

@@ -24,6 +24,7 @@
     "./eval/context": "./eval/context.ts",
     "./eval/errors": "./eval/errors.ts",
     "./eval/trace": "./eval/trace.ts",
+    "./eval/cel": "./eval/cel/cel.ts",
     "./eval/check": "./eval/check.ts",
     "./eval/expand": "./eval/expand.ts",
     "./eval/list-objects": "./eval/list-objects.ts",

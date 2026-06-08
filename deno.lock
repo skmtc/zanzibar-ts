@@ -238,6 +238,7 @@
     "dependencies": [
       "jsr:@std/assert@^1.0.8",
       "jsr:@std/yaml@^1.0.5",
+      "npm:@marcbachmann/cel-js@7",
       "npm:@openfga/sdk@0.9.6",
       "npm:@openfga/syntax-transformer@0.2.1",
       "npm:fast-check@^3.23.1",
