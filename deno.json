@@ -12,6 +12,7 @@
     "test:differential": "ORACLES=1 deno test --allow-net --allow-env",
     "bench": "deno bench core/",
     "bundle": "deno bundle --platform=browser core/engine.ts -o dist/engine.js",
+    "bake:trace": "deno run --allow-write core/eval/bake-trace.ts",
     "check:boundary": "deno run --allow-read scripts/check-boundary.ts",
     "publish:dry": "deno publish --dry-run",
     "cover": "rm -rf coverage && deno test --coverage=coverage core/",

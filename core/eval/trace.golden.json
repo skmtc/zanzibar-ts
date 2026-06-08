@@ -1,0 +1,48 @@
+{
+  "C6 union: viewer = this OR editor": {
+    "result": true,
+    "stats": {
+      "total": 2,
+      "resolves": 2,
+      "memoHits": 0,
+      "cycles": 0,
+      "maxDepth": 1
+    },
+    "path": [
+      "document:d#editor@user:x d1 resolve=true",
+      "document:d#viewer@user:x d0 resolve=true"
+    ]
+  },
+  "C8 exclusion: viewer = editor AND NOT banned": {
+    "result": false,
+    "stats": {
+      "total": 3,
+      "resolves": 3,
+      "memoHits": 0,
+      "cycles": 0,
+      "maxDepth": 1
+    },
+    "path": [
+      "document:d#editor@user:x d1 resolve=true",
+      "document:d#banned@user:x d1 resolve=true",
+      "document:d#viewer@user:x d0 resolve=false"
+    ]
+  },
+  "diamond: shared sub-node resolved once then memo-hit": {
+    "result": true,
+    "stats": {
+      "total": 5,
+      "resolves": 4,
+      "memoHits": 1,
+      "cycles": 0,
+      "maxDepth": 2
+    },
+    "path": [
+      "document:d#r0@user:x d2 resolve=true",
+      "document:d#a@user:x d1 resolve=true",
+      "document:d#r0@user:x d2 memo-hit=true",
+      "document:d#b@user:x d1 resolve=true",
+      "document:d#top@user:x d0 resolve=true"
+    ]
+  }
+}
