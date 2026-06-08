@@ -45,10 +45,12 @@ sidesteps JSON re-hydration entirely; it is the contract reference and the diffe
 
 `D1ModelStore` (§12.3) persists the model as JSON **TEXT** in a `models` table and must re-hydrate it on read.
 That re-hydration — untrusted JSON → typed `OpenFgaJsonModel` — needs a **structural parser**
-(`parseOpenFgaModel`, §12.2) living in `@zts/model` (shared like the type itself; structural shape only, NOT
-semantics). The Worker's `POST /models` endpoint needs the very same parser to accept untrusted model JSON, so
-it is built once and used in both places. No `any`/`as`: Reflect-guarded traversal of `type_definitions`,
-relations, the userset rewrite tree, and metadata.
+(`parseOpenFgaModel`, `core/model/parse.ts`, §12.2): structural shape only, NOT semantics (`buildModel` still
+owns that; the two compose). It lives in **`core`** — only `D1ModelStore` and the Worker consume it, and
+conformance has its own loader, so core is the right home (it reuses core's `Result`/`ModelError`). The
+Worker's `POST /models` endpoint uses the very same parser to accept untrusted model JSON. No `any`/`as`: every
+value is reached through `unknown` guards and the result is constructed fresh from validated primitives
+(unknown extra fields dropped), with depth-bounded recursion so an over-deep model is rejected, not a crash.
 
 ## What this is NOT (yet)
 

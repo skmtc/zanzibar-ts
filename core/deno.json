@@ -9,6 +9,7 @@
     "./tuple/tuple": "./tuple/tuple.ts",
     "./model/types": "./model/types.ts",
     "./model/build": "./model/build.ts",
+    "./model/parse": "./model/parse.ts",
     "./model/query": "./model/query.ts",
     "./store/types": "./store/types.ts",
     "./store/memory": "./store/memory.ts",

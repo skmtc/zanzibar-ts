@@ -26,7 +26,7 @@ const modelErr = (category: ErrorCategory, message: string): ModelError => ({ ca
 // load). Real models nest <10 deep; OpenFGA likewise bounds model complexity. We reject deeper models with a
 // `validation` error instead of crashing. The check below is itself depth-BOUNDED (it stops recursing once the
 // budget is exhausted), so it cannot overflow on the very input it guards against.
-const MAX_REWRITE_DEPTH = 256;
+export const MAX_REWRITE_DEPTH = 256;
 
 /** True if `node` nests deeper than `remaining` allows. Recurses at most `remaining + 1` levels (returns at
  * `remaining < 0`), so it is safe on arbitrarily-deep input — unlike the unbounded passes it protects. */
