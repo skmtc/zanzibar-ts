@@ -23,6 +23,7 @@
     "./fixtures/common-core": "./fixtures/common-core.ts",
     "./fixtures/ttu": "./fixtures/ttu.ts",
     "./generate/arbitraries": "./generate/arbitraries.ts",
+    "./generate/model-graph": "./generate/model-graph.ts",
     "./corpus/curated": "./corpus/curated.ts",
     "./corpus/edge": "./corpus/edge.ts",
     "./corpus/imported.json": "./corpus/imported.json",
