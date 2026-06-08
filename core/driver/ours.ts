@@ -13,6 +13,7 @@ import type {
   ExpandMode,
   ExpandRequest,
   ListObjectsRequest,
+  ListUsersRequest,
 } from '@zts/conformance/driver/types';
 import type { Tuple } from '@zts/conformance/ir/types';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
@@ -73,6 +74,16 @@ export class OursDriver implements Driver {
   listObjects(request: ListObjectsRequest): Promise<EngineResult<readonly string[]>> {
     return this.#run((e) =>
       e.listObjects({ subject: request.user, type: request.type, relation: request.relation })
+    );
+  }
+
+  listUsers(request: ListUsersRequest): Promise<EngineResult<readonly string[]>> {
+    return this.#run((e) =>
+      e.listUsers({
+        object: request.object,
+        relation: request.relation,
+        userType: request.userType,
+      })
     );
   }
 

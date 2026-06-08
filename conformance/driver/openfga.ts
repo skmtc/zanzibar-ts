@@ -11,6 +11,7 @@ import type {
   ExpandMode,
   ExpandRequest,
   ListObjectsRequest,
+  ListUsersRequest,
 } from '@/driver/types.ts';
 import type { ExpandTree, Tuple } from '@/ir/types.ts';
 import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
@@ -59,6 +60,30 @@ function readObjects(data: unknown): readonly string[] {
   return match(data)
     .with({ objects: P.array(P.string) }, ({ objects }) => objects)
     .otherwise(() => []);
+}
+
+/** Split an `object` string (`document:readme`) into OpenFGA's `{type,id}` shape for the ListUsers request. */
+function splitObject(object: string): { type: string; id: string } {
+  const i = object.indexOf(':');
+  return i < 0 ? { type: object, id: '' } : { type: object.slice(0, i), id: object.slice(i + 1) };
+}
+
+/** Extract CONCRETE users (`{object:{type,id}}`) from an OpenFGA ListUsers response, serialized `type:id`.
+ * Userset (`{userset}`) and wildcard (`{wildcard}`) results are ignored — out of listUsers' v1 scope (§14,
+ * docs/12); the differential fences models that would produce them. */
+function readUsers(data: unknown): string[] {
+  const users = match(data).with({ users: P.array(P._) }, ({ users }) => users).otherwise(() => []);
+  const out: string[] = [];
+  for (const u of users) {
+    const concrete = match(u)
+      .with(
+        { object: { type: P.string, id: P.string } },
+        ({ object }) => `${object.type}:${object.id}`,
+      )
+      .otherwise(() => undefined);
+    if (concrete !== undefined) out.push(concrete);
+  }
+  return out;
 }
 
 function readError(data: unknown): { code: string; message: string } {
@@ -236,6 +261,19 @@ export class OpenFgaDriver implements Driver {
         type: request.type,
       });
       return sortUnique(readObjects(res));
+    });
+  }
+
+  listUsers(request: ListUsersRequest): Promise<EngineResult<readonly string[]>> {
+    return this.#guard(async () => {
+      const { storeId, modelId } = this.#require();
+      const res = await this.#post(`/stores/${storeId}/list-users`, {
+        authorization_model_id: modelId,
+        object: splitObject(request.object),
+        relation: request.relation,
+        user_filters: [{ type: request.userType }],
+      });
+      return sortUnique(readUsers(res));
     });
   }
 

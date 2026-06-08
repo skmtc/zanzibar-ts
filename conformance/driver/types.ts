@@ -29,6 +29,13 @@ export interface ListObjectsRequest {
   readonly relation: string;
 }
 
+export interface ListUsersRequest {
+  readonly object: string;
+  readonly relation: string;
+  /** The subject type to enumerate (concrete users; §14). */
+  readonly userType: string;
+}
+
 /**
  * How a driver's `expand` may be compared (matrix §5 expand-tree divergence):
  * - `structural` — full canonicalized tree compare (ours, reference, OpenFGA).
@@ -61,5 +68,9 @@ export interface Driver {
   expand(request: ExpandRequest): Promise<EngineResult<ExpandTree>>;
   /** Object ids, returned **sorted** (driver-agnostic ordering). */
   listObjects(request: ListObjectsRequest): Promise<EngineResult<readonly string[]>>;
+  /** The reverse of listObjects (§14): the concrete users of `userType` holding the relation, **sorted**.
+   * Optional — only the drivers in the listUsers differential implement it (reference / ours / openfga);
+   * datalog + spicedb are not part of that leg. */
+  listUsers?(request: ListUsersRequest): Promise<EngineResult<readonly string[]>>;
   reset(): Promise<void>;
 }

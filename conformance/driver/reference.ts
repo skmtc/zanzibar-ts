@@ -8,6 +8,7 @@ import type {
   ExpandMode,
   ExpandRequest,
   ListObjectsRequest,
+  ListUsersRequest,
 } from '@/driver/types.ts';
 import type { ExpandTree, Tuple } from '@/ir/types.ts';
 import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
@@ -16,6 +17,7 @@ import {
   check,
   expand,
   listObjects,
+  listUsers,
   ReferenceEvalError,
   type ReferenceModel,
 } from '@/reference/evaluate.ts';
@@ -66,6 +68,18 @@ export class ReferenceDriver implements Driver {
           subject: request.user,
           type: request.type,
           relation: request.relation,
+        })
+      ),
+    );
+  }
+
+  listUsers(request: ListUsersRequest): Promise<EngineResult<readonly string[]>> {
+    return Promise.resolve(
+      this.#guard(() =>
+        listUsers({ model: this.#model, store: this.#store }, {
+          object: request.object,
+          relation: request.relation,
+          userType: request.userType,
         })
       ),
     );
