@@ -35,3 +35,27 @@ jobs:
       # The custom project-invariant rules (no `as` in production · honest-oracle boundary · no eval).
       # `--error` makes a finding fail the job.
       - run: semgrep scan --config .semgrep.yml --error
+
+  fuzz:
+    name: coverage-guided fuzz (Jazzer.js)
+    runs-on: ubuntu-latest
+    # Scheduled / on-demand only — libFuzzer is long-running; the known buildModel-overflow regression is
+    # pinned by a unit test in the fast lane, so PRs stay quick. This time-boxed run catches NEW crashes.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: deno task bundle:fuzz
+      - run: npm install
+        working-directory: zanzibar-ts/fuzz
+      - run: npm run fuzz:build-model
+        working-directory: zanzibar-ts/fuzz
+      - run: npm run fuzz:parse
+        working-directory: zanzibar-ts/fuzz
+      - run: npm run fuzz:evaluator
+        working-directory: zanzibar-ts/fuzz

@@ -21,6 +21,33 @@ export interface ModelError {
 
 const modelErr = (category: ErrorCategory, message: string): ModelError => ({ category, message });
 
+// Max rewrite-tree nesting depth (§9.20, fuzz-found). The lowering / `containsThis` / validation / evaluator
+// passes all recurse on the rewrite tree, so an unbounded-depth model overflows the stack (a DoS at model
+// load). Real models nest <10 deep; OpenFGA likewise bounds model complexity. We reject deeper models with a
+// `validation` error instead of crashing. The check below is itself depth-BOUNDED (it stops recursing once the
+// budget is exhausted), so it cannot overflow on the very input it guards against.
+const MAX_REWRITE_DEPTH = 256;
+
+/** True if `node` nests deeper than `remaining` allows. Recurses at most `remaining + 1` levels (returns at
+ * `remaining < 0`), so it is safe on arbitrarily-deep input — unlike the unbounded passes it protects. */
+function rewriteTooDeep(node: OpenFgaUserset, remaining: number): boolean {
+  if (remaining < 0) return true;
+  return match(node)
+    .with({ this: P._ }, () => false)
+    .with({ computedUserset: P._ }, () => false)
+    .with({ tupleToUserset: P._ }, () => false)
+    .with({ union: P.select() }, (u) => u.child.some((c) => rewriteTooDeep(c, remaining - 1)))
+    .with(
+      { intersection: P.select() },
+      (i) => i.child.some((c) => rewriteTooDeep(c, remaining - 1)),
+    )
+    .with(
+      { difference: P.select() },
+      (d) => rewriteTooDeep(d.base, remaining - 1) || rewriteTooDeep(d.subtract, remaining - 1),
+    )
+    .exhaustive();
+}
+
 /** Lower one OpenFGA untagged userset into the internal tagged `RewriteExpr`. */
 function lowerRewrite(node: OpenFgaUserset): RewriteExpr {
   return match(node)
@@ -192,6 +219,18 @@ function validateRelation(
 }
 
 export function buildModel(json: OpenFgaJsonModel): Result<Model, ModelError> {
+  // Reject pathologically-deep rewrites BEFORE the unbounded lowering pass runs (§9.20 — else it stack-overflows).
+  for (const def of json.type_definitions) {
+    for (const [name, userset] of Object.entries(def.relations ?? {})) {
+      if (rewriteTooDeep(userset, MAX_REWRITE_DEPTH)) {
+        return err(modelErr(
+          'validation',
+          `relation "${def.type}#${name}" rewrite nests deeper than ${MAX_REWRITE_DEPTH}`,
+        ));
+      }
+    }
+  }
+
   const types = new Map<string, TypeDef>();
   for (const def of json.type_definitions) {
     if (types.has(def.type)) {

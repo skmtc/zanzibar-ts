@@ -125,3 +125,34 @@ Deno.test('invariant: assignable types without a this is a validation error', ()
   assert(!r.ok);
   assertEquals(r.error.category, 'validation');
 });
+
+// §9.20 (fuzz-found, regression): an unbounded-depth rewrite tree once stack-overflowed the recursive
+// lowering pass (a DoS at model load). buildModel now rejects over-deep models with a `validation` error
+// instead of crashing. Built ITERATIVELY so the test itself can't overflow constructing the input.
+function nestedUnion(depth: number): OpenFgaJsonModel {
+  let rewrite: unknown = { this: {} };
+  for (let i = 0; i < depth; i++) rewrite = { union: { child: [rewrite, { this: {} }] } };
+  return {
+    schema_version: '1.1',
+    type_definitions: [
+      { type: 'user' },
+      {
+        type: 'doc',
+        // deno-lint-ignore no-explicit-any -- intentionally a deeply-nested rewrite for the overflow guard
+        relations: { x: rewrite as any },
+        metadata: { relations: { x: { directly_related_user_types: [{ type: 'user' }] } } },
+      },
+    ],
+  };
+}
+
+Deno.test('§9.20 buildModel REJECTS a pathologically-deep rewrite (no stack overflow)', () => {
+  const r = buildModel(nestedUnion(100_000)); // far beyond the stack; must not throw/RangeError
+  assert(!r.ok, 'a 100k-deep rewrite must be rejected, not built');
+  assertEquals(r.error.category, 'validation');
+});
+
+Deno.test('§9.20 buildModel still ACCEPTS a reasonably-nested rewrite (the cap is generous)', () => {
+  const r = buildModel(nestedUnion(50)); // realistic models nest <10 deep; 50 is well within the cap
+  assert(r.ok, '50-deep nesting is well within the limit and must build');
+});

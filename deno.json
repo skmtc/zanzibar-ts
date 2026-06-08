@@ -13,6 +13,7 @@
     "test:differential": "ORACLES=1 deno test --allow-net --allow-env --trace-leaks",
     "bench": "deno bench core/",
     "bundle": "deno bundle --platform=browser core/engine.ts -o dist/engine.js",
+    "bundle:fuzz": "deno bundle --platform=browser fuzz/engine-entry.ts -o fuzz/engine.mjs",
     "bake:trace": "deno run --allow-write core/eval/bake-trace.ts",
     "check:boundary": "deno run --allow-read scripts/check-boundary.ts",
     "audit:deps": "deno run --allow-read --allow-net scripts/osv-scan.ts",
@@ -49,6 +50,7 @@
     "../openfga-language",
     "node_modules/",
     "dist/",
-    "coverage/"
+    "coverage/",
+    "fuzz/"
   ]
 }
