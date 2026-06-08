@@ -11,6 +11,7 @@ import type { Model } from '@/model/types.ts';
 import type { Tuple } from '@/tuple/types.ts';
 import { parseObjectRef, parseSubject } from '@/tuple/tuple.ts';
 import { MemoryStore } from '@/store/memory.ts';
+import { RequestCache } from '@/store/request-cache.ts';
 import type { TupleStore } from '@/store/types.ts';
 import { DEFAULT_MAX_DEPTH, type EvalCtx } from '@/eval/context.ts';
 import type { Tracer } from '@/eval/trace.ts';
@@ -79,12 +80,16 @@ async function outcome<T>(compute: () => Promise<T>): Promise<Outcome<T>> {
 
 export function createEngine(model: Model, options: EngineOptions = {}): Engine {
   const store = options.store ?? new MemoryStore();
-  const ctx: EvalCtx = {
+  const maxDepth = options.maxDepth ?? DEFAULT_MAX_DEPTH;
+  // A READ evaluation (check / listObjects / expand) is read-only, so wrapping the store in a fresh per-call
+  // RequestCache (§10.5) collapses the evaluator's many — and, for listObjects, per-candidate — repeated
+  // reads of the same coordinate into ONE store hit. Transparent to results; matters for D1's read latency.
+  const readCtx = (): EvalCtx => ({
     model,
-    store,
-    maxDepth: options.maxDepth ?? DEFAULT_MAX_DEPTH,
+    store: new RequestCache(store),
+    maxDepth,
     tracer: options.tracer,
-  };
+  });
 
   return {
     write: (tuples) => store.write(tuples.map(parseTupleInput)),
@@ -96,7 +101,7 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
         if (!object.ok) throw new EvalError('validation', object.error);
         const subject = parseSubject(request.subject);
         if (!subject.ok) throw new EvalError('validation', subject.error);
-        return evalCheck(ctx, {
+        return evalCheck(readCtx(), {
           object: object.value,
           relation: request.relation,
           subject: subject.value,
@@ -107,14 +112,14 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
       outcome(() => {
         const object = parseObjectRef(request.object);
         if (!object.ok) throw new EvalError('validation', object.error);
-        return evalExpand(ctx, { object: object.value, relation: request.relation });
+        return evalExpand(readCtx(), { object: object.value, relation: request.relation });
       }),
 
     listObjects: (request) =>
       outcome(() => {
         const subject = parseSubject(request.subject);
         if (!subject.ok) throw new EvalError('validation', subject.error);
-        return evalListObjects(ctx, {
+        return evalListObjects(readCtx(), {
           subject: subject.value,
           type: request.type,
           relation: request.relation,
