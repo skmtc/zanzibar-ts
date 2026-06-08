@@ -14,6 +14,7 @@
     "bench": "deno bench core/",
     "bundle": "deno bundle --platform=browser core/engine.ts -o dist/engine.js",
     "bundle:fuzz": "deno bundle --platform=browser fuzz/engine-entry.ts -o fuzz/engine.mjs",
+    "bundle:worker": "deno bundle --platform=browser worker/src/index.ts -o worker/dist/index.mjs",
     "bake:trace": "deno run --allow-write core/eval/bake-trace.ts",
     "check:boundary": "deno run --allow-read scripts/check-boundary.ts",
     "audit:deps": "deno run --allow-read --allow-net scripts/osv-scan.ts",
@@ -51,6 +52,7 @@
     "node_modules/",
     "dist/",
     "coverage/",
-    "fuzz/"
+    "fuzz/",
+    "worker/"
   ]
 }

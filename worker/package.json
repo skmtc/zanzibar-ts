@@ -1,0 +1,11 @@
+{
+  "name": "zts-worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "§10.6 — minimal Cloudflare Worker exposing the engine over HTTP, backed by D1. Isolated (not in the Deno workspace); the engine is bundled from src/index.ts via `deno task bundle:worker`.",
+  "scripts": {
+    "smoke": "node d1-smoke.test.mjs"
+  },
+  "devDependencies": { "miniflare": "^3.20240909.0" }
+}

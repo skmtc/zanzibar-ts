@@ -75,3 +75,23 @@ jobs:
       - run: FUZZ_RUNS=1500 deno task test:differential
       - if: always()
         run: deno task oracles:down
+
+  worker:
+    name: worker (real-D1 smoke, workerd)
+    runs-on: ubuntu-latest
+    # §10.6 — runs the bundled Worker in ACTUAL workerd (Miniflare) against a real D1 binding, validating the
+    # whole stack + the node:sqlite shim's fidelity. D1Store correctness is already proven offline every
+    # commit (the contract + differential in the fast lane), so this fidelity check runs on its own job.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: deno task bundle:worker
+      - run: npm install
+        working-directory: zanzibar-ts/worker
+      - run: npm run smoke
+        working-directory: zanzibar-ts/worker
