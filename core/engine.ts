@@ -8,9 +8,10 @@ import type { ErrorCategory } from '@zts/model/errors';
 import type { ExpandTree } from '@zts/model/expand-tree';
 import { err, ok, type Result } from '@/result.ts';
 import type { Model } from '@/model/types.ts';
-import type { Tuple } from '@/tuple/types.ts';
+import type { Tuple, TupleCondition } from '@/tuple/types.ts';
 import { parseObjectRef, parseSubject } from '@/tuple/tuple.ts';
 import { MemoryStore } from '@/store/memory.ts';
+import { OverlayStore } from '@/store/overlay.ts';
 import { RequestCache } from '@/store/request-cache.ts';
 import type { TupleStore } from '@/store/types.ts';
 import {
@@ -31,14 +32,25 @@ import { listUsers as evalListUsers } from '@/eval/list-users.ts';
 /** An evaluation outcome: a value, or a categorized error (the tri-state `error`, docs/05 §1/§6). */
 export type Outcome<T> = Result<T, ErrorCategory>;
 
-/** Tuple in external string form (`object`, `relation`, `subject`) — what callers write. */
+/** Tuple in external string form (`object`, `relation`, `subject`) — what callers write. May carry a
+ * {@link TupleCondition} (§15): the condition the tuple is written `with`, plus an optional baked context. */
 export interface TupleInput {
   readonly object: string;
   readonly relation: string;
   readonly subject: string;
+  readonly condition?: TupleCondition;
 }
 
-export interface CheckRequest {
+/** The per-request CEL context (§15.5): parameter values + ephemeral contextual tuples a read evaluates
+ * conditions against. Both optional — absent for an unconditioned (ReBAC) query. */
+export interface RequestContext {
+  /** Parameter values the direct-leaf condition is evaluated against (merged over a tuple's baked context). */
+  readonly context?: Record<string, unknown>;
+  /** Ephemeral tuples that exist only for this request — never persisted (docs/13). */
+  readonly contextualTuples?: readonly TupleInput[];
+}
+
+export interface CheckRequest extends RequestContext {
   readonly object: string;
   readonly relation: string;
   readonly subject: string;
@@ -47,12 +59,12 @@ export interface ExpandRequest {
   readonly object: string;
   readonly relation: string;
 }
-export interface ListObjectsRequest {
+export interface ListObjectsRequest extends RequestContext {
   readonly subject: string;
   readonly type: string;
   readonly relation: string;
 }
-export interface ListUsersRequest {
+export interface ListUsersRequest extends RequestContext {
   readonly object: string;
   readonly relation: string;
   /** The subject type to enumerate (concrete users; §14). */
@@ -89,7 +101,12 @@ function parseTupleInput(input: TupleInput): Tuple {
   if (!object.ok) throw new EvalError('invalid_tuple', object.error);
   const subject = parseSubject(input.subject);
   if (!subject.ok) throw new EvalError('invalid_tuple', subject.error);
-  return { object: object.value, relation: input.relation, subject: subject.value };
+  return {
+    object: object.value,
+    relation: input.relation,
+    subject: subject.value,
+    condition: input.condition,
+  };
 }
 
 /** Run an evaluation thunk, catching `EvalError` into the `Outcome` error channel. */
@@ -118,12 +135,24 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
   // A READ evaluation (check / listObjects / expand) is read-only, so wrapping the session's store in a fresh
   // per-call RequestCache (§10.5) collapses the evaluator's many — and, for listObjects, per-candidate —
   // repeated reads of the same coordinate into ONE store hit. Transparent to results; matters for D1 latency.
-  const readCtx = (consistency: Consistency): EvalCtx => ({
-    model,
-    store: new RequestCache(store.session(consistency).store),
-    maxDepth,
-    tracer: options.tracer,
-  });
+  // §15.5: contextual tuples (if any) ride a read-only `OverlayStore` UNDER the cache; the CEL `context` map
+  // rides on the `EvalCtx`. Both default-absent, so the unconditioned path is byte-identical (bare store).
+  const readCtx = (consistency: Consistency, request?: RequestContext): EvalCtx => {
+    const sessionStore = store.session(consistency).store;
+    const extra = request?.contextualTuples;
+    const base = extra !== undefined && extra.length > 0
+      ? new OverlayStore(sessionStore, extra.map(parseTupleInput))
+      : sessionStore;
+    return {
+      model,
+      store: new RequestCache(base),
+      maxDepth,
+      tracer: options.tracer,
+      context: request?.context !== undefined
+        ? new Map(Object.entries(request.context))
+        : undefined,
+    };
+  };
 
   const mutate = (
     op: (store: TupleStore, tuples: readonly Tuple[]) => Promise<void>,
@@ -146,7 +175,7 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
         if (!object.ok) throw new EvalError('validation', object.error);
         const subject = parseSubject(request.subject);
         if (!subject.ok) throw new EvalError('validation', subject.error);
-        return evalCheck(readCtx(consistency), {
+        return evalCheck(readCtx(consistency, request), {
           object: object.value,
           relation: request.relation,
           subject: subject.value,
@@ -167,7 +196,7 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
       outcome(() => {
         const subject = parseSubject(request.subject);
         if (!subject.ok) throw new EvalError('validation', subject.error);
-        return evalListObjects(readCtx(consistency), {
+        return evalListObjects(readCtx(consistency, request), {
           subject: subject.value,
           type: request.type,
           relation: request.relation,
@@ -178,7 +207,7 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
       outcome(() => {
         const object = parseObjectRef(request.object);
         if (!object.ok) throw new EvalError('validation', object.error);
-        return evalListUsers(readCtx(consistency), {
+        return evalListUsers(readCtx(consistency, request), {
           object: object.value,
           relation: request.relation,
           userType: request.userType,

@@ -12,13 +12,14 @@
 // `lowlink` stays ∞ and memoization is unchanged (full caching).
 
 import { match } from 'ts-pattern';
-import type { ObjectRef, Subject } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, TupleCondition } from '@/tuple/types.ts';
 import { serializeObjectRef, serializeSubject, subjectsEqual } from '@/tuple/tuple.ts';
 import type { RewriteExpr, TypeRestriction } from '@/model/types.ts';
 import { relationDef } from '@/model/query.ts';
 import { EvalError } from '@/eval/errors.ts';
 import type { EvalCtx } from '@/eval/context.ts';
 import type { TraceKind } from '@/eval/trace.ts';
+import { type CelContext, evalCondition } from '@/eval/cel/cel.ts';
 
 /** Per-query state. `memo` holds FINAL results; `stack` maps a currently-resolving key to the depth at
  * which it became pending (for cycle detection). Created fresh per top-level query. */
@@ -238,9 +239,15 @@ async function grantedDirectly(
 ): Promise<Resolved> {
   const def = relationDef(ctx.model, object.type, relation);
   const assignable = def.ok ? def.value.assignableTypes : [];
+  // §15.5: only read tuple conditions when the model marks some restriction `[<type> with <cond>]` — the
+  // unconditioned path never calls `conditionFor`, so it is byte-identical (and zero extra store reads).
+  const mayBeConditioned = assignable.some((r) => r.condition !== undefined);
   let lowlink = FINAL;
   for (const stored of await ctx.store.subjectsFor(object, relation)) {
     if (!assignableAllows(assignable, stored)) continue; // orphaned by model evolution — ignore
+    // A conditioned tuple grants only if its CEL condition holds: true → consider it; false → skip the tuple;
+    // a CEL error (missing/invalid param, type error) ABORTS with `condition_error` (OpenFGA code 2000).
+    if (mayBeConditioned && !(await conditionHolds(ctx, object, relation, stored))) continue;
     if (subjectsEqual(stored, subject)) return { value: true, lowlink }; // exact direct match
     const r = await match(stored)
       .with({ kind: 'direct' }, () => Promise.resolve(final(false))) // handled by exact-match above
@@ -255,6 +262,47 @@ async function grantedDirectly(
   }
   return { value: false, lowlink };
 }
+
+/**
+ * Does the tuple `object#relation@stored`'s condition (§15) hold for this request? `true` if the tuple has no
+ * condition (the common case once `mayBeConditioned` gated us here). Otherwise evaluate the named condition's
+ * pre-parsed AST against the request context merged OVER the tuple's write-time baked context (request wins on
+ * a key clash — OpenFGA semantics). A CEL evaluation error (missing/invalid param, type error, div-by-zero)
+ * throws `condition_error`; the caller never silently grants.
+ */
+async function conditionHolds(
+  ctx: EvalCtx,
+  object: ObjectRef,
+  relation: string,
+  stored: Subject,
+): Promise<boolean> {
+  const tupleCond = await ctx.store.conditionFor(object, relation, stored);
+  if (tupleCond === undefined) return true;
+  const def = ctx.model.conditions.get(tupleCond.name);
+  if (def === undefined) {
+    // A tuple naming a condition the model doesn't declare — a data/model mismatch; fail-closed (not a grant).
+    throw new EvalError(
+      'condition_error',
+      `tuple references undeclared condition "${tupleCond.name}"`,
+    );
+  }
+  const result = evalCondition(def.ast, def.parameters, mergeContext(tupleCond, ctx.context));
+  if (!result.ok) throw new EvalError('condition_error', result.error);
+  return result.value;
+}
+
+/** The tuple's write-time baked context with the request context layered ON TOP (request wins on a clash). */
+function mergeContext(
+  tupleCond: TupleCondition,
+  request: CelContext | undefined,
+): CelContext {
+  if (tupleCond.context === undefined) return request ?? EMPTY_CONTEXT;
+  const merged = new Map<string, unknown>(Object.entries(tupleCond.context));
+  if (request !== undefined) { for (const [k, v] of request) merged.set(k, v); }
+  return merged;
+}
+
+const EMPTY_CONTEXT: CelContext = new Map();
 
 async function anyOf<T>(
   items: readonly T[],

@@ -5,6 +5,7 @@
 import type { Model } from '@/model/types.ts';
 import type { TupleStore } from '@/store/types.ts';
 import type { Tracer } from '@/eval/trace.ts';
+import type { CelContext } from '@/eval/cel/cel.ts';
 
 /** OpenFGA's documented default resolution depth. Hops beyond it are fenced (`max_depth_exceeded`). */
 export const DEFAULT_MAX_DEPTH = 25;
@@ -16,4 +17,7 @@ export interface EvalCtx {
   readonly maxDepth: number;
   /** Optional resolution-path recorder (CHECKLIST §6); off by default. */
   readonly tracer?: Tracer;
+  /** The per-request CEL context (§15.5): parameter values the direct-leaf condition is evaluated against.
+   * Absent for an unconditioned query (the common path). Merged OVER a tuple's write-time baked context. */
+  readonly context?: CelContext;
 }
