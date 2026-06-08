@@ -36,6 +36,9 @@ class CountingStore implements TupleStore {
   objectsOfType(type: string): Promise<readonly ObjectRef[]> {
     return this.inner.objectsOfType(type);
   }
+  directSubjectsOfType(type: string): Promise<readonly Subject[]> {
+    return this.inner.directSubjectsOfType(type);
+  }
   reset(): Promise<void> {
     this.counts.clear();
     return this.inner.reset();

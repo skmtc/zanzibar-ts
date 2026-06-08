@@ -132,6 +132,8 @@ const SELECT_OBJREL =
   `SELECT DISTINCT object_type,object_id,relation FROM tuples WHERE store_id=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
 const SELECT_OBJECTS =
   `SELECT DISTINCT object_type,object_id FROM tuples WHERE store_id=? AND object_type=?`;
+const SELECT_DIRECT_SUBJECTS =
+  `SELECT DISTINCT subject_type,subject_id FROM tuples WHERE store_id=? AND subject_kind='direct' AND subject_type=?`;
 const DELETE_STORE = `DELETE FROM tuples WHERE store_id=?`;
 
 // --- consistency sessions (§11, docs/09) -------------------------------------------------------------
@@ -227,6 +229,16 @@ export class D1Store implements SessionStore {
   async objectsOfType(type: string): Promise<readonly ObjectRef[]> {
     const { results } = await this.#db.prepare(SELECT_OBJECTS).bind(this.#storeId, type).all();
     return results.map(rowToObjectRef);
+  }
+
+  async directSubjectsOfType(type: string): Promise<readonly Subject[]> {
+    const { results } = await this.#db.prepare(SELECT_DIRECT_SUBJECTS).bind(this.#storeId, type)
+      .all();
+    return results.map((row): Subject => ({
+      kind: 'direct',
+      type,
+      id: readStr(row, 'subject_id'),
+    }));
   }
 
   async reset(): Promise<void> {

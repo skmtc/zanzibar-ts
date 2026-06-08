@@ -86,6 +86,9 @@ class DropsReverseStore implements TupleStore {
   objectsOfType(type: string): Promise<readonly ObjectRef[]> {
     return this.#inner.objectsOfType(type);
   }
+  directSubjectsOfType(type: string): Promise<readonly Subject[]> {
+    return this.#inner.directSubjectsOfType(type);
+  }
   reset(): Promise<void> {
     return this.#inner.reset();
   }
@@ -109,6 +112,9 @@ class DropsForwardStore implements TupleStore {
   }
   objectsOfType(type: string): Promise<readonly ObjectRef[]> {
     return this.#inner.objectsOfType(type);
+  }
+  directSubjectsOfType(type: string): Promise<readonly Subject[]> {
+    return this.#inner.directSubjectsOfType(type);
   }
   reset(): Promise<void> {
     return this.#inner.reset();

@@ -328,3 +328,19 @@ export function listObjects(
   }
   return sortUnique(matched);
 }
+
+// listUsers (§14, docs/12) — the mirror of listObjects: candidate DIRECT subjects of `userType`, admitted iff
+// check is true. Interprets the model independently of @zts/core (honest-oracle boundary).
+export function listUsers(
+  ctx: EvalCtx,
+  request: { object: string; relation: string; userType: string },
+): readonly string[] {
+  const matched: string[] = [];
+  for (const subject of ctx.store.subjectsOfType(request.userType)) {
+    // Fresh per-candidate state — candidates do not share memo/cycle bookkeeping.
+    if (resolve(ctx, request.object, request.relation, subject, newState(), 0).value) {
+      matched.push(subject);
+    }
+  }
+  return sortUnique(matched);
+}

@@ -2,7 +2,7 @@
 // Deliberately simple — indexed by object#relation (for `this` resolution) and tracking the set of
 // objects (for listObjects candidate derivation). No dependency on @zts/core.
 
-import { parseObject } from '@/ir/subject.ts';
+import { parseObject, parseSubject } from '@/ir/subject.ts';
 import type { SubjectString, Tuple } from '@/ir/types.ts';
 
 const EMPTY: ReadonlySet<SubjectString> = new Set();
@@ -10,6 +10,7 @@ const EMPTY: ReadonlySet<SubjectString> = new Set();
 export class ReferenceStore {
   readonly #byObjectRelation = new Map<string, Set<SubjectString>>();
   readonly #objects = new Set<string>();
+  readonly #subjects = new Set<SubjectString>();
 
   write(tuple: Tuple): void {
     const key = `${tuple.object}#${tuple.relation}`;
@@ -20,6 +21,7 @@ export class ReferenceStore {
     }
     subjects.add(tuple.user); // Set ⇒ idempotent
     this.#objects.add(tuple.object);
+    this.#subjects.add(tuple.user);
   }
 
   subjectsFor(object: string, relation: string): ReadonlySet<SubjectString> {
@@ -36,8 +38,22 @@ export class ReferenceStore {
     return out;
   }
 
+  /** Distinct DIRECT subjects of `type` appearing in any tuple — the listUsers candidate set (§14, docs/12).
+   * Independent of @zts/core (honest-oracle boundary); the subject-side mirror of {@link objectsOfType}. */
+  subjectsOfType(type: string): readonly SubjectString[] {
+    const out: SubjectString[] = [];
+    for (const subject of this.#subjects) {
+      const parsed = parseSubject(subject);
+      if (parsed.ok && parsed.value.kind === 'direct' && parsed.value.type === type) {
+        out.push(subject);
+      }
+    }
+    return out;
+  }
+
   reset(): void {
     this.#byObjectRelation.clear();
     this.#objects.clear();
+    this.#subjects.clear();
   }
 }

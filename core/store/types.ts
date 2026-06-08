@@ -23,5 +23,10 @@ export interface TupleStore {
   /** Objects of `type` that appear in any tuple — the listObjects candidate set (docs/05 §2). */
   objectsOfType(type: string): Promise<readonly ObjectRef[]>;
 
+  /** Distinct DIRECT subjects of `type` appearing in any tuple — the listUsers candidate set (§14, docs/12).
+   * The subject-side mirror of {@link objectsOfType}; only `kind: 'direct'` subjects (usersets/wildcards are
+   * out of listUsers' v1 scope). */
+  directSubjectsOfType(type: string): Promise<readonly Subject[]>;
+
   reset(): Promise<void>;
 }

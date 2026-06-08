@@ -45,6 +45,10 @@ class ScheduledStore implements TupleStore {
     await this.#s.schedule(Promise.resolve(), 'objectsOfType');
     return this.#inner.objectsOfType(type);
   }
+  async directSubjectsOfType(type: string): Promise<readonly Subject[]> {
+    await this.#s.schedule(Promise.resolve(), 'directSubjectsOfType');
+    return this.#inner.directSubjectsOfType(type);
+  }
   reset(): Promise<void> {
     return this.#inner.reset();
   }

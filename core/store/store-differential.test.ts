@@ -67,6 +67,11 @@ async function assertObservationallyEqual(a: TupleStore, b: TupleStore): Promise
       sortedObjects(await b.objectsOfType(t)),
       `objectsOfType(${t})`,
     );
+    assertEquals(
+      sortedSubjects(await a.directSubjectsOfType(t)),
+      sortedSubjects(await b.directSubjectsOfType(t)),
+      `directSubjectsOfType(${t})`,
+    );
   }
 }
 

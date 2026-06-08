@@ -18,6 +18,7 @@ export class RequestCache implements TupleStore {
   readonly #subjects = new Map<string, Promise<readonly Subject[]>>();
   readonly #coords = new Map<string, Promise<readonly ObjectRelation[]>>();
   readonly #objects = new Map<string, Promise<readonly ObjectRef[]>>();
+  readonly #directSubjects = new Map<string, Promise<readonly Subject[]>>();
 
   constructor(inner: TupleStore) {
     this.#inner = inner;
@@ -40,6 +41,10 @@ export class RequestCache implements TupleStore {
     return memo(this.#objects, type, () => this.#inner.objectsOfType(type));
   }
 
+  directSubjectsOfType(type: string): Promise<readonly Subject[]> {
+    return memo(this.#directSubjects, type, () => this.#inner.directSubjectsOfType(type));
+  }
+
   write(tuples: readonly Tuple[]): Promise<void> {
     this.#clear();
     return this.#inner.write(tuples);
@@ -59,6 +64,7 @@ export class RequestCache implements TupleStore {
     this.#subjects.clear();
     this.#coords.clear();
     this.#objects.clear();
+    this.#directSubjects.clear();
   }
 }
 

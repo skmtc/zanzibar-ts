@@ -13,11 +13,16 @@ import {
   check as referenceCheck,
   expand as referenceExpand,
   listObjects as referenceListObjects,
+  listUsers as referenceListUsers,
 } from '@zts/conformance/reference/evaluate';
 import { ReferenceStore } from '@zts/conformance/reference/store';
 import { expandTreesEqual } from '@zts/conformance/normalize/expand';
 import { buildModel } from '@/model/build.ts';
 import { createEngine } from '@/engine.ts';
+import { MemoryStore } from '@/store/memory.ts';
+import { parseObjectRef } from '@/tuple/tuple.ts';
+import { DEFAULT_MAX_DEPTH } from '@/eval/context.ts';
+import { listUsers as oursListUsers } from '@/eval/list-users.ts';
 
 const SEEDS = 1000;
 
@@ -85,6 +90,47 @@ Deno.test('property: ours listObjects == reference listObjects (1000+ random sce
         });
         assert(ours.ok);
         assertEquals([...ours.value], [...ref], `listObjects ${q.relation}@${q.user}`);
+      }
+    }),
+    { numRuns: SEEDS },
+  );
+});
+
+Deno.test('property: ours listUsers == reference listUsers (1000+ random scenarios)', async () => {
+  const docRef = parseObjectRef('document:1');
+  assert(docRef.ok);
+  await fc.assert(
+    fc.asyncProperty(arbScenario, async (scenario) => {
+      const built = buildModel(scenario.model);
+      assert(built.ok);
+      const store = new MemoryStore();
+      const engine = createEngine(built.value, { store }); // engine.write parses strings into `store`
+      await engine.write(
+        scenario.tuples.map((t) => ({ object: t.object, relation: t.relation, subject: t.user })),
+      );
+      const oursCtx = { model: built.value, store, maxDepth: DEFAULT_MAX_DEPTH };
+
+      const refModel = buildReferenceModel(scenario.model);
+      const refStore = new ReferenceStore();
+      for (const t of scenario.tuples) refStore.write(t);
+      const refCtx = { model: refModel, store: refStore };
+
+      // The scenarios' subjects are type `user`; list that type for every checked relation.
+      const relations = new Set(scenario.checks.map((q) => q.relation));
+      for (const relation of relations) {
+        // parseObjectRef('document:1') is constant-ok (asserted above); re-narrow inside the loop.
+        if (!docRef.ok) continue;
+        const ours = await oursListUsers(oursCtx, {
+          object: docRef.value,
+          relation,
+          userType: 'user',
+        });
+        const ref = referenceListUsers(refCtx, {
+          object: 'document:1',
+          relation,
+          userType: 'user',
+        });
+        assertEquals([...ours], [...ref], `listUsers ${relation}`);
       }
     }),
     { numRuns: SEEDS },

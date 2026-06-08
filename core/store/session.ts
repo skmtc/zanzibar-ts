@@ -76,6 +76,12 @@ export class FreshSessionStore implements SessionStore {
     return this.#inner.objectsOfType(...args);
   }
 
+  directSubjectsOfType(
+    ...args: Parameters<TupleStore['directSubjectsOfType']>
+  ): ReturnType<TupleStore['directSubjectsOfType']> {
+    return this.#inner.directSubjectsOfType(...args);
+  }
+
   reset(): Promise<void> {
     this.#stamp = 0;
     return this.#inner.reset();

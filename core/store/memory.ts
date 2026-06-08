@@ -14,6 +14,9 @@ export class MemoryStore implements TupleStore {
   readonly #forward = new Map<string, Map<string, Subject>>();
   // subject string → (object#relation key → ObjectRelation).
   readonly #reverse = new Map<string, Map<string, ObjectRelation>>();
+  // subject string → the DIRECT Subject (listUsers candidate index, §14). Tracked alongside #reverse and
+  // retracted in lockstep with it, so a direct subject leaves exactly when its last tuple is deleted.
+  readonly #directSubjects = new Map<string, Subject>();
   // object string → ObjectRef (listObjects candidate derivation).
   readonly #objects = new Map<string, ObjectRef>();
   // object string → count of live tuples in its OBJECT position, so the candidate index retracts on
@@ -39,6 +42,7 @@ export class MemoryStore implements TupleStore {
         this.#reverse.set(subjKey, coords);
       }
       coords.set(orKey, { object: tuple.object, relation: tuple.relation });
+      if (tuple.subject.kind === 'direct') this.#directSubjects.set(subjKey, tuple.subject);
 
       if (isNew) {
         const objKey = serializeObjectRef(tuple.object);
@@ -56,7 +60,10 @@ export class MemoryStore implements TupleStore {
       const removed = this.#forward.get(orKey)?.delete(subjKey) ?? false;
       if (this.#forward.get(orKey)?.size === 0) this.#forward.delete(orKey);
       this.#reverse.get(subjKey)?.delete(orKey);
-      if (this.#reverse.get(subjKey)?.size === 0) this.#reverse.delete(subjKey);
+      if (this.#reverse.get(subjKey)?.size === 0) {
+        this.#reverse.delete(subjKey);
+        this.#directSubjects.delete(subjKey); // last tuple on this subject retracted
+      }
 
       if (removed) {
         const objKey = serializeObjectRef(tuple.object);
@@ -90,11 +97,20 @@ export class MemoryStore implements TupleStore {
     return Promise.resolve(out);
   }
 
+  directSubjectsOfType(type: string): Promise<readonly Subject[]> {
+    const out: Subject[] = [];
+    for (const subject of this.#directSubjects.values()) {
+      if (subject.type === type) out.push(subject);
+    }
+    return Promise.resolve(out);
+  }
+
   reset(): Promise<void> {
     this.#forward.clear();
     this.#reverse.clear();
     this.#objects.clear();
     this.#liveByObject.clear();
+    this.#directSubjects.clear();
     return Promise.resolve();
   }
 }

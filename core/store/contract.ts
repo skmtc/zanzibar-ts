@@ -80,6 +80,25 @@ export function runStoreContract(label: string, makeStore: () => TupleStore): vo
     assertEquals(objects.map(serializeObjectRef).sort(), ['document:1', 'document:2']);
   });
 
+  Deno.test(`${label}: directSubjectsOfType returns DIRECT subjects of that type only`, async () => {
+    const store = makeStore();
+    const userset: Subject = { kind: 'userset', type: 'group', id: 'eng', relation: 'member' };
+    await store.write([
+      tuple(doc('1'), 'viewer', user('anne')),
+      tuple(doc('2'), 'viewer', user('bob')),
+      tuple(doc('3'), 'viewer', userset), // a userset subject — excluded (not direct)
+      tuple(doc('4'), 'viewer', { kind: 'direct', type: 'group', id: 'eng' }), // different type — excluded
+    ]);
+    const users = await store.directSubjectsOfType('user');
+    assertEquals(users.length, 2);
+    assert(hasSubject(users, user('anne')) && hasSubject(users, user('bob')));
+    // retraction: deleting bob's only tuple drops him from the candidate set (§9.1a-style)
+    await store.delete([tuple(doc('2'), 'viewer', user('bob'))]);
+    const after = await store.directSubjectsOfType('user');
+    assertEquals(after.length, 1);
+    assert(hasSubject(after, user('anne')) && !hasSubject(after, user('bob')));
+  });
+
   Deno.test(`${label}: reset clears all state`, async () => {
     const store = makeStore();
     await store.write([tuple(doc('1'), 'viewer', user('anne'))]);
