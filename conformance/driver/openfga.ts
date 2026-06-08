@@ -162,6 +162,17 @@ export class OpenFgaDriver implements Driver {
     this.#modelId = readModelId(created);
   }
 
+  /** Model evolution (matrix §8.8): a NEW authorization-model version in the SAME store, so the stored
+   * tuples persist and checks against the new model ignore those orphaned by narrowed type restrictions —
+   * exactly OpenFGA's documented behaviour. */
+  async swapModel(model: OpenFgaJsonModel): Promise<void> {
+    if (this.#storeId === undefined) {
+      throw new OpenFgaError('internal', 'swapModel before loadModel');
+    }
+    const created = await this.#post(`/stores/${this.#storeId}/authorization-models`, model);
+    this.#modelId = readModelId(created);
+  }
+
   /**
    * Does OpenFGA — the canonical model authority (Key Decision #1) — accept this model? The fuzz lanes
    * (§8.2) use this to keep the GENERATED common core within what the canonical engine will ingest: a model

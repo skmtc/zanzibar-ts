@@ -33,6 +33,11 @@ export class ReferenceDriver implements Driver {
     return Promise.resolve();
   }
 
+  swapModel(model: OpenFgaJsonModel): Promise<void> {
+    this.#model = buildReferenceModel(model); // keep the store — model evolution (matrix §8.8)
+    return Promise.resolve();
+  }
+
   writeTuples(tuples: readonly Tuple[]): Promise<void> {
     for (const tuple of tuples) this.#store.write(tuple);
     return Promise.resolve();

@@ -20,23 +20,36 @@ import type { ExpandTree } from '@zts/model/expand-tree';
 import type { ErrorCategory } from '@zts/model/errors';
 import { buildModel } from '@/model/build.ts';
 import { createEngine, type Engine, type Outcome } from '@/engine.ts';
+import { MemoryStore } from '@/store/memory.ts';
 
 export class OursDriver implements Driver {
   readonly name = 'ours';
   readonly expandMode: ExpandMode = 'structural';
   #engine: Engine | undefined;
   #buildError: ErrorCategory | undefined;
+  // Held so a mid-case `swapModel` can rebuild the engine over the SAME tuples (model evolution).
+  #store = new MemoryStore();
 
   loadModel(model: OpenFgaJsonModel): Promise<void> {
+    this.#store = new MemoryStore(); // fresh per case
+    this.#apply(model);
+    return Promise.resolve();
+  }
+
+  swapModel(model: OpenFgaJsonModel): Promise<void> {
+    this.#apply(model); // reuse the existing store — model evolution (matrix §8.8)
+    return Promise.resolve();
+  }
+
+  #apply(model: OpenFgaJsonModel): void {
     const built = buildModel(model);
     if (built.ok) {
-      this.#engine = createEngine(built.value);
+      this.#engine = createEngine(built.value, { store: this.#store });
       this.#buildError = undefined;
     } else {
       this.#engine = undefined;
       this.#buildError = built.error.category;
     }
-    return Promise.resolve();
   }
 
   writeTuples(tuples: readonly Tuple[]): Promise<void> {

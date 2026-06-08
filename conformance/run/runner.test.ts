@@ -21,6 +21,9 @@ class AlwaysAllowDriver implements Driver {
   loadModel(): Promise<void> {
     return Promise.resolve();
   }
+  swapModel(): Promise<void> {
+    return Promise.resolve();
+  }
   writeTuples(): Promise<void> {
     return Promise.resolve();
   }

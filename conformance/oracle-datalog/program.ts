@@ -206,6 +206,13 @@ export class DatalogProgram {
     this.reset();
   }
 
+  /** Replace the model mid-case, KEEPING the EDB tuples — model evolution (matrix §8.8). Only the
+   * materialization is invalidated; tuples orphaned by narrowed restrictions are dropped at `#evalThis`. */
+  swapModel(model: OpenFgaJsonModel): void {
+    this.#compiled = compileModel(model);
+    this.#idb = undefined;
+  }
+
   reset(): void {
     this.#edb.clear();
     this.#objectsByType.clear();

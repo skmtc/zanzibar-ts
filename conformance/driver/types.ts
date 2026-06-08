@@ -41,6 +41,10 @@ export type ExpandMode = 'structural' | 'flattened';
  * Lifecycle contract (the runner orchestrates; see docs/04):
  * - `loadModel` + `writeTuples` build per-case state. Within one case, stages are **additive**:
  *   `writeTuples` is called once per stage and `reset` is NOT called between stages.
+ * - `swapModel` replaces the active model MID-CASE while KEEPING the stored tuples — model evolution
+ *   (matrix §8.8): a later stage may narrow/replace the model, and tuples orphaned by the new type
+ *   restrictions are ignored at query time, matching OpenFGA. The runner calls it only when a stage's
+ *   model differs from the previously-applied one.
  * - `reset` clears all case state; the runner calls it **between cases** so nothing leaks.
  * - All methods are async (engines may be network-backed) and never throw for *evaluation* errors —
  *   those surface as `EngineResult.error`. They may reject only for genuine transport/setup failures.
@@ -49,6 +53,8 @@ export interface Driver {
   readonly name: string;
   readonly expandMode: ExpandMode;
   loadModel(model: OpenFgaJsonModel): Promise<void>;
+  /** Replace the model mid-case, keeping stored tuples (model evolution; matrix §8.8). */
+  swapModel(model: OpenFgaJsonModel): Promise<void>;
   writeTuples(tuples: readonly Tuple[]): Promise<void>;
   check(request: CheckRequest): Promise<EngineResult<boolean>>;
   /** `flattened`-mode drivers return the resolved set packed as a single leaf node. */

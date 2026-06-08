@@ -3683,6 +3683,132 @@
       ]
     },
     {
+      "name": "prior_type_restrictions_ignored",
+      "stages": [
+        {
+          "model": {
+            "json": {
+              "schema_version": "1.1",
+              "type_definitions": [
+                {
+                  "type": "user",
+                  "relations": {},
+                  "metadata": null
+                },
+                {
+                  "type": "document",
+                  "relations": {
+                    "viewer": {
+                      "this": {}
+                    }
+                  },
+                  "metadata": {
+                    "relations": {
+                      "viewer": {
+                        "directly_related_user_types": [
+                          {
+                            "type": "user"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "tuples": [
+            {
+              "object": "document:1",
+              "relation": "viewer",
+              "user": "user:jon"
+            }
+          ],
+          "checkAssertions": [
+            {
+              "tuple": {
+                "object": "document:1",
+                "relation": "viewer",
+                "user": "user:jon"
+              },
+              "expectation": "true"
+            }
+          ],
+          "listObjectsAssertions": [
+            {
+              "request": {
+                "user": "user:jon",
+                "type": "document",
+                "relation": "viewer"
+              },
+              "expectation": [
+                "document:1"
+              ]
+            }
+          ]
+        },
+        {
+          "model": {
+            "json": {
+              "schema_version": "1.1",
+              "type_definitions": [
+                {
+                  "type": "user",
+                  "relations": {},
+                  "metadata": null
+                },
+                {
+                  "type": "employee",
+                  "relations": {},
+                  "metadata": null
+                },
+                {
+                  "type": "document",
+                  "relations": {
+                    "viewer": {
+                      "this": {}
+                    }
+                  },
+                  "metadata": {
+                    "relations": {
+                      "viewer": {
+                        "directly_related_user_types": [
+                          {
+                            "type": "employee"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "tuples": [],
+          "checkAssertions": [
+            {
+              "tuple": {
+                "object": "document:1",
+                "relation": "viewer",
+                "user": "user:jon"
+              },
+              "expectation": "false"
+            }
+          ],
+          "listObjectsAssertions": [
+            {
+              "request": {
+                "user": "user:jon",
+                "type": "document",
+                "relation": "viewer"
+              },
+              "expectation": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "this_with_contextual_tuples",
       "stages": [
         {
@@ -3743,6 +3869,135 @@
               },
               "expectation": [
                 "document:1"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "list_objects_ignores_irrelevant_tuples_because_different_user",
+      "stages": [
+        {
+          "model": {
+            "json": {
+              "schema_version": "1.1",
+              "type_definitions": [
+                {
+                  "type": "user",
+                  "relations": {},
+                  "metadata": null
+                },
+                {
+                  "type": "repo",
+                  "relations": {
+                    "blocked": {
+                      "this": {}
+                    },
+                    "owner": {
+                      "difference": {
+                        "base": {
+                          "this": {}
+                        },
+                        "subtract": {
+                          "computedUserset": {
+                            "relation": "blocked"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "metadata": {
+                    "relations": {
+                      "blocked": {
+                        "directly_related_user_types": [
+                          {
+                            "type": "user"
+                          }
+                        ]
+                      },
+                      "owner": {
+                        "directly_related_user_types": [
+                          {
+                            "type": "user"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "tuples": [
+            {
+              "object": "repo:1",
+              "relation": "owner",
+              "user": "user:a"
+            },
+            {
+              "object": "repo:2",
+              "relation": "owner",
+              "user": "user:aa"
+            }
+          ],
+          "checkAssertions": [],
+          "listObjectsAssertions": [
+            {
+              "request": {
+                "user": "user:a",
+                "type": "repo",
+                "relation": "owner"
+              },
+              "expectation": [
+                "repo:1"
+              ]
+            }
+          ]
+        },
+        {
+          "model": {
+            "json": {
+              "schema_version": "1.1",
+              "type_definitions": [
+                {
+                  "type": "user",
+                  "relations": {},
+                  "metadata": null
+                },
+                {
+                  "type": "repo",
+                  "relations": {
+                    "owner": {
+                      "this": {}
+                    }
+                  },
+                  "metadata": {
+                    "relations": {
+                      "owner": {
+                        "directly_related_user_types": [
+                          {
+                            "type": "user"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "tuples": [],
+          "checkAssertions": [],
+          "listObjectsAssertions": [
+            {
+              "request": {
+                "user": "user:a",
+                "type": "repo",
+                "relation": "owner"
+              },
+              "expectation": [
+                "repo:1"
               ]
             }
           ]
@@ -5047,6 +5302,192 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "userset_discard_invalid",
+      "stages": [
+        {
+          "model": {
+            "json": {
+              "schema_version": "1.1",
+              "type_definitions": [
+                {
+                  "type": "user",
+                  "relations": {},
+                  "metadata": null
+                },
+                {
+                  "type": "role",
+                  "relations": {
+                    "placeholder": {
+                      "this": {}
+                    },
+                    "assignee": {
+                      "this": {}
+                    }
+                  },
+                  "metadata": {
+                    "relations": {
+                      "placeholder": {
+                        "directly_related_user_types": [
+                          {
+                            "type": "user"
+                          }
+                        ]
+                      },
+                      "assignee": {
+                        "directly_related_user_types": [
+                          {
+                            "type": "user"
+                          },
+                          {
+                            "type": "role",
+                            "relation": "placeholder"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "job",
+                  "relations": {
+                    "can_read": {
+                      "this": {}
+                    }
+                  },
+                  "metadata": {
+                    "relations": {
+                      "can_read": {
+                        "directly_related_user_types": [
+                          {
+                            "type": "role",
+                            "relation": "assignee"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "tuples": [
+            {
+              "object": "role:awesome",
+              "relation": "placeholder",
+              "user": "user:1"
+            },
+            {
+              "object": "role:invalid",
+              "relation": "assignee",
+              "user": "role:awesome#placeholder"
+            },
+            {
+              "object": "job:1",
+              "relation": "can_read",
+              "user": "role:invalid#assignee"
+            }
+          ],
+          "checkAssertions": [
+            {
+              "tuple": {
+                "object": "job:1",
+                "relation": "can_read",
+                "user": "user:1"
+              },
+              "expectation": "true"
+            }
+          ],
+          "listObjectsAssertions": []
+        },
+        {
+          "model": {
+            "json": {
+              "schema_version": "1.1",
+              "type_definitions": [
+                {
+                  "type": "user",
+                  "relations": {},
+                  "metadata": null
+                },
+                {
+                  "type": "role",
+                  "relations": {
+                    "placeholder": {
+                      "this": {}
+                    },
+                    "assignee": {
+                      "this": {}
+                    }
+                  },
+                  "metadata": {
+                    "relations": {
+                      "placeholder": {
+                        "directly_related_user_types": [
+                          {
+                            "type": "user"
+                          }
+                        ]
+                      },
+                      "assignee": {
+                        "directly_related_user_types": [
+                          {
+                            "type": "user"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "job",
+                  "relations": {
+                    "can_read": {
+                      "this": {}
+                    }
+                  },
+                  "metadata": {
+                    "relations": {
+                      "can_read": {
+                        "directly_related_user_types": [
+                          {
+                            "type": "role",
+                            "relation": "assignee"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "tuples": [
+            {
+              "object": "role:awesome",
+              "relation": "placeholder",
+              "user": "user:2"
+            },
+            {
+              "object": "job:2",
+              "relation": "can_read",
+              "user": "role:invalid#assignee"
+            }
+          ],
+          "checkAssertions": [
+            {
+              "tuple": {
+                "object": "job:2",
+                "relation": "can_read",
+                "user": "user:2"
+              },
+              "expectation": "false"
+            }
+          ],
+          "listObjectsAssertions": []
         }
       ]
     }

@@ -69,6 +69,20 @@ const acyclic = (suite: TestSuite): TestSuite => ({
   tests: suite.tests.filter((t) => !stageCyclic(t)),
 });
 
+// Model-evolution cases (a stage REPLACES/narrows the model — matrix §8.8) are additionally excluded from
+// the SpiceDB leg: SpiceDB enforces schema↔relationship referential integrity and REFUSES to narrow or drop
+// a relation while relationships exist ("cannot remove allowed type … as a relationship exists"). OpenFGA
+// permits it and ignores the orphaned tuples at query time — a documented by-design divergence (matrix §5).
+// The offline three-way [reference, ours, datalog] AND the OpenFGA-baked golden replays still cover them.
+const hasModelEvolution = (testCase: TestCase): boolean =>
+  new Set(testCase.stages.map((s) => ('json' in s.model ? JSON.stringify(s.model.json) : '')))
+    .size >
+    1;
+
+const liveEligible = (suite: TestSuite): TestSuite => ({
+  tests: suite.tests.filter((t) => !stageCyclic(t) && !hasModelEvolution(t)),
+});
+
 // Offline three-way [reference, ours, datalog] — runs EVERY commit (no Docker). The Datalog oracle
 // (CHECKLIST §8.4) is a third, paradigm-independent interpreter: bottom-up stratified fixpoint vs the
 // top-down recursion shared by ours + the reference. It corroborates check + listObjects (it is
@@ -92,9 +106,9 @@ if (oraclesEnabled()) {
   // SpiceDB + Datalog join as independent oracles on check + listObjects (the portable signals); both
   // are flattened-mode, so the runner skips their expand-tree shape (a documented divergence, matrix §5).
   for (const { label, suite } of allStreams) {
-    const filtered = acyclic(suite);
+    const filtered = liveEligible(suite);
     const excluded = suite.tests.length - filtered.tests.length;
-    Deno.test(`five-way differential [reference, openfga, ours, spicedb, datalog]: ${label} (${excluded} cyclic excluded)`, async () => {
+    Deno.test(`five-way differential [reference, openfga, ours, spicedb, datalog]: ${label} (${excluded} fenced: cyclic + model-evolution)`, async () => {
       const report = await runDifferential(filtered, [
         new ReferenceDriver(),
         new OpenFgaDriver(),
@@ -105,4 +119,21 @@ if (oraclesEnabled()) {
       assertEquals(report.failures, []);
     });
   }
+
+  // Model-evolution cases (matrix §8.8): SpiceDB can't participate (schema referential integrity), but the
+  // CANONICAL engine CAN — OpenFGA posts a new model version to the same store and ignores orphaned tuples.
+  // A FOUR-way [reference, openfga, ours, datalog] validates live model evolution against OpenFGA itself
+  // (the offline three-way + baked replays already cover them; this adds the live canonical leg).
+  const evolutionCases = imported.tests.filter(hasModelEvolution);
+  Deno.test(`four-way differential [reference, openfga, ours, datalog]: model-evolution cases (${evolutionCases.length})`, async () => {
+    assert(evolutionCases.length > 0, 'expected model-evolution cases in the imported corpus');
+    const report = await runDifferential({ tests: evolutionCases }, [
+      new ReferenceDriver(),
+      new OpenFgaDriver(),
+      new OursDriver(),
+      new DatalogDriver(),
+    ]);
+    assertEquals(report.failures, []);
+    assert(report.total > 0);
+  });
 }

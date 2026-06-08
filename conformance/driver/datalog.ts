@@ -26,6 +26,11 @@ export class DatalogDriver implements Driver {
     return Promise.resolve();
   }
 
+  swapModel(model: OpenFgaJsonModel): Promise<void> {
+    this.#program.swapModel(model); // keep the EDB — model evolution (matrix §8.8)
+    return Promise.resolve();
+  }
+
   writeTuples(tuples: readonly Tuple[]): Promise<void> {
     this.#program.writeTuples(tuples);
     return Promise.resolve();

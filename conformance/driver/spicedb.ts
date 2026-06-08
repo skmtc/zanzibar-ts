@@ -127,6 +127,15 @@ export class SpiceDbDriver implements Driver {
     this.#blended = blended;
   }
 
+  /** Model evolution (matrix §8.8): write the new schema WITHOUT clearing relationships, so tuples
+   * persist. SpiceDB may REJECT a schema that orphans existing relationships (a removed type/relation) —
+   * a by-design divergence (matrix §5); such cases are fenced from the SpiceDB leg by the runner. */
+  async swapModel(model: OpenFgaJsonModel): Promise<void> {
+    const { schema, blended } = translateToSpiceDb(model);
+    await this.#post('/v1/schema/write', { schema });
+    this.#blended = blended;
+  }
+
   async writeTuples(tuples: readonly Tuple[]): Promise<void> {
     if (tuples.length === 0) return;
     // SpiceDB rejects a WriteRelationships that names the SAME relationship twice ("a relationship can

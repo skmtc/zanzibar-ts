@@ -71,17 +71,24 @@ async function forEachStage(
 ): Promise<void> {
   for (const testCase of suite.tests) {
     if (skipFenced && testCase.fenced !== undefined) continue;
-    const first = testCase.stages[0];
-    if (first === undefined) continue;
-    if (!('json' in first.model)) {
-      throw new Error(`case "${testCase.name}": model not lowered to JSON before running`);
-    }
-    for (const driver of drivers) {
-      await driver.reset();
-      await driver.loadModel(first.model.json);
-    }
+    if (testCase.stages.length === 0) continue;
+    for (const driver of drivers) await driver.reset();
+    // Stages are additive in tuples; the MODEL may also evolve between stages (matrix §8.8). The first
+    // stage `loadModel`s (fresh); a later stage whose model differs `swapModel`s (keeps tuples).
+    let appliedModel: string | undefined;
     let index = 0;
     for (const stage of testCase.stages) {
+      if (!('json' in stage.model)) {
+        throw new Error(`case "${testCase.name}": model not lowered to JSON before running`);
+      }
+      const json = stage.model.json;
+      const key = JSON.stringify(json);
+      if (appliedModel === undefined) {
+        for (const driver of drivers) await driver.loadModel(json);
+      } else if (key !== appliedModel) {
+        for (const driver of drivers) await driver.swapModel(json);
+      }
+      appliedModel = key;
       for (const driver of drivers) await driver.writeTuples(stage.tuples);
       await onStage(testCase, stage, index);
       index += 1;

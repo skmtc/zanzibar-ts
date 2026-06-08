@@ -60,7 +60,6 @@ const inScope: TestCase[] = [];
 let lowerErrors = 0;
 let outOfScope = 0;
 let invalid = 0;
-let modelEvolution = 0;
 let validationCase = 0;
 let excluded = 0;
 
@@ -80,14 +79,8 @@ for (const testCase of imported.tests) {
     outOfScope += 1;
     continue;
   }
-  // The runner loads one model per case; multi-stage model EVOLUTION isn't supported yet.
-  const models = new Set(
-    stages.map((s) => ('json' in s.model ? JSON.stringify(s.model.json) : '')),
-  );
-  if (models.size > 1) {
-    modelEvolution += 1;
-    continue;
-  }
+  // Multi-stage model EVOLUTION is now supported (runner `swapModel` keeps tuples; read-time type
+  // restrictions ignore orphaned tuples — matrix §8.8), so such cases are admitted, not excluded.
   if (!assertionsResolvable(stages)) {
     validationCase += 1; // invalid assertion subject → "error vs false" (matrix §5)
     continue;
@@ -107,6 +100,6 @@ await Deno.writeTextFile(
 );
 console.log(
   `consolidated: ${imported.tests.length} importable → in-scope ${inScope.length} ` +
-    `(outOfScope ${outOfScope}, modelEvolution ${modelEvolution}, validation ${validationCase}, ` +
+    `(outOfScope ${outOfScope}, validation ${validationCase}, ` +
     `excluded ${excluded}, invalid ${invalid}, lowerErrors ${lowerErrors})`,
 );
