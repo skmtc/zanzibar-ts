@@ -302,10 +302,13 @@ export interface DefineModelOptions {
 
 /** A validated {@link Model} that additionally carries its authored schema shape `S` as a phantom type, so
  * type-safe queries (§16.3) can constrain `(type, relation, subject)` at compile time. At runtime it is a
- * plain `Model` and is accepted by `createEngine` directly. */
+ * plain `Model` (plus an inert brand) and is accepted by `createEngine` directly — which then returns a
+ * schema-typed engine instead of the string-typed one. */
 export interface TypedModel<S extends Schema = Schema> extends Model {
-  /** Phantom — never populated at runtime; present only to carry `S` for compile-time query typing. */
+  /** Phantom — never read at runtime; carries `S` for compile-time query typing. */
   readonly schema?: S;
+  /** Inert brand: lets the typed `createEngine` overload select this over a plain {@link Model}. */
+  readonly __typed: true;
 }
 
 /**
@@ -365,5 +368,5 @@ export function defineModel<S extends Schema>(
 
   const built = buildModel(json);
   if (!built.ok) throw new ModelDefinitionError(built.error.category, built.error.message);
-  return built.value;
+  return { ...built.value, __typed: true };
 }

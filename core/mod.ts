@@ -71,6 +71,20 @@ export type {
   TupleInput,
 } from '@/engine.ts';
 
+// The schema-typed query surface (§16.3) — `createEngine(defineModel(...))` returns a `TypedEngine<S>`.
+export type {
+  AnyRef,
+  RelationOf,
+  TypedCheckRequest,
+  TypedEngine,
+  TypedExpandRequest,
+  TypedListObjectsRequest,
+  TypedListUsersRequest,
+  TypedRequestContext,
+  TypedTuple,
+  TypeName,
+} from '@/engine.ts';
+
 export { buildModel, MAX_REWRITE_DEPTH } from '@/model/build.ts';
 export type { ModelError } from '@/model/build.ts';
 export { parseOpenFgaModel } from '@/model/parse.ts';

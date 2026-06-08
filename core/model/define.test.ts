@@ -248,7 +248,12 @@ const cases: readonly { name: string; built: Model; json: OpenFgaJsonModel }[] =
 
 Deno.test('§16.2 builder ≡ buildModel(equivalent JSON)', async (t) => {
   for (const c of cases) {
-    await t.step(c.name, () => assertEquals(c.built, ir(c.json)));
+    // Compare the IR fields (`types`/`conditions`); the builder result also carries an inert `__typed` brand
+    // (§16.3) that the hand-built reference lacks, so compare the model proper, not the wrapper object.
+    await t.step(
+      c.name,
+      () => assertEquals({ types: c.built.types, conditions: c.built.conditions }, ir(c.json)),
+    );
   }
 });
 

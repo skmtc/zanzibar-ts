@@ -8,6 +8,7 @@ import type { ErrorCategory } from '@zts/model/errors';
 import type { ExpandTree } from '@zts/model/expand-tree';
 import { err, ok, type Result } from '@/result.ts';
 import type { Model } from '@/model/types.ts';
+import type { Schema, TypedModel } from '@/model/define.ts';
 import type { Tuple, TupleCondition } from '@/tuple/types.ts';
 import { parseObjectRef, parseSubject } from '@/tuple/tuple.ts';
 import { MemoryStore } from '@/store/memory.ts';
@@ -122,6 +123,103 @@ export interface Engine {
   ): Promise<Outcome<readonly string[]>>;
 }
 
+// --- Type-safe surface (§16.3) — the schema `S` from `defineModel` constrains every query at compile time. ---
+// The floor (docs/14, Decision 3): `object`/`subject` must be `<knownType>:<id>`, and `relation` must be a
+// relation of the object's type. Each request is a DISTRIBUTIVE union over the type names, so the relation is
+// checked against the SPECIFIC type parsed from the `object`/`type` field — a wrong relation won't compile.
+// Typing is purely compile-time; at runtime a `TypedEngine` IS the string-based {@link Engine} (erased).
+
+/** The object-type names declared in schema `S`. */
+export type TypeName<S extends Schema> = keyof S & string;
+
+/** The relation names of type `T` in schema `S`. */
+export type RelationOf<S extends Schema, T extends TypeName<S>> = keyof S[T]['relations'] & string;
+
+/** A reference to any object/subject of a known type (the §16.3 floor: type prefix checked, id free). Covers
+ * direct (`user:anne`), userset (`group:eng#member`), and wildcard (`user:*`) — all of the form `type:rest`. */
+export type AnyRef<S extends Schema> = `${TypeName<S>}:${string}`;
+
+/** Per-request CEL context typed against `S`: contextual tuples must themselves be valid {@link TypedTuple}s. */
+export interface TypedRequestContext<S extends Schema> {
+  /** Parameter values the direct-leaf condition is evaluated against. */
+  readonly context?: Record<string, unknown>;
+  /** Ephemeral tuples that exist only for this request (never persisted). */
+  readonly contextualTuples?: readonly TypedTuple<S>[];
+}
+
+/** A relationship tuple typed against `S`: `object` is `<T>:<id>`, `relation` is a relation of `T`, `subject`
+ * any known-type ref. Distributive over `T` so the relation is checked against the object's actual type. */
+export type TypedTuple<S extends Schema> = {
+  [T in TypeName<S>]: {
+    readonly object: `${T}:${string}`;
+    readonly relation: RelationOf<S, T>;
+    readonly subject: AnyRef<S>;
+    /** Optional condition (§15) the tuple is written `with`. */
+    readonly condition?: TupleCondition;
+  };
+}[TypeName<S>];
+
+/** A `check` query typed against `S` (relation checked against the object's type). */
+export type TypedCheckRequest<S extends Schema> =
+  & {
+    [T in TypeName<S>]: {
+      readonly object: `${T}:${string}`;
+      readonly relation: RelationOf<S, T>;
+      readonly subject: AnyRef<S>;
+    };
+  }[TypeName<S>]
+  & TypedRequestContext<S>;
+
+/** An `expand` query typed against `S` (relation checked against the object's type). */
+export type TypedExpandRequest<S extends Schema> = {
+  [T in TypeName<S>]: { readonly object: `${T}:${string}`; readonly relation: RelationOf<S, T> };
+}[TypeName<S>];
+
+/** A `listObjects` query typed against `S` (relation checked against `type`). */
+export type TypedListObjectsRequest<S extends Schema> =
+  & {
+    [T in TypeName<S>]: {
+      readonly subject: AnyRef<S>;
+      readonly type: T;
+      readonly relation: RelationOf<S, T>;
+    };
+  }[TypeName<S>]
+  & TypedRequestContext<S>;
+
+/** A `listUsers` query typed against `S` (relation checked against the object's type; `userType` a known type). */
+export type TypedListUsersRequest<S extends Schema> =
+  & {
+    [T in TypeName<S>]: {
+      readonly object: `${T}:${string}`;
+      readonly relation: RelationOf<S, T>;
+      readonly userType: TypeName<S>;
+    };
+  }[TypeName<S>]
+  & TypedRequestContext<S>;
+
+/** The schema-typed engine surface (§16.3): identical to {@link Engine} at runtime, but every query is
+ * constrained by the authored schema `S` so an invalid `(type, relation, subject-type)` is a compile error. */
+export interface TypedEngine<S extends Schema> {
+  /** Persist tuples (each typed against `S`); returns a {@link ConsistencyToken} covering the write. */
+  write(tuples: readonly TypedTuple<S>[]): Promise<ConsistencyToken>;
+  /** Remove tuples (each typed against `S`); returns a {@link ConsistencyToken} covering the delete. */
+  delete(tuples: readonly TypedTuple<S>[]): Promise<ConsistencyToken>;
+  /** Resolve whether `subject` holds `relation` on `object`, all typed against `S`. */
+  check(request: TypedCheckRequest<S>, consistency?: Consistency): Promise<Outcome<boolean>>;
+  /** Return the shallow userset tree of `object#relation`, typed against `S`. */
+  expand(request: TypedExpandRequest<S>, consistency?: Consistency): Promise<Outcome<ExpandTree>>;
+  /** Enumerate the objects of `type` on which `subject` holds `relation`, typed against `S`. */
+  listObjects(
+    request: TypedListObjectsRequest<S>,
+    consistency?: Consistency,
+  ): Promise<Outcome<readonly string[]>>;
+  /** The reverse of listObjects (§14): the users of `userType` holding `relation` on `object`, typed against `S`. */
+  listUsers(
+    request: TypedListUsersRequest<S>,
+    consistency?: Consistency,
+  ): Promise<Outcome<readonly string[]>>;
+}
+
 function parseTupleInput(input: TupleInput): Tuple {
   const object = parseObjectRef(input.object);
   if (!object.ok) throw new EvalError('invalid_tuple', object.error);
@@ -151,11 +249,23 @@ const DEFAULT_CONSISTENCY: Consistency = { mode: 'minimize-latency' };
 const WRITE_CONSISTENCY: Consistency = { mode: 'full-consistency' };
 
 /**
- * Pair a validated {@link Model} with a tuple store to produce the string-based {@link Engine} surface.
- * @param model The validated authorization model (from `buildModel`).
+ * Pair a validated model with a tuple store to produce a query engine.
+ *
+ * Given a {@link TypedModel} from `defineModel`, returns a schema-typed {@link TypedEngine} whose queries are
+ * constrained by the authored schema — an invalid `(type, relation, subject-type)` combination is a compile
+ * error. Given a plain {@link Model} from `buildModel`, returns the string-typed {@link Engine}. The two are
+ * the same object at runtime; the typing is erased.
+ *
+ * @param model The authorization model — a {@link TypedModel} (typed surface) or {@link Model} (string surface).
  * @param options Optional store, depth cap, and tracer ({@link EngineOptions}).
- * @returns An {@link Engine} exposing write/delete and check / expand / list queries.
+ * @returns A {@link TypedEngine} for a `TypedModel`, else an {@link Engine}.
  */
+export function createEngine<S extends Schema>(
+  model: TypedModel<S>,
+  options?: EngineOptions,
+): TypedEngine<S>;
+/** Pair a plain {@link Model} (from `buildModel`) with a store to produce the string-based {@link Engine}. */
+export function createEngine(model: Model, options?: EngineOptions): Engine;
 export function createEngine(model: Model, options: EngineOptions = {}): Engine {
   const base = options.store ?? new MemoryStore();
   // Consistency / zookies (§11): every op runs inside a store SESSION at a requested consistency, and writes

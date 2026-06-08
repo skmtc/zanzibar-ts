@@ -179,8 +179,8 @@ This quickstart is the **target**. Against the current `0.0.0`:
 | --- | --- | --- |
 | `deno add jsr:@zts/core` | unpublished | **16.1** publish + curated front door |
 | `import { createEngine } from "@zts/core"` | per-path imports (`@zts/core/engine`); exports map leaks test shims | **16.1** curated `mod.ts` |
-| `defineModel((t) => …)` typed builder | ✅ real at `@zts/core/model` (runtime-equivalent to `buildModel(json)`); query type-safety still pending | **16.2** typed model builder (done) |
-| type-safe `check`/`list`/`listUsers` over the model | string-typed args | **16.3** type-flow into queries |
+| `defineModel((t) => …)` typed builder | ✅ real at `@zts/core/model` (runtime-equivalent to `buildModel(json)`) | **16.2** typed model builder (done) |
+| type-safe `check`/`list`/`listUsers` over the model | ✅ real (floor): `createEngine(defineModel(...))` checks object-type + relation; per-relation subject-type (the ceiling) is a follow-up | **16.3** type-flow into queries (done) |
 | this file as a tested README | internal design docs only; no user quickstart | **16.4** Diátaxis docs + `deno test --doc` |
 | `TRUST.md` | the five-way story lives only in `docs/08` | **16.5** trust page |
 
