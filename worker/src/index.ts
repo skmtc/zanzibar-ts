@@ -10,7 +10,8 @@
 // a model per request (an optional `model_id`, else the latest) — so a check is version-addressable across a
 // §8.8 model narrowing. The HTTP boundary parses untrusted JSON through guards and a catch-all → 400.
 // Routes: POST /migrate (global) · {GET|POST} /stores/:storeId/models · POST /stores/:storeId/write {tuples,
-//   model_id?} · POST /stores/:storeId/{check,list} {query, model_id?, consistency?}.
+//   model_id?} · POST /stores/:storeId/{check,list,list-users} {query, model_id?, consistency?}. For
+//   /list-users the query's `subject` field carries the userType to enumerate (§14, the reverse of /list).
 
 import { buildModel } from '@zts/core/model/build';
 import { parseOpenFgaModel } from '@zts/core/model/parse';
@@ -152,6 +153,20 @@ export default {
         }, consistency);
         return r.ok
           ? Response.json({ objects: r.value })
+          : Response.json({ error: r.error }, { status: 422 });
+      }
+
+      if (action === 'list-users') {
+        // The query's `subject` field carries the userType to enumerate (§14, the reverse of /list).
+        const loaded = await engineFor(store, models, modelId);
+        if (!loaded.ok) return Response.json({ error: loaded.error }, { status: loaded.status });
+        const r = await loaded.engine.listUsers({
+          object: query.object,
+          relation: query.relation,
+          userType: query.subject,
+        }, consistency);
+        return r.ok
+          ? Response.json({ users: r.value })
           : Response.json({ error: r.error }, { status: 422 });
       }
 

@@ -61,6 +61,22 @@ Deno.test('listObjects on a malformed subject is a validation error', async () =
   assertEquals(r.error, 'validation');
 });
 
+Deno.test('listUsers returns the users holding the relation; malformed object is validation', async () => {
+  const engine = engineOf();
+  await engine.write([
+    { object: 'document:1', relation: 'viewer', subject: 'user:anne' },
+    { object: 'document:1', relation: 'viewer', subject: 'user:bob' },
+    { object: 'document:2', relation: 'viewer', subject: 'user:carol' }, // different object — excluded
+  ]);
+  const r = await engine.listUsers({ object: 'document:1', relation: 'viewer', userType: 'user' });
+  assert(r.ok);
+  assertEquals([...r.value], ['user:anne', 'user:bob']);
+
+  const bad = await engine.listUsers({ object: 'bad', relation: 'viewer', userType: 'user' });
+  assert(!bad.ok);
+  assertEquals(bad.error, 'validation');
+});
+
 Deno.test('delete removes a written tuple', async () => {
   const engine = engineOf();
   const tuple = { object: 'document:1', relation: 'viewer', subject: 'user:a' };

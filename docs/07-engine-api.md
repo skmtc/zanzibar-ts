@@ -27,6 +27,7 @@ interface Engine {
   check(req: { object; relation; subject }, consistency?: Consistency): Promise<Outcome<boolean>>;
   expand(req: { object; relation }, consistency?: Consistency): Promise<Outcome<ExpandTree>>;
   listObjects(req: { subject; type; relation }, consistency?: Consistency): Promise<Outcome<readonly string[]>>;
+  listUsers(req: { object; relation; userType }, consistency?: Consistency): Promise<Outcome<readonly string[]>>;
 }
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; error: ErrorCategory };

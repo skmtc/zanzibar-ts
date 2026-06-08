@@ -26,6 +26,7 @@ import { EvalError } from '@/eval/errors.ts';
 import { check as evalCheck } from '@/eval/check.ts';
 import { expand as evalExpand } from '@/eval/expand.ts';
 import { listObjects as evalListObjects } from '@/eval/list-objects.ts';
+import { listUsers as evalListUsers } from '@/eval/list-users.ts';
 
 /** An evaluation outcome: a value, or a categorized error (the tri-state `error`, docs/05 §1/§6). */
 export type Outcome<T> = Result<T, ErrorCategory>;
@@ -51,6 +52,12 @@ export interface ListObjectsRequest {
   readonly type: string;
   readonly relation: string;
 }
+export interface ListUsersRequest {
+  readonly object: string;
+  readonly relation: string;
+  /** The subject type to enumerate (concrete users; §14). */
+  readonly userType: string;
+}
 
 export interface EngineOptions {
   readonly store?: TupleStore;
@@ -68,6 +75,11 @@ export interface Engine {
   expand(request: ExpandRequest, consistency?: Consistency): Promise<Outcome<ExpandTree>>;
   listObjects(
     request: ListObjectsRequest,
+    consistency?: Consistency,
+  ): Promise<Outcome<readonly string[]>>;
+  /** The reverse of listObjects (§14): the users of `userType` holding `relation` on `object`. */
+  listUsers(
+    request: ListUsersRequest,
     consistency?: Consistency,
   ): Promise<Outcome<readonly string[]>>;
 }
@@ -159,6 +171,17 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
           subject: subject.value,
           type: request.type,
           relation: request.relation,
+        });
+      }),
+
+    listUsers: (request, consistency = DEFAULT_CONSISTENCY) =>
+      outcome(() => {
+        const object = parseObjectRef(request.object);
+        if (!object.ok) throw new EvalError('validation', object.error);
+        return evalListUsers(readCtx(consistency), {
+          object: object.value,
+          relation: request.relation,
+          userType: request.userType,
         });
       }),
   };

@@ -31,6 +31,10 @@ const api = (storeId) => {
     listDocs: async (subject, extra) =>
       [...(await post(`${base}/list`, { query: { object: 'document', relation: 'viewer', subject }, ...extra }))
         .body.objects].sort(),
+    // /list-users: the query's `subject` field carries the userType to enumerate (§14).
+    listUsers: async (object, userType, extra) =>
+      [...(await post(`${base}/list-users`, { query: { object, relation: 'viewer', subject: userType }, ...extra }))
+        .body.users].sort(),
   };
 };
 
@@ -114,6 +118,11 @@ try {
   assert.deepEqual(await t1.listDocs('user:anne', { model_id: v1 }), ['document:readme', 'document:secret'], 'v1 list');
   assert.deepEqual(await t1.listDocs('user:anne', { model_id: v2 }), [], 'v2 list: group paths orphaned');
 
+  // §14 — listUsers (the reverse): who can view readme? Under v1, anne via group:eng#member; under v2 the
+  // group tuple is orphaned, so nobody. Version-addressable like the rest.
+  assert.deepEqual(await t1.listUsers('document:readme', 'user', { model_id: v1 }), ['user:anne'], 'v1 listUsers via group');
+  assert.deepEqual(await t1.listUsers('document:readme', 'user', { model_id: v2 }), [], 'v2 listUsers: group orphaned');
+
   // §13 — a SECOND tenant in the SAME D1 is fully isolated: its own model version sequence + its own tuples,
   // and a check never crosses the partition.
   const t2 = api('tenant-2');
@@ -131,6 +140,7 @@ try {
   console.log('✓ §11 consistency: /write returns a bookmark; an at-least-as-fresh /check honours it (monotonic read)');
   console.log('✓ §12 model storage: POST .../models versions a model; a check is version-addressable across a §8.8 narrowing');
   console.log('✓ §13 multi-tenancy: two stores share one D1; models + tuples + checks are fully partitioned by store_id');
+  console.log('✓ §14 listUsers: the reverse of /list — who holds the relation — version-addressable through real workerd D1');
 } finally {
   await mf.dispose();
 }
