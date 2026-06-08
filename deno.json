@@ -39,7 +39,7 @@
     "lineWidth": 100,
     "semiColons": true,
     "singleQuote": true,
-    "exclude": ["docs/"]
+    "exclude": ["docs/", ".claude/"]
   },
   "lint": {
     "rules": {
