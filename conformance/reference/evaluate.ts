@@ -96,31 +96,49 @@ function relationDef(model: ReferenceModel, object: string, relation: string): R
   return def;
 }
 
-type Memo = Map<string, boolean | 'pending'>;
+// Per-query state. `memo` holds FINAL results; `stack` maps a currently-resolving key to the depth at
+// which it became pending. A result is cached only when it does not depend on a still-open cycle — see
+// `lowlink` (the brute-force analogue of `core/eval/check.ts`'s §9.3a fix, kept in lockstep so the honest
+// oracle is correct on recursion+negation, not just the engine).
+interface State {
+  readonly memo: Map<string, boolean>;
+  readonly stack: Map<string, number>;
+}
+const newState = (): State => ({ memo: new Map(), stack: new Map() });
+
+interface Resolved {
+  readonly value: boolean;
+  readonly lowlink: number; // min depth of any still-pending node the subtree referenced (∞ = none)
+}
+const FINAL = Number.POSITIVE_INFINITY;
+const final = (value: boolean): Resolved => ({ value, lowlink: FINAL });
 
 export function check(
   ctx: EvalCtx,
   request: { object: string; relation: string; subject: SubjectString },
 ): boolean {
-  return resolveCheck(ctx, request.object, request.relation, request.subject, new Map());
+  return resolve(ctx, request.object, request.relation, request.subject, newState(), 0).value;
 }
 
-function resolveCheck(
+function resolve(
   ctx: EvalCtx,
   object: string,
   relation: string,
   subject: SubjectString,
-  memo: Memo,
-): boolean {
+  state: State,
+  depth: number,
+): Resolved {
   const { rewrite } = relationDef(ctx.model, object, relation);
   const key = `${object}#${relation}@${subject}`;
-  const cached = memo.get(key);
-  if (cached === 'pending') return false; // cycle — fenced; just terminate
-  if (typeof cached === 'boolean') return cached;
-  memo.set(key, 'pending');
-  const result = evalNode(ctx, rewrite, object, relation, subject, memo);
-  memo.set(key, result);
-  return result;
+  const cached = state.memo.get(key);
+  if (cached !== undefined) return final(cached);
+  const pendingDepth = state.stack.get(key);
+  if (pendingDepth !== undefined) return { value: false, lowlink: pendingDepth }; // cut the cycle
+  state.stack.set(key, depth);
+  const res = evalNode(ctx, rewrite, object, relation, subject, state, depth);
+  state.stack.delete(key);
+  if (res.lowlink >= depth) state.memo.set(key, res.value); // final ⇒ no enclosing open cycle (§9.3a)
+  return res;
 }
 
 function evalNode(
@@ -129,28 +147,29 @@ function evalNode(
   object: string,
   ownerRelation: string,
   subject: SubjectString,
-  memo: Memo,
-): boolean {
+  state: State,
+  depth: number,
+): Resolved {
   return match(node)
-    .with({ this: P._ }, () => grantedDirectly(ctx, object, ownerRelation, subject, memo))
+    .with({ this: P._ }, () => grantedDirectly(ctx, object, ownerRelation, subject, state, depth))
     .with(
       { computedUserset: P.select() },
-      (cu) => resolveCheck(ctx, object, cu.relation, subject, memo),
+      (cu) => resolve(ctx, object, cu.relation, subject, state, depth + 1),
     )
     .with(
       { union: P.select() },
-      (u) => u.child.some((c) => evalNode(ctx, c, object, ownerRelation, subject, memo)),
+      (u) => anyOf(u.child, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
     )
     .with(
       { intersection: P.select() },
-      (i) => i.child.every((c) => evalNode(ctx, c, object, ownerRelation, subject, memo)),
+      (i) => allOf(i.child, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
     )
-    .with(
-      { difference: P.select() },
-      (d) =>
-        evalNode(ctx, d.base, object, ownerRelation, subject, memo) &&
-        !evalNode(ctx, d.subtract, object, ownerRelation, subject, memo),
-    )
+    .with({ difference: P.select() }, (d) => {
+      const base = evalNode(ctx, d.base, object, ownerRelation, subject, state, depth);
+      if (!base.value) return { value: false, lowlink: base.lowlink };
+      const sub = evalNode(ctx, d.subtract, object, ownerRelation, subject, state, depth);
+      return { value: !sub.value, lowlink: Math.min(base.lowlink, sub.lowlink) };
+    })
     .with(
       { tupleToUserset: P.select() },
       (ttu) =>
@@ -160,7 +179,8 @@ function evalNode(
           ttu.tupleset.relation,
           ttu.computedUserset.relation,
           subject,
-          memo,
+          state,
+          depth,
         ),
     )
     .exhaustive();
@@ -177,15 +197,19 @@ function grantedViaArrow(
   tupleset: string,
   computedRelation: string,
   subject: SubjectString,
-  memo: Memo,
-): boolean {
+  state: State,
+  depth: number,
+): Resolved {
+  let lowlink = FINAL;
   for (const stored of ctx.store.subjectsFor(object, tupleset)) {
     const parsed = parseSubject(stored);
     if (!parsed.ok || parsed.value.kind !== 'direct') continue; // a tupleset user is a parent object
     const parentObject = `${parsed.value.type}:${parsed.value.id}`;
-    if (resolveCheck(ctx, parentObject, computedRelation, subject, memo)) return true;
+    const r = resolve(ctx, parentObject, computedRelation, subject, state, depth + 1);
+    lowlink = Math.min(lowlink, r.lowlink);
+    if (r.value) return { value: true, lowlink };
   }
-  return false;
+  return { value: false, lowlink };
 }
 
 /** Resolve a `this` node: a stored tuple grants directly, via wildcard, or via a userset member. */
@@ -194,26 +218,49 @@ function grantedDirectly(
   object: string,
   relation: string,
   subject: SubjectString,
-  memo: Memo,
-): boolean {
+  state: State,
+  depth: number,
+): Resolved {
   const query = parseSubject(subject);
   const { assignable } = relationDef(ctx.model, object, relation);
+  let lowlink = FINAL;
   for (const stored of ctx.store.subjectsFor(object, relation)) {
     const parsed = parseSubject(stored);
     if (!parsed.ok) continue;
     if (!referenceAllows(assignable, parsed.value)) continue; // orphaned by model evolution — ignore
-    if (stored === subject) return true; // exact direct match
-    const granted = match(parsed.value)
-      .with({ kind: 'direct' }, () => false) // already handled by the exact-match check
-      .with({ kind: 'wildcard' }, (w) => query.ok && query.value.type === w.type)
+    if (stored === subject) return { value: true, lowlink }; // exact direct match
+    const r = match(parsed.value)
+      .with({ kind: 'direct' }, () => final(false)) // already handled by the exact-match check
+      .with({ kind: 'wildcard' }, (w) => final(query.ok && query.value.type === w.type))
       .with(
         { kind: 'userset' },
-        (u) => resolveCheck(ctx, `${u.type}:${u.id}`, u.relation, subject, memo),
+        (u) => resolve(ctx, `${u.type}:${u.id}`, u.relation, subject, state, depth + 1),
       )
       .exhaustive();
-    if (granted) return true;
+    lowlink = Math.min(lowlink, r.lowlink);
+    if (r.value) return { value: true, lowlink };
   }
-  return false;
+  return { value: false, lowlink };
+}
+
+function anyOf<T>(items: readonly T[], pred: (item: T) => Resolved): Resolved {
+  let lowlink = FINAL;
+  for (const item of items) {
+    const r = pred(item);
+    lowlink = Math.min(lowlink, r.lowlink);
+    if (r.value) return { value: true, lowlink };
+  }
+  return { value: false, lowlink };
+}
+
+function allOf<T>(items: readonly T[], pred: (item: T) => Resolved): Resolved {
+  let lowlink = FINAL;
+  for (const item of items) {
+    const r = pred(item);
+    lowlink = Math.min(lowlink, r.lowlink);
+    if (!r.value) return { value: false, lowlink };
+  }
+  return { value: true, lowlink };
 }
 
 export function expand(ctx: EvalCtx, request: { object: string; relation: string }): ExpandTree {
@@ -264,7 +311,8 @@ export function listObjects(
 ): readonly string[] {
   const matched: string[] = [];
   for (const object of ctx.store.objectsOfType(request.type)) {
-    if (resolveCheck(ctx, object, request.relation, request.subject, new Map())) {
+    // Fresh per-candidate state — candidates do not share memo/cycle bookkeeping.
+    if (resolve(ctx, object, request.relation, request.subject, newState(), 0).value) {
       matched.push(object);
     }
   }

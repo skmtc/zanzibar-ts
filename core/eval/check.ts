@@ -1,8 +1,15 @@
 // `check` (forward resolution) — the secret-weapon path (CHECKLIST §3.4/§3.5/§3.6a). Walks the
 // relation's rewrite tree depth-first, composing the set operators (§3.4) over the traversal
-// mechanics (§3.5): a per-query memo keyed by `(object, relation, subject)`, cycle fencing via an
-// in-progress sentinel on that key, and a depth counter incremented on computed/userset hops.
+// mechanics (§3.5): a per-query memo keyed by `(object, relation, subject)`, cycle fencing via a
+// pending-stack on that key, and a depth counter incremented on computed/userset/arrow hops.
 // Resolution errors are thrown (`EvalError`) and caught at the engine/driver boundary.
+//
+// CYCLE SOUNDNESS (§9.3a): a cut cycle returns `false`, but that `false` was computed under the assumption
+// that a still-pending ancestor is `false`. Caching it would POISON the key — a later read (especially a
+// NEGATION) would see the wrong value and over-grant. So each resolution carries a `lowlink` (the minimum
+// depth of any still-pending node its subtree touched); a result is memoized only when `lowlink >= depth`,
+// i.e. it did not depend on an enclosing open cycle. Acyclic resolution never touches a pending node, so
+// `lowlink` stays ∞ and memoization is unchanged (full caching).
 
 import { match } from 'ts-pattern';
 import type { ObjectRef, Subject } from '@/tuple/types.ts';
@@ -13,8 +20,23 @@ import { EvalError } from '@/eval/errors.ts';
 import type { EvalCtx } from '@/eval/context.ts';
 import type { TraceKind } from '@/eval/trace.ts';
 
-/** `(object, relation, subject) → resolved | in-progress`. Per-query: created fresh per top-level call. */
-type Memo = Map<string, boolean | 'pending'>;
+/** Per-query state. `memo` holds FINAL results; `stack` maps a currently-resolving key to the depth at
+ * which it became pending (for cycle detection). Created fresh per top-level query. */
+export interface QueryState {
+  readonly memo: Map<string, boolean>;
+  readonly stack: Map<string, number>;
+}
+export const newQueryState = (): QueryState => ({ memo: new Map(), stack: new Map() });
+
+/** A resolved node: its value, plus `lowlink` — the min depth of any still-pending node its subtree
+ * referenced (∞ if none). `lowlink < depth` ⇒ provisional (sits on a cycle closed by an ancestor) ⇒ not
+ * cacheable; otherwise final. */
+interface Resolved {
+  readonly value: boolean;
+  readonly lowlink: number;
+}
+const FINAL = Number.POSITIVE_INFINITY;
+const final = (value: boolean): Resolved => ({ value, lowlink: FINAL });
 
 const memoKey = (object: ObjectRef, relation: string, subject: Subject): string =>
   `${serializeObjectRef(object)}#${relation}@${serializeSubject(subject)}`;
@@ -23,18 +45,30 @@ export function check(
   ctx: EvalCtx,
   request: { object: ObjectRef; relation: string; subject: Subject },
 ): Promise<boolean> {
-  return resolveCheck(ctx, request.object, request.relation, request.subject, new Map(), 0);
+  return resolveCheck(ctx, request.object, request.relation, request.subject, newQueryState(), 0);
 }
 
-/** Exposed for listObjects (§3.6c) so it shares one resolution path with `check`. */
+/** Exposed for listObjects (§3.6c) so it shares one resolution path with `check`. Returns just the value;
+ * the cycle bookkeeping is internal. */
 export function resolveCheck(
   ctx: EvalCtx,
   object: ObjectRef,
   relation: string,
   subject: Subject,
-  memo: Memo,
+  state: QueryState,
   depth: number,
 ): Promise<boolean> {
+  return resolve(ctx, object, relation, subject, state, depth).then((r) => r.value);
+}
+
+async function resolve(
+  ctx: EvalCtx,
+  object: ObjectRef,
+  relation: string,
+  subject: Subject,
+  state: QueryState,
+  depth: number,
+): Promise<Resolved> {
   if (depth > ctx.maxDepth) {
     throw new EvalError('max_depth_exceeded', `resolution exceeded depth ${ctx.maxDepth}`);
   }
@@ -42,22 +76,23 @@ export function resolveCheck(
   if (!def.ok) throw new EvalError(def.error.category, def.error.message);
 
   const key = memoKey(object, relation, subject);
-  const cached = memo.get(key);
-  if (cached === 'pending') {
-    trace(ctx, object, relation, subject, depth, 'cycle', false);
-    return Promise.resolve(false); // cycle — fenced, terminate
-  }
-  if (typeof cached === 'boolean') {
+  const cached = state.memo.get(key);
+  if (cached !== undefined) {
     trace(ctx, object, relation, subject, depth, 'memo-hit', cached);
-    return Promise.resolve(cached);
+    return final(cached);
   }
-  memo.set(key, 'pending');
+  const pendingDepth = state.stack.get(key);
+  if (pendingDepth !== undefined) {
+    trace(ctx, object, relation, subject, depth, 'cycle', false);
+    return { value: false, lowlink: pendingDepth }; // cut the cycle; provisional up to `pendingDepth`
+  }
 
-  return evalNode(ctx, def.value.rewrite, object, relation, subject, memo, depth).then((result) => {
-    memo.set(key, result);
-    trace(ctx, object, relation, subject, depth, 'resolve', result);
-    return result;
-  });
+  state.stack.set(key, depth);
+  const res = await evalNode(ctx, def.value.rewrite, object, relation, subject, state, depth);
+  state.stack.delete(key);
+  if (res.lowlink >= depth) state.memo.set(key, res.value); // final ⇒ no enclosing open cycle (§9.3a)
+  trace(ctx, object, relation, subject, depth, 'resolve', res.value);
+  return res;
 }
 
 function trace(
@@ -85,36 +120,37 @@ function evalNode(
   object: ObjectRef,
   ownerRelation: string,
   subject: Subject,
-  memo: Memo,
+  state: QueryState,
   depth: number,
-): Promise<boolean> {
+): Promise<Resolved> {
   return match(node)
     .with(
       { kind: 'this' },
-      () => grantedDirectly(ctx, object, ownerRelation, subject, memo, depth),
+      () => grantedDirectly(ctx, object, ownerRelation, subject, state, depth),
     )
     .with(
       { kind: 'computed' },
-      (c) => resolveCheck(ctx, object, c.relation, subject, memo, depth + 1),
+      (c) => resolve(ctx, object, c.relation, subject, state, depth + 1),
     )
     .with(
       { kind: 'union' },
       (u) =>
-        anyOf(u.children, (c) => evalNode(ctx, c, object, ownerRelation, subject, memo, depth)),
+        anyOf(u.children, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
     )
     .with(
       { kind: 'intersection' },
       (i) =>
-        allOf(i.children, (c) => evalNode(ctx, c, object, ownerRelation, subject, memo, depth)),
+        allOf(i.children, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
     )
     .with({ kind: 'exclusion' }, async (e) => {
-      const base = await evalNode(ctx, e.base, object, ownerRelation, subject, memo, depth);
-      if (!base) return false;
-      return !(await evalNode(ctx, e.subtract, object, ownerRelation, subject, memo, depth));
+      const base = await evalNode(ctx, e.base, object, ownerRelation, subject, state, depth);
+      if (!base.value) return { value: false, lowlink: base.lowlink };
+      const sub = await evalNode(ctx, e.subtract, object, ownerRelation, subject, state, depth);
+      return { value: !sub.value, lowlink: Math.min(base.lowlink, sub.lowlink) };
     })
     .with(
       { kind: 'tupleToUserset' },
-      (t) => resolveTtu(ctx, object, t.tupleset, t.computedRelation, subject, memo, depth),
+      (t) => resolveTtu(ctx, object, t.tupleset, t.computedRelation, subject, state, depth),
     )
     .exhaustive();
 }
@@ -131,17 +167,24 @@ async function resolveTtu(
   tupleset: string,
   computedRelation: string,
   subject: Subject,
-  memo: Memo,
+  state: QueryState,
   depth: number,
-): Promise<boolean> {
+): Promise<Resolved> {
+  let lowlink = FINAL;
   for (const parent of await ctx.store.subjectsFor(object, tupleset)) {
     if (parent.kind !== 'direct') continue; // a tupleset user is a concrete parent object
-    const parentObject = { type: parent.type, id: parent.id };
-    if (await resolveCheck(ctx, parentObject, computedRelation, subject, memo, depth + 1)) {
-      return true;
-    }
+    const r = await resolve(
+      ctx,
+      { type: parent.type, id: parent.id },
+      computedRelation,
+      subject,
+      state,
+      depth + 1,
+    );
+    lowlink = Math.min(lowlink, r.lowlink);
+    if (r.value) return { value: true, lowlink };
   }
-  return false;
+  return { value: false, lowlink };
 }
 
 /**
@@ -178,39 +221,51 @@ async function grantedDirectly(
   object: ObjectRef,
   relation: string,
   subject: Subject,
-  memo: Memo,
+  state: QueryState,
   depth: number,
-): Promise<boolean> {
+): Promise<Resolved> {
   const def = relationDef(ctx.model, object.type, relation);
   const assignable = def.ok ? def.value.assignableTypes : [];
+  let lowlink = FINAL;
   for (const stored of await ctx.store.subjectsFor(object, relation)) {
     if (!assignableAllows(assignable, stored)) continue; // orphaned by model evolution — ignore
-    if (subjectsEqual(stored, subject)) return true; // exact direct match
-    const granted = await match(stored)
-      .with({ kind: 'direct' }, () => Promise.resolve(false)) // handled by exact-match above
-      .with({ kind: 'wildcard' }, (w) => Promise.resolve(w.type === subject.type))
+    if (subjectsEqual(stored, subject)) return { value: true, lowlink }; // exact direct match
+    const r = await match(stored)
+      .with({ kind: 'direct' }, () => Promise.resolve(final(false))) // handled by exact-match above
+      .with({ kind: 'wildcard' }, (w) => Promise.resolve(final(w.type === subject.type)))
       .with(
         { kind: 'userset' },
-        (u) => resolveCheck(ctx, { type: u.type, id: u.id }, u.relation, subject, memo, depth + 1),
+        (u) => resolve(ctx, { type: u.type, id: u.id }, u.relation, subject, state, depth + 1),
       )
       .exhaustive();
-    if (granted) return true;
+    lowlink = Math.min(lowlink, r.lowlink);
+    if (r.value) return { value: true, lowlink };
   }
-  return false;
+  return { value: false, lowlink };
 }
 
 async function anyOf<T>(
   items: readonly T[],
-  pred: (item: T) => Promise<boolean>,
-): Promise<boolean> {
-  for (const item of items) if (await pred(item)) return true;
-  return false;
+  pred: (item: T) => Promise<Resolved>,
+): Promise<Resolved> {
+  let lowlink = FINAL;
+  for (const item of items) {
+    const r = await pred(item);
+    lowlink = Math.min(lowlink, r.lowlink);
+    if (r.value) return { value: true, lowlink };
+  }
+  return { value: false, lowlink };
 }
 
 async function allOf<T>(
   items: readonly T[],
-  pred: (item: T) => Promise<boolean>,
-): Promise<boolean> {
-  for (const item of items) if (!(await pred(item))) return false;
-  return true;
+  pred: (item: T) => Promise<Resolved>,
+): Promise<Resolved> {
+  let lowlink = FINAL;
+  for (const item of items) {
+    const r = await pred(item);
+    lowlink = Math.min(lowlink, r.lowlink);
+    if (!r.value) return { value: false, lowlink };
+  }
+  return { value: true, lowlink };
 }

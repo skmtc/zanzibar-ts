@@ -8,7 +8,7 @@
 import type { Subject } from '@/tuple/types.ts';
 import { serializeObjectRef } from '@/tuple/tuple.ts';
 import { sortUnique } from '@/order.ts';
-import { resolveCheck } from '@/eval/check.ts';
+import { newQueryState, resolveCheck } from '@/eval/check.ts';
 import type { EvalCtx } from '@/eval/context.ts';
 
 export async function listObjects(
@@ -17,7 +17,8 @@ export async function listObjects(
 ): Promise<readonly string[]> {
   const matched: string[] = [];
   for (const object of await ctx.store.objectsOfType(request.type)) {
-    if (await resolveCheck(ctx, object, request.relation, request.subject, new Map(), 0)) {
+    // Fresh per-candidate query state — candidates do not share memo/cycle bookkeeping.
+    if (await resolveCheck(ctx, object, request.relation, request.subject, newQueryState(), 0)) {
       matched.push(serializeObjectRef(object));
     }
   }
