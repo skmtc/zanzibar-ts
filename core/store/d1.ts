@@ -1,0 +1,180 @@
+// Cloudflare D1 (`TupleStore`) implementation (CHECKLIST §3.3 / post-v1 D1 step, docs/07-engine-api). D1 is
+// SQLite at the edge; this backs the same async `TupleStore` contract the in-memory store does, so the
+// evaluator and the parameterized contract suite are UNCHANGED — D1 is purely additive. The store depends
+// only on the injected `D1Database` binding (a minimal structural subset of Cloudflare's, below), so it is
+// runtime-agnostic: production passes the Workers binding; tests pass a `node:sqlite`-backed shim
+// (`d1-sqlite.ts`). No clever query batching yet — one query per evaluator hop, correctness-first; a
+// read-through cache / sub-graph load is a documented follow-up.
+//
+// SQLite NULL subtlety: NULLs are DISTINCT under PRIMARY KEY/UNIQUE (so two `user:*` wildcards would both
+// insert, breaking idempotent writes). The Subject union is therefore encoded with EMPTY-STRING sentinels
+// for absent fields (a wildcard has id='' relation=''; a direct has relation=''), never NULL — `kind` drives
+// re-hydration, so the sentinels are unambiguous.
+
+import { match } from 'ts-pattern';
+import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import type { ObjectRelation, TupleStore } from '@/store/types.ts';
+
+// --- the minimal D1 binding surface (a structural subset of Cloudflare's `D1Database`) ----------------
+
+export interface D1Result {
+  readonly results: readonly unknown[];
+}
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  all(): Promise<D1Result>;
+  run(): Promise<unknown>;
+}
+export interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+  batch(statements: D1PreparedStatement[]): Promise<unknown>;
+  exec(query: string): Promise<unknown>;
+}
+
+/** The canonical schema. The full-tuple PRIMARY KEY gives idempotent writes (INSERT OR IGNORE) AND serves as
+ * the FORWARD index (its prefix `object_type,object_id,relation` answers `subjectsFor`); the two extra
+ * indexes serve `objectRelationsFor` (reverse) and `objectsOfType`. Kept in sync with migrations/0001. */
+export const D1_SCHEMA: string = `
+CREATE TABLE IF NOT EXISTS tuples (
+  object_type TEXT NOT NULL,
+  object_id TEXT NOT NULL,
+  relation TEXT NOT NULL,
+  subject_kind TEXT NOT NULL,
+  subject_type TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  subject_relation TEXT NOT NULL,
+  PRIMARY KEY (object_type, object_id, relation, subject_kind, subject_type, subject_id, subject_relation)
+);
+CREATE INDEX IF NOT EXISTS tuples_reverse ON tuples (subject_kind, subject_type, subject_id, subject_relation);
+CREATE INDEX IF NOT EXISTS tuples_object ON tuples (object_type);
+`;
+
+// --- Subject ⇄ columns (empty-string sentinels, never NULL) ------------------------------------------
+
+interface SubjectCols {
+  readonly kind: string;
+  readonly type: string;
+  readonly id: string;
+  readonly relation: string;
+}
+
+function subjectCols(s: Subject): SubjectCols {
+  return match(s)
+    .with(
+      { kind: 'direct' },
+      (d): SubjectCols => ({ kind: 'direct', type: d.type, id: d.id, relation: '' }),
+    )
+    .with(
+      { kind: 'userset' },
+      (u): SubjectCols => ({ kind: 'userset', type: u.type, id: u.id, relation: u.relation }),
+    )
+    .with(
+      { kind: 'wildcard' },
+      (w): SubjectCols => ({ kind: 'wildcard', type: w.type, id: '', relation: '' }),
+    )
+    .exhaustive();
+}
+
+function readStr(row: unknown, key: string): string {
+  if (typeof row === 'object' && row !== null) {
+    const v = Reflect.get(row, key);
+    if (typeof v === 'string') return v;
+  }
+  return '';
+}
+
+function rowToSubject(row: unknown): Subject {
+  const type = readStr(row, 'subject_type');
+  return match(readStr(row, 'subject_kind'))
+    .with('userset', (): Subject => ({
+      kind: 'userset',
+      type,
+      id: readStr(row, 'subject_id'),
+      relation: readStr(row, 'subject_relation'),
+    }))
+    .with('wildcard', (): Subject => ({ kind: 'wildcard', type }))
+    .otherwise((): Subject => ({ kind: 'direct', type, id: readStr(row, 'subject_id') }));
+}
+
+const rowToObjectRef = (row: unknown): ObjectRef => ({
+  type: readStr(row, 'object_type'),
+  id: readStr(row, 'object_id'),
+});
+
+const rowToObjectRelation = (row: unknown): ObjectRelation => ({
+  object: rowToObjectRef(row),
+  relation: readStr(row, 'relation'),
+});
+
+// --- SQL --------------------------------------------------------------------------------------------
+
+const COLS = 'object_type,object_id,relation,subject_kind,subject_type,subject_id,subject_relation';
+const INSERT = `INSERT OR IGNORE INTO tuples (${COLS}) VALUES (?,?,?,?,?,?,?)`;
+const DELETE_ONE =
+  `DELETE FROM tuples WHERE object_type=? AND object_id=? AND relation=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
+const SELECT_SUBJECTS =
+  `SELECT subject_kind,subject_type,subject_id,subject_relation FROM tuples WHERE object_type=? AND object_id=? AND relation=?`;
+const SELECT_OBJREL =
+  `SELECT DISTINCT object_type,object_id,relation FROM tuples WHERE subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
+const SELECT_OBJECTS = `SELECT DISTINCT object_type,object_id FROM tuples WHERE object_type=?`;
+
+export class D1Store implements TupleStore {
+  readonly #db: D1Database;
+  constructor(db: D1Database) {
+    this.#db = db;
+  }
+
+  async write(tuples: readonly Tuple[]): Promise<void> {
+    if (tuples.length === 0) return;
+    await this.#db.batch(tuples.map((t) => {
+      const s = subjectCols(t.subject);
+      return this.#db.prepare(INSERT).bind(
+        t.object.type,
+        t.object.id,
+        t.relation,
+        s.kind,
+        s.type,
+        s.id,
+        s.relation,
+      );
+    }));
+  }
+
+  async delete(tuples: readonly Tuple[]): Promise<void> {
+    if (tuples.length === 0) return;
+    await this.#db.batch(tuples.map((t) => {
+      const s = subjectCols(t.subject);
+      return this.#db.prepare(DELETE_ONE).bind(
+        t.object.type,
+        t.object.id,
+        t.relation,
+        s.kind,
+        s.type,
+        s.id,
+        s.relation,
+      );
+    }));
+  }
+
+  async subjectsFor(object: ObjectRef, relation: string): Promise<readonly Subject[]> {
+    const { results } = await this.#db.prepare(SELECT_SUBJECTS)
+      .bind(object.type, object.id, relation).all();
+    return results.map(rowToSubject);
+  }
+
+  async objectRelationsFor(subject: Subject): Promise<readonly ObjectRelation[]> {
+    const s = subjectCols(subject);
+    const { results } = await this.#db.prepare(SELECT_OBJREL)
+      .bind(s.kind, s.type, s.id, s.relation).all();
+    return results.map(rowToObjectRelation);
+  }
+
+  async objectsOfType(type: string): Promise<readonly ObjectRef[]> {
+    const { results } = await this.#db.prepare(SELECT_OBJECTS).bind(type).all();
+    return results.map(rowToObjectRef);
+  }
+
+  async reset(): Promise<void> {
+    await this.#db.exec('DELETE FROM tuples');
+  }
+}
