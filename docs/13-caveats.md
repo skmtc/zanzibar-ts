@@ -96,15 +96,34 @@ effort for low marginal value (both would encode the same CEL spec). And **Spice
 language** (not CEL) and **Datalog can't represent CEL** — both must be **fenced** from the caveat leg (matrix
 §4, "not portable").
 
-Proposed strategy (mirrors §9.19's from-spec approach for the other fenced classes):
+Strategy — **triple-oracle the hand-rolled evaluator** (the same multi-oracle discipline as the engine; this is
+the risk-reduction answer for a grant-deciding component):
 
-- **Canonical:** `ours == OpenFGA` **live** + **golden replay** of `abac_tests` baked from OpenFGA (the
-  everyday offline grounding) — OpenFGA *is* the CEL reference implementation.
-- **From-spec:** hand-derived truth tables for the CEL operators/types we implement (an authorship-independent
-  judge for the evaluator itself, like §9.19's fenced-class tables).
-- **Reference / SpiceDB / Datalog:** fenced from conditioned cases.
-- *(Higher-assurance option, deferred: a second independent CEL evaluator in `conformance` so the reference can
-  judge conditioned cases too. Big; only if the OpenFGA+from-spec pairing proves insufficient.)*
+- **cel-js as an IN-PROCESS oracle (dev-dependency, NEVER bundled).** `@marcbachmann/cel-js` is an independent
+  CEL implementation; we don't ship it (it bundles to ~149KB — see §The crux), but we run it in tests as a
+  second reference impl. A fuzz loop generates `(expression, context)` pairs and asserts `ours == cel-js` every
+  commit — offline, no Docker. This buys a genuinely independent CEL judge without writing a second evaluator,
+  and gives conditioned cases an offline differential the fenced reference can't.
+- **Canonical:** `ours == OpenFGA` (cel-go) **live** + **golden replay** of `abac_tests` baked from OpenFGA —
+  catches anything cel-js *and* ours both get wrong that cel-go doesn't. OpenFGA *is* the CEL reference impl.
+- **From-spec:** hand-derived truth tables for the operators/types we implement (an authorship-independent
+  third judge, §9.19-style). *(Optional: port cel-spec conformance vectors; textproto parsing is friction.)*
+- **Reference / SpiceDB / Datalog:** fenced from conditioned cases (no CEL).
+
+Net: two independent impls (cel-js + cel-go) agreeing, plus spec tables, plus fuzz + golden — strictly more
+assurance than *depending* on cel-js would give (a shipped dependency is validated against nothing).
+
+## Risk posture (a grant-deciding evaluator)
+
+- **No `eval`/`Function`.** A parsed-AST **tree-walker**; the only code is ours. Untrusted input is the context
+  *data values* (compared, never executed) and the author-supplied expression (parsed, bounded).
+- **Fail-closed by construction.** Out-of-subset constructs are **rejected at `buildModel`** (not silently
+  mis-evaluated → never a wrong grant); a missing/invalid param or type error is a `ConditionError` *value*
+  (an error outcome), never a throw and never a silent allow.
+- **Bounded.** Parse depth-capped (§9.20a `MAX_REWRITE_DEPTH` pattern). The subset **fences the dangerous
+  features**: no regex `.matches` (no ReDoS), no list/map macros `exists`/`all` (no unbounded iteration), no
+  ipaddress — so the residual surface is small, finite, well-understood semantics.
+- **No host reach.** Context is an explicit map lookup (null-prototype), no globals, no prototype walking.
 
 ## Phased plan (Phase 15 — slices)
 
@@ -124,6 +143,13 @@ Proposed strategy (mirrors §9.19's from-spec approach for the other fenced clas
   smoke; `docs/07` update.
 
 ## Forks (settle before 15.2)
+
+**Settled (2026-06-08):** Fork 2 → **add `condition_error`** to the taxonomy. Fork 3 → **triple-oracle:
+hand-rolled evaluator validated by cel-js (in-process dev-oracle) + OpenFGA-live (cel-go) + from-spec; reference
+/ SpiceDB / Datalog fenced.** Fork 1 (CEL scope) → **(a) common-core subset, hand-rolled** — chosen over
+shipping/forking cel-js (149KB; clone-and-trim lands ~70–90KB and forks a 160KB codebase we'd own). cel-js is
+reused as a *test oracle*, not a runtime dependency, which is what de-risks the hand-roll (see §Oracle strategy
++ §Risk posture). The bundle stays in the engine's weight class and the grant-deciding path stays fully owned.
 
 1. **CEL scope.** (a) **Common-core subset** — int/uint/double/bool/string/timestamp/duration + comparison /
    logical / arithmetic / `in` / membership + the `timestamp()`/`duration()` constructors; **fence** ipaddress,

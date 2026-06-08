@@ -4,6 +4,7 @@
     "jsr:@std/assert@^1.0.8": "1.0.19",
     "jsr:@std/internal@^1.0.12": "1.0.14",
     "jsr:@std/yaml@^1.0.5": "1.1.1",
+    "npm:@marcbachmann/cel-js@7": "7.6.1",
     "npm:@openfga/sdk@0.9.0": "0.9.0",
     "npm:@openfga/sdk@0.9.6": "0.9.6",
     "npm:@openfga/syntax-transformer@*": "0.2.1",
@@ -26,6 +27,10 @@
     }
   },
   "npm": {
+    "@marcbachmann/cel-js@7.6.1": {
+      "integrity": "sha512-YyY8yiDU07ByKb2rJUoNgMAkYeeDvkdrONBREV2MP9siAW7yNft0KfbIoonWTIMY0fGtv8og0EhzKx3Xsi1Nmg==",
+      "bin": true
+    },
     "@openfga/sdk@0.9.0": {
       "integrity": "sha512-nWT23dAaMfPh67Dl9Fyiowwzcp1Fbfwy4UjCkxgyci5fz1bCftutMwOgeFD6T4YcUNQGQ9/n0I15JH50vfcBvg==",
       "dependencies": [
