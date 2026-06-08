@@ -45,17 +45,28 @@ jobs:
     runs-on: ubuntu-latest
     # Nightly + manual only — not on every push (Docker pull + five-way differential is slow).
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    # OpenFGA version matrix (§8.7 / Issue P3): assert ours agrees with the CANONICAL engine across
+    # several server versions, catching version-specific drift. `fail-fast: false` so one version's
+    # failure still reports the others. Verified locally against v1.16.1 + v1.17.0.
+    strategy:
+      fail-fast: false
+      matrix:
+        openfga: ['v1.16.1', 'v1.17.0', 'v1.17.1']
+    env:
+      OPENFGA_VERSION: ${{ matrix.openfga }}
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      # bounded-exhaustive sweep at the WIDER scope (§8.3); offline but heavy-lane by plan.
-      - run: EXHAUSTIVE=1 deno test --allow-env core/eval/exhaustive.test.ts
-      - run: deno task oracles:up # OpenFGA + SpiceDB, waits healthy
+      # bounded-exhaustive sweep at the WIDER scope (§8.3); offline + version-independent, so run it once
+      # (on the pinned version) rather than per matrix leg.
+      - if: matrix.openfga == 'v1.17.0'
+        run: EXHAUSTIVE=1 deno test --allow-env core/eval/exhaustive.test.ts
+      - run: deno task oracles:up # OpenFGA (matrix version) + SpiceDB, waits healthy
       # five-way [reference, openfga, ours, spicedb, datalog] on the curated streams PLUS the §8.2
-      # generated fuzz loop. Crank FUZZ_RUNS well above the dev default (300) so the nightly does real
-      # scale fuzzing — each lane shrinks any divergence to a minimal repro.
-      - run: FUZZ_RUNS=3000 deno task test:differential
+      # generated fuzz loop. FUZZ_RUNS well above the dev default (300) so the nightly does real scale
+      # fuzzing against each OpenFGA version — each lane shrinks any divergence to a minimal repro.
+      - run: FUZZ_RUNS=1500 deno task test:differential
       - if: always()
         run: deno task oracles:down

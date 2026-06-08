@@ -3,7 +3,9 @@
 # Versions pinned for reproducibility — part of the reference-engine version matrix (Issues P3).
 services:
   openfga:
-    image: openfga/openfga:v1.17.0
+    # Pinned default; overridable for the version matrix (CHECKLIST §8.7 / Issue P3):
+    #   OPENFGA_VERSION=v1.16.1 deno task oracles:up && deno task test:differential
+    image: openfga/openfga:${OPENFGA_VERSION:-v1.17.0}
     command: run # in-memory datastore (default) — fresh-store-per-case isolation lives in the driver
     ports:
       - '8080:8080' # HTTP API (the @openfga/sdk talks to this)
