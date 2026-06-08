@@ -6,7 +6,7 @@
 
 import { assert, assertRejects } from '@std/assert';
 import fc from 'fast-check';
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
 import type { ObjectRelation, TupleStore } from '@/store/types.ts';
 import { serializeTuple } from '@/tuple/tuple.ts';
 import { MemoryStore } from '@/store/memory.ts';
@@ -80,6 +80,9 @@ class DropsReverseStore implements TupleStore {
   subjectsFor(object: ObjectRef, relation: string): Promise<readonly Subject[]> {
     return this.#inner.subjectsFor(object, relation);
   }
+  conditionFor(_o: ObjectRef, _r: string, _s: Subject): Promise<TupleCondition | undefined> {
+    return this.#inner.conditionFor(_o, _r, _s);
+  }
   objectRelationsFor(_subject: Subject): Promise<readonly ObjectRelation[]> {
     return Promise.resolve([]); // corrupted
   }
@@ -106,6 +109,9 @@ class DropsForwardStore implements TupleStore {
   async subjectsFor(object: ObjectRef, relation: string): Promise<readonly Subject[]> {
     const all = await this.#inner.subjectsFor(object, relation);
     return all.slice(1); // drop one — forward index under-reports
+  }
+  conditionFor(o: ObjectRef, r: string, s: Subject): Promise<TupleCondition | undefined> {
+    return this.#inner.conditionFor(o, r, s);
   }
   objectRelationsFor(subject: Subject): Promise<readonly ObjectRelation[]> {
     return this.#inner.objectRelationsFor(subject);

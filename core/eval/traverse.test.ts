@@ -3,7 +3,7 @@
 
 import { assert, assertEquals } from '@std/assert';
 import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
 import { serializeObjectRef } from '@/tuple/tuple.ts';
 import { MemoryStore } from '@/store/memory.ts';
 import type { ObjectRelation, TupleStore } from '@/store/types.ts';
@@ -29,6 +29,9 @@ class CountingStore implements TupleStore {
     const key = `${serializeObjectRef(object)}#${relation}`;
     this.counts.set(key, (this.counts.get(key) ?? 0) + 1);
     return this.inner.subjectsFor(object, relation);
+  }
+  conditionFor(o: ObjectRef, r: string, s: Subject): Promise<TupleCondition | undefined> {
+    return this.inner.conditionFor(o, r, s);
   }
   objectRelationsFor(subject: Subject): Promise<readonly ObjectRelation[]> {
     return this.inner.objectRelationsFor(subject);

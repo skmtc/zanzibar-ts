@@ -7,7 +7,7 @@
 
 import { assert } from '@std/assert';
 import fc from 'fast-check';
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
 import type { ObjectRelation, TupleStore } from '@/store/types.ts';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
 import { buildModel } from '@/model/build.ts';
@@ -35,6 +35,9 @@ class FaultStore implements TupleStore {
   subjectsFor(o: ObjectRef, r: string): Promise<readonly Subject[]> {
     if (this.#reads++ === this.failAt) return Promise.reject(new StoreFault());
     return this.inner.subjectsFor(o, r);
+  }
+  conditionFor(o: ObjectRef, r: string, s: Subject): Promise<TupleCondition | undefined> {
+    return this.inner.conditionFor(o, r, s);
   }
   objectRelationsFor(s: Subject): Promise<readonly ObjectRelation[]> {
     return this.inner.objectRelationsFor(s);

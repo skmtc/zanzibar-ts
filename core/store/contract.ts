@@ -3,7 +3,7 @@
 // pinning the contract here rather than testing the impl directly.
 
 import { assert, assertEquals } from '@std/assert';
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
 import { serializeObjectRef, subjectsEqual } from '@/tuple/tuple.ts';
 import type { TupleStore } from '@/store/types.ts';
 
@@ -97,6 +97,44 @@ export function runStoreContract(label: string, makeStore: () => TupleStore): vo
     const after = await store.directSubjectsOfType('user');
     assertEquals(after.length, 1);
     assert(hasSubject(after, user('anne')) && !hasSubject(after, user('bob')));
+  });
+
+  Deno.test(`${label}: conditionFor returns a tuple's condition (§15), undefined otherwise; first-write-wins`, async () => {
+    const store = makeStore();
+    const anne = user('anne');
+    const cond: TupleCondition = { name: 'x_less_than', context: { x: 10 } };
+    await store.write([
+      { object: doc('1'), relation: 'viewer', subject: anne, condition: cond },
+      tuple(doc('1'), 'viewer', user('bob')), // unconditioned
+    ]);
+    assertEquals(await store.conditionFor(doc('1'), 'viewer', anne), cond);
+    assertEquals(
+      await store.conditionFor(doc('1'), 'viewer', user('bob')),
+      undefined,
+      'unconditioned',
+    );
+    assertEquals(
+      await store.conditionFor(doc('1'), 'viewer', user('carol')),
+      undefined,
+      'no such tuple',
+    );
+
+    // re-writing the same tuple key with a different condition keeps the FIRST (matches D1 INSERT OR IGNORE).
+    await store.write([{
+      object: doc('1'),
+      relation: 'viewer',
+      subject: anne,
+      condition: { name: 'other' },
+    }]);
+    assertEquals(await store.conditionFor(doc('1'), 'viewer', anne), cond, 'first-write-wins');
+
+    // deleting the tuple drops its condition.
+    await store.delete([tuple(doc('1'), 'viewer', anne)]);
+    assertEquals(
+      await store.conditionFor(doc('1'), 'viewer', anne),
+      undefined,
+      'gone after delete',
+    );
   });
 
   Deno.test(`${label}: reset clears all state`, async () => {

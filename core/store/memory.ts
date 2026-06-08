@@ -2,7 +2,7 @@
 // index by subject (listObjects), both keyed on canonical serialized strings so writes are idempotent
 // and structurally-equal tuples collapse. No dependency on the model or evaluator.
 
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
 import { serializeObjectRef, serializeSubject } from '@/tuple/tuple.ts';
 import type { ObjectRelation, TupleStore } from '@/store/types.ts';
 
@@ -17,6 +17,9 @@ export class MemoryStore implements TupleStore {
   // subject string → the DIRECT Subject (listUsers candidate index, §14). Tracked alongside #reverse and
   // retracted in lockstep with it, so a direct subject leaves exactly when its last tuple is deleted.
   readonly #directSubjects = new Map<string, Subject>();
+  // object#relation → (subject string → the tuple's condition, §15). Set on the FIRST write of a coordinate
+  // (first-wins, matching D1's INSERT OR IGNORE); cleared when the tuple is deleted.
+  readonly #conditions = new Map<string, Map<string, TupleCondition>>();
   // object string → ObjectRef (listObjects candidate derivation).
   readonly #objects = new Map<string, ObjectRef>();
   // object string → count of live tuples in its OBJECT position, so the candidate index retracts on
@@ -35,6 +38,15 @@ export class MemoryStore implements TupleStore {
       }
       const isNew = !subjects.has(subjKey);
       subjects.set(subjKey, tuple.subject);
+
+      if (isNew && tuple.condition !== undefined) {
+        let conds = this.#conditions.get(orKey);
+        if (conds === undefined) {
+          conds = new Map();
+          this.#conditions.set(orKey, conds);
+        }
+        conds.set(subjKey, tuple.condition);
+      }
 
       let coords = this.#reverse.get(subjKey);
       if (coords === undefined) {
@@ -59,6 +71,8 @@ export class MemoryStore implements TupleStore {
       const subjKey = serializeSubject(tuple.subject);
       const removed = this.#forward.get(orKey)?.delete(subjKey) ?? false;
       if (this.#forward.get(orKey)?.size === 0) this.#forward.delete(orKey);
+      this.#conditions.get(orKey)?.delete(subjKey);
+      if (this.#conditions.get(orKey)?.size === 0) this.#conditions.delete(orKey);
       this.#reverse.get(subjKey)?.delete(orKey);
       if (this.#reverse.get(subjKey)?.size === 0) {
         this.#reverse.delete(subjKey);
@@ -82,6 +96,15 @@ export class MemoryStore implements TupleStore {
   subjectsFor(object: ObjectRef, relation: string): Promise<readonly Subject[]> {
     const subjects = this.#forward.get(objectRelationKey(object, relation));
     return Promise.resolve(subjects === undefined ? [] : [...subjects.values()]);
+  }
+
+  conditionFor(
+    object: ObjectRef,
+    relation: string,
+    subject: Subject,
+  ): Promise<TupleCondition | undefined> {
+    const conds = this.#conditions.get(objectRelationKey(object, relation));
+    return Promise.resolve(conds?.get(serializeSubject(subject)));
   }
 
   objectRelationsFor(subject: Subject): Promise<readonly ObjectRelation[]> {
@@ -111,6 +134,7 @@ export class MemoryStore implements TupleStore {
     this.#objects.clear();
     this.#liveByObject.clear();
     this.#directSubjects.clear();
+    this.#conditions.clear();
     return Promise.resolve();
   }
 }

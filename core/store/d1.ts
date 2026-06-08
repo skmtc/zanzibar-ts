@@ -12,7 +12,7 @@
 // re-hydration, so the sentinels are unambiguous.
 
 import { match } from 'ts-pattern';
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
 import type { ObjectRelation } from '@/store/types.ts';
 import type { Consistency, ConsistencyToken, SessionStore, StoreSession } from '@/store/session.ts';
 
@@ -45,7 +45,9 @@ export interface D1Database extends D1Queryable {
 /** The canonical schema. The full-tuple PRIMARY KEY gives idempotent writes (INSERT OR IGNORE) AND serves as
  * the FORWARD index (its prefix `store_id,object_type,object_id,relation` answers `subjectsFor`); the two extra
  * indexes serve `objectRelationsFor` (reverse) and `objectsOfType`. `store_id` LEADS the PK + both indexes so
- * many tenants share one table without colliding (§13). Kept in sync with migrations/0001. */
+ * many tenants share one table without colliding (§13). `condition_name`/`condition_context` are VALUE columns
+ * (NOT in the PK — the condition is an attribute of the tuple key, §15; empty-string = no condition / no
+ * context). Kept in sync with migrations/0001. */
 export const D1_SCHEMA: string = `
 CREATE TABLE IF NOT EXISTS tuples (
   store_id TEXT NOT NULL,
@@ -56,6 +58,8 @@ CREATE TABLE IF NOT EXISTS tuples (
   subject_type TEXT NOT NULL,
   subject_id TEXT NOT NULL,
   subject_relation TEXT NOT NULL,
+  condition_name TEXT NOT NULL DEFAULT '',
+  condition_context TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (store_id, object_type, object_id, relation, subject_kind, subject_type, subject_id, subject_relation)
 );
 CREATE INDEX IF NOT EXISTS tuples_reverse ON tuples (store_id, subject_kind, subject_type, subject_id, subject_relation);
@@ -123,7 +127,8 @@ const rowToObjectRelation = (row: unknown): ObjectRelation => ({
 
 const COLS =
   'store_id,object_type,object_id,relation,subject_kind,subject_type,subject_id,subject_relation';
-const INSERT = `INSERT OR IGNORE INTO tuples (${COLS}) VALUES (?,?,?,?,?,?,?,?)`;
+const INSERT =
+  `INSERT OR IGNORE INTO tuples (${COLS},condition_name,condition_context) VALUES (?,?,?,?,?,?,?,?,?,?)`;
 const DELETE_ONE =
   `DELETE FROM tuples WHERE store_id=? AND object_type=? AND object_id=? AND relation=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
 const SELECT_SUBJECTS =
@@ -134,7 +139,13 @@ const SELECT_OBJECTS =
   `SELECT DISTINCT object_type,object_id FROM tuples WHERE store_id=? AND object_type=?`;
 const SELECT_DIRECT_SUBJECTS =
   `SELECT DISTINCT subject_type,subject_id FROM tuples WHERE store_id=? AND subject_kind='direct' AND subject_type=?`;
+const SELECT_CONDITION =
+  `SELECT condition_name,condition_context FROM tuples WHERE store_id=? AND object_type=? AND object_id=? AND relation=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
 const DELETE_STORE = `DELETE FROM tuples WHERE store_id=?`;
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
 
 // --- consistency sessions (§11, docs/09) -------------------------------------------------------------
 
@@ -183,6 +194,10 @@ export class D1Store implements SessionStore {
     if (tuples.length === 0) return;
     await this.#db.batch(tuples.map((t) => {
       const s = subjectCols(t.subject);
+      // condition (§15): empty-string sentinels for "no condition"; context as JSON TEXT. Value columns, so
+      // a duplicate-key INSERT OR IGNORE keeps the first write's condition (first-wins, matching MemoryStore).
+      const condName = t.condition?.name ?? '';
+      const condCtx = t.condition?.context !== undefined ? JSON.stringify(t.condition.context) : '';
       return this.#db.prepare(INSERT).bind(
         this.#storeId,
         t.object.type,
@@ -192,6 +207,8 @@ export class D1Store implements SessionStore {
         s.type,
         s.id,
         s.relation,
+        condName,
+        condCtx,
       );
     }));
   }
@@ -217,6 +234,25 @@ export class D1Store implements SessionStore {
     const { results } = await this.#db.prepare(SELECT_SUBJECTS)
       .bind(this.#storeId, object.type, object.id, relation).all();
     return results.map(rowToSubject);
+  }
+
+  async conditionFor(
+    object: ObjectRef,
+    relation: string,
+    subject: Subject,
+  ): Promise<TupleCondition | undefined> {
+    const s = subjectCols(subject);
+    const { results } = await this.#db.prepare(SELECT_CONDITION)
+      .bind(this.#storeId, object.type, object.id, relation, s.kind, s.type, s.id, s.relation)
+      .all();
+    const row = results[0];
+    if (row === undefined) return undefined;
+    const name = readStr(row, 'condition_name');
+    if (name === '') return undefined;
+    const ctx = readStr(row, 'condition_context');
+    if (ctx === '') return { name };
+    const parsed: unknown = JSON.parse(ctx);
+    return isRecord(parsed) ? { name, context: parsed } : { name };
   }
 
   async objectRelationsFor(subject: Subject): Promise<readonly ObjectRelation[]> {

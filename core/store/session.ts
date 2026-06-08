@@ -64,6 +64,12 @@ export class FreshSessionStore implements SessionStore {
     return this.#inner.subjectsFor(...args);
   }
 
+  conditionFor(
+    ...args: Parameters<TupleStore['conditionFor']>
+  ): ReturnType<TupleStore['conditionFor']> {
+    return this.#inner.conditionFor(...args);
+  }
+
   objectRelationsFor(
     ...args: Parameters<TupleStore['objectRelationsFor']>
   ): ReturnType<TupleStore['objectRelationsFor']> {

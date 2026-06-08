@@ -9,7 +9,7 @@
 
 import { assert, assertEquals } from '@std/assert';
 import fc from 'fast-check';
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
 import type { ObjectRelation, TupleStore } from '@/store/types.ts';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
 import { buildModel } from '@/model/build.ts';
@@ -36,6 +36,10 @@ class ScheduledStore implements TupleStore {
   async subjectsFor(o: ObjectRef, r: string): Promise<readonly Subject[]> {
     await this.#s.schedule(Promise.resolve(), 'subjectsFor');
     return this.#inner.subjectsFor(o, r);
+  }
+  async conditionFor(o: ObjectRef, r: string, s: Subject): Promise<TupleCondition | undefined> {
+    await this.#s.schedule(Promise.resolve(), 'conditionFor');
+    return this.#inner.conditionFor(o, r, s);
   }
   async objectRelationsFor(s: Subject): Promise<readonly ObjectRelation[]> {
     await this.#s.schedule(Promise.resolve(), 'objectRelationsFor');

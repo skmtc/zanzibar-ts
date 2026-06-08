@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS tuples (
   subject_type TEXT NOT NULL,
   subject_id TEXT NOT NULL,
   subject_relation TEXT NOT NULL,
+  condition_name TEXT NOT NULL DEFAULT '',
+  condition_context TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (store_id, object_type, object_id, relation, subject_kind, subject_type, subject_id, subject_relation)
 );
 CREATE INDEX IF NOT EXISTS tuples_reverse ON tuples (store_id, subject_kind, subject_type, subject_id, subject_relation);

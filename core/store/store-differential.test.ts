@@ -7,7 +7,7 @@
 
 import { assertEquals } from '@std/assert';
 import fc from 'fast-check';
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
 import { serializeObjectRef, serializeSubject } from '@/tuple/tuple.ts';
 import type { ObjectRelation, TupleStore } from '@/store/types.ts';
 import { MemoryStore } from '@/store/memory.ts';
@@ -29,10 +29,18 @@ const SUBJECTS: readonly Subject[] = [
 ];
 const TYPES = ['document', 'folder', 'group', 'user'] as const;
 
+// Conditions (§15) ride along so the differential exercises conditionFor parity + first-write-wins under
+// random write/delete churn. The tuple KEY excludes the condition, so delete still matches by identity.
+const CONDITIONS: readonly (TupleCondition | undefined)[] = [
+  undefined,
+  { name: 'c1' },
+  { name: 'c2', context: { x: 1 } },
+];
 const arbTuple: fc.Arbitrary<Tuple> = fc.record({
   object: fc.constantFrom(...OBJECTS),
   relation: fc.constantFrom(...RELATIONS),
   subject: fc.constantFrom(...SUBJECTS),
+  condition: fc.constantFrom(...CONDITIONS),
 });
 const arbOp = fc.record({ write: fc.boolean(), tuple: arbTuple });
 
@@ -60,6 +68,17 @@ async function assertObservationallyEqual(a: TupleStore, b: TupleStore): Promise
       sortedCoords(await b.objectRelationsFor(s)),
       `objectRelationsFor(${serializeSubject(s)})`,
     );
+  }
+  for (const o of OBJECTS) {
+    for (const r of RELATIONS) {
+      for (const s of SUBJECTS) {
+        assertEquals(
+          await a.conditionFor(o, r, s),
+          await b.conditionFor(o, r, s),
+          `conditionFor(${serializeObjectRef(o)}#${r}@${serializeSubject(s)})`,
+        );
+      }
+    }
   }
   for (const t of TYPES) {
     assertEquals(

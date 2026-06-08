@@ -27,9 +27,18 @@ export type Subject =
   }
   | { readonly kind: 'wildcard'; readonly type: string };
 
-/** A relationship tuple in structured form: `object#relation@subject`. */
+/** A condition attached to a tuple (§15, docs/13): the named condition that must hold for the grant, plus an
+ * optional partial `context` baked at write time (merged under the request context at evaluation). The
+ * condition is a VALUE on the tuple, not part of its identity — the tuple key stays `(object, relation, subject)`. */
+export interface TupleCondition {
+  readonly name: string;
+  readonly context?: Readonly<Record<string, unknown>>;
+}
+
+/** A relationship tuple in structured form: `object#relation@subject`, optionally `with` a condition (§15). */
 export interface Tuple {
   readonly object: ObjectRef;
   readonly relation: string;
   readonly subject: Subject;
+  readonly condition?: TupleCondition;
 }

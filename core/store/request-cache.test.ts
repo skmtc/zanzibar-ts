@@ -5,7 +5,7 @@
 // shared userset (`group:eng#member`) once across ALL candidates instead of once per candidate.
 
 import { assert, assertEquals } from '@std/assert';
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
 import { serializeObjectRef, subjectsEqual } from '@/tuple/tuple.ts';
 import type { ObjectRelation, TupleStore } from '@/store/types.ts';
 import { MemoryStore } from '@/store/memory.ts';
@@ -34,6 +34,9 @@ class CountingStore implements TupleStore {
   subjectsFor(object: ObjectRef, relation: string): Promise<readonly Subject[]> {
     this.subjectsForKeys.push(`${serializeObjectRef(object)}#${relation}`);
     return this.#inner.subjectsFor(object, relation);
+  }
+  conditionFor(o: ObjectRef, r: string, s: Subject): Promise<TupleCondition | undefined> {
+    return this.#inner.conditionFor(o, r, s);
   }
   objectRelationsFor(subject: Subject): Promise<readonly ObjectRelation[]> {
     return this.#inner.objectRelationsFor(subject);

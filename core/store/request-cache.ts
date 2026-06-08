@@ -9,7 +9,7 @@
 // caches the in-flight PROMISE, so concurrent reads of the same coordinate dedupe rather than race (§9.6).
 // `write`/`delete`/`reset` pass through and clear the cache (defensive — the engine never writes through it).
 
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
 import { serializeObjectRef, serializeSubject } from '@/tuple/tuple.ts';
 import type { ObjectRelation, TupleStore } from '@/store/types.ts';
 
@@ -19,6 +19,7 @@ export class RequestCache implements TupleStore {
   readonly #coords = new Map<string, Promise<readonly ObjectRelation[]>>();
   readonly #objects = new Map<string, Promise<readonly ObjectRef[]>>();
   readonly #directSubjects = new Map<string, Promise<readonly Subject[]>>();
+  readonly #conditions = new Map<string, Promise<TupleCondition | undefined>>();
 
   constructor(inner: TupleStore) {
     this.#inner = inner;
@@ -27,6 +28,15 @@ export class RequestCache implements TupleStore {
   subjectsFor(object: ObjectRef, relation: string): Promise<readonly Subject[]> {
     const key = `${serializeObjectRef(object)}#${relation}`;
     return memo(this.#subjects, key, () => this.#inner.subjectsFor(object, relation));
+  }
+
+  conditionFor(
+    object: ObjectRef,
+    relation: string,
+    subject: Subject,
+  ): Promise<TupleCondition | undefined> {
+    const key = `${serializeObjectRef(object)}#${relation}@${serializeSubject(subject)}`;
+    return memo(this.#conditions, key, () => this.#inner.conditionFor(object, relation, subject));
   }
 
   objectRelationsFor(subject: Subject): Promise<readonly ObjectRelation[]> {
@@ -65,6 +75,7 @@ export class RequestCache implements TupleStore {
     this.#coords.clear();
     this.#objects.clear();
     this.#directSubjects.clear();
+    this.#conditions.clear();
   }
 }
 
