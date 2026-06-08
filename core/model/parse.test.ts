@@ -107,11 +107,25 @@ Deno.test('parseOpenFgaModel: computedUserset with an explicit object round-trip
   assertEquals(r.value, model);
 });
 
-Deno.test('parseOpenFgaModel: conditions are preserved on round-trip', () => {
+Deno.test('parseOpenFgaModel: conditions (with typed + generic parameters) round-trip', () => {
+  // parse is structurally permissive — it preserves even out-of-subset param types (TYPE_NAME_LIST); the
+  // in-scope subset is enforced downstream at buildModel (§15), not here.
   const model: OpenFgaJsonModel = {
     schema_version: '1.1',
     type_definitions: [{ type: 'user' }],
-    conditions: { in_region: { name: 'in_region', expression: 'params.region == "eu"' } },
+    conditions: {
+      in_region: {
+        name: 'in_region',
+        expression: 'region in allowed',
+        parameters: {
+          region: { type_name: 'TYPE_NAME_STRING' },
+          allowed: {
+            type_name: 'TYPE_NAME_LIST',
+            generic_types: [{ type_name: 'TYPE_NAME_STRING' }],
+          },
+        },
+      },
+    },
   };
   const r = parseOpenFgaModel(model);
   assert(r.ok);

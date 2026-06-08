@@ -156,3 +156,71 @@ Deno.test('§9.20 buildModel still ACCEPTS a reasonably-nested rewrite (the cap 
   const r = buildModel(nestedUnion(50)); // realistic models nest <10 deep; 50 is well within the cap
   assert(r.ok, '50-deep nesting is well within the limit and must build');
 });
+
+// --- §15 conditions / caveats (model layer) -----------------------------------------------------------
+
+const conditioned: OpenFgaJsonModel = {
+  schema_version: '1.1',
+  type_definitions: [
+    { type: 'user' },
+    {
+      type: 'document',
+      relations: { viewer: { this: {} } },
+      metadata: {
+        relations: {
+          viewer: { directly_related_user_types: [{ type: 'user', condition: 'x_less_than' }] },
+        },
+      },
+    },
+  ],
+  conditions: {
+    x_less_than: {
+      name: 'x_less_than',
+      expression: 'x < 100',
+      parameters: { x: { type_name: 'TYPE_NAME_INT' } },
+    },
+  },
+};
+
+Deno.test('§15 conditioned model builds; restriction carries the condition; conditions are lowered', () => {
+  const r = buildModel(conditioned);
+  assert(r.ok, r.ok ? '' : r.error.message);
+  const def = relationDef(r.value, 'document', 'viewer');
+  assert(def.ok);
+  assertEquals(def.value.assignableTypes, [{
+    kind: 'type',
+    type: 'user',
+    condition: 'x_less_than',
+  }]);
+  const cond = r.value.conditions.get('x_less_than');
+  assert(cond !== undefined);
+  assertEquals(cond.expression, 'x < 100');
+  assertEquals([...cond.parameters], [['x', 'int']]); // TYPE_NAME_INT -> the in-scope CelType
+});
+
+Deno.test('§15 an unconditioned model has an empty conditions map (caveats are additive)', () => {
+  const r = buildModel(modelOf('C2'));
+  assert(r.ok);
+  assertEquals(r.value.conditions.size, 0);
+});
+
+Deno.test('§15 a relation `with` an undeclared condition is rejected (validation)', () => {
+  const r = buildModel({ ...conditioned, conditions: {} });
+  assert(!r.ok);
+  assertEquals(r.error.category, 'validation');
+});
+
+Deno.test('§15 a condition with an out-of-scope CEL param type is rejected (unsupported, fail-closed)', () => {
+  const r = buildModel({
+    ...conditioned,
+    conditions: {
+      x_less_than: {
+        name: 'x_less_than',
+        expression: 'x.in_cidr("0.0.0.0/0")',
+        parameters: { x: { type_name: 'TYPE_NAME_IPADDRESS' } }, // out of the in-scope subset
+      },
+    },
+  });
+  assert(!r.ok);
+  assertEquals(r.error.category, 'unsupported');
+});

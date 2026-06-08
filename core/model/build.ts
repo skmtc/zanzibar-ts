@@ -5,14 +5,35 @@
 
 import { match, P } from 'ts-pattern';
 import type {
+  OpenFgaCondition,
   OpenFgaRelationReference,
   OpenFgaTypeDefinition,
   OpenFgaUserset,
 } from '@zts/model/openfga-model';
 import type { ErrorCategory } from '@zts/model/errors';
 import { err, ok, type Result } from '@/result.ts';
-import type { Model, RelationDef, RewriteExpr, TypeDef, TypeRestriction } from '@/model/types.ts';
+import type {
+  CelType,
+  ConditionDef,
+  Model,
+  RelationDef,
+  RewriteExpr,
+  TypeDef,
+  TypeRestriction,
+} from '@/model/types.ts';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+
+/** The in-scope CEL parameter types (docs/13 §15). A param of any other type is rejected at build — fail-closed,
+ * never silently mis-evaluated. The expression-level subset (no regex/macros) is enforced by the CEL parser (15.4). */
+const CEL_TYPES: ReadonlyMap<string, CelType> = new Map([
+  ['TYPE_NAME_INT', 'int'],
+  ['TYPE_NAME_UINT', 'uint'],
+  ['TYPE_NAME_DOUBLE', 'double'],
+  ['TYPE_NAME_BOOL', 'bool'],
+  ['TYPE_NAME_STRING', 'string'],
+  ['TYPE_NAME_TIMESTAMP', 'timestamp'],
+  ['TYPE_NAME_DURATION', 'duration'],
+]);
 
 export interface ModelError {
   readonly category: ErrorCategory;
@@ -77,13 +98,32 @@ function lowerRewrite(node: OpenFgaUserset): RewriteExpr {
     .exhaustive();
 }
 
-/** Lower a `directly_related_user_types` entry into a `TypeRestriction`. */
+/** Lower a `directly_related_user_types` entry into a `TypeRestriction` (carrying its `with <condition>`, §15). */
 function lowerRestriction(ref: OpenFgaRelationReference): TypeRestriction {
-  if (ref.wildcard !== undefined) return { kind: 'wildcard', type: ref.type };
+  const cond = ref.condition !== undefined ? { condition: ref.condition } : {};
+  if (ref.wildcard !== undefined) return { kind: 'wildcard', type: ref.type, ...cond };
   if (ref.relation !== undefined) {
-    return { kind: 'userset', type: ref.type, relation: ref.relation };
+    return { kind: 'userset', type: ref.type, relation: ref.relation, ...cond };
   }
-  return { kind: 'type', type: ref.type };
+  return { kind: 'type', type: ref.type, ...cond };
+}
+
+/** Lower one OpenFGA condition into the IR, mapping each parameter's `type_name` to an in-scope {@link CelType}.
+ * An out-of-scope param type is rejected (`unsupported`) — the fail-closed fence (docs/13 §15). */
+function lowerCondition(cond: OpenFgaCondition): Result<ConditionDef, ModelError> {
+  const parameters = new Map<string, CelType>();
+  for (const [param, ptype] of Object.entries(cond.parameters ?? {})) {
+    const celType = CEL_TYPES.get(ptype.type_name);
+    if (celType === undefined) {
+      return err(modelErr(
+        'unsupported',
+        `condition "${cond.name}" parameter "${param}" has out-of-scope CEL type "${ptype.type_name}" ` +
+          `(in-scope: int·uint·double·bool·string·timestamp·duration)`,
+      ));
+    }
+    parameters.set(param, celType);
+  }
+  return ok({ name: cond.name, expression: cond.expression, parameters });
 }
 
 function assignableTypesOf(
@@ -164,8 +204,15 @@ function firstError<T>(
   return undefined;
 }
 
-/** Validate a single restriction references a defined type (and, for usersets, a defined relation). */
+/** Validate a single restriction references a defined type (and, for usersets, a defined relation), and that
+ * any `with <condition>` names a declared condition (§15). */
 function validateRestriction(r: TypeRestriction, model: Model): ModelError | undefined {
+  if (r.condition !== undefined && !model.conditions.has(r.condition)) {
+    return modelErr(
+      'validation',
+      `restriction "[${r.type} with ${r.condition}]" references an undeclared condition`,
+    );
+  }
   return match(r)
     .with({ kind: 'type' }, (t) =>
       model.types.has(t.type) ? undefined : modelErr(
@@ -238,7 +285,16 @@ export function buildModel(json: OpenFgaJsonModel): Result<Model, ModelError> {
     }
     types.set(def.type, lowerType(def));
   }
-  const model: Model = { types };
+
+  // Lower conditions (§15): map param types to the in-scope CEL subset (out-of-scope ⇒ rejected here).
+  const conditions = new Map<string, ConditionDef>();
+  for (const [name, cond] of Object.entries(json.conditions ?? {})) {
+    const lowered = lowerCondition(cond);
+    if (!lowered.ok) return lowered;
+    conditions.set(name, lowered.value);
+  }
+
+  const model: Model = { types, conditions };
 
   for (const typeDef of types.values()) {
     for (const relation of typeDef.relations.values()) {

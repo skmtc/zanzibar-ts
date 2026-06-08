@@ -78,10 +78,19 @@ export interface OpenFgaTypeDefinition {
   readonly metadata?: OpenFgaTypeMetadata;
 }
 
-/** A `conditions` entry (CEL) — fenced in v1 (matrix §4); modelled shallowly on purpose. */
+/** A condition parameter's declared type (`§15`). `type_name` is `TYPE_NAME_INT`, …; container types carry
+ * `generic_types` (e.g. `TYPE_NAME_LIST` of `TYPE_NAME_STRING`). Modelled faithfully even though the engine's
+ * in-scope CEL subset only admits the scalar types (docs/13); out-of-subset types are rejected at `buildModel`. */
+export interface OpenFgaConditionParamType {
+  readonly type_name: string;
+  readonly generic_types?: readonly OpenFgaConditionParamType[];
+}
+
+/** A `conditions` entry (CEL, `§15`): a named boolean expression over typed `parameters`. */
 export interface OpenFgaCondition {
   readonly name: string;
   readonly expression: string;
+  readonly parameters?: Readonly<Record<string, OpenFgaConditionParamType>>;
 }
 
 export interface OpenFgaJsonModel {

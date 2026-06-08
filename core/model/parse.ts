@@ -13,6 +13,7 @@
 
 import type {
   OpenFgaCondition,
+  OpenFgaConditionParamType,
   OpenFgaJsonModel,
   OpenFgaRelationMetadata,
   OpenFgaRelationReference,
@@ -198,7 +199,22 @@ function parseTypeDefinition(v: unknown, path: string): Parsed<OpenFgaTypeDefini
   return ok(def);
 }
 
-// --- conditions (fenced in v1, parsed shallowly so a round-trip preserves them) -----------------------
+// --- conditions (§15) — name + expression + typed parameters (with nested generics) -------------------
+
+function parseParamType(v: unknown, path: string): Parsed<OpenFgaConditionParamType> {
+  if (!isRecord(v) || typeof v.type_name !== 'string') {
+    return fail(path, 'a condition parameter needs a string "type_name"');
+  }
+  if (v.generic_types === undefined) return ok({ type_name: v.type_name });
+  if (!Array.isArray(v.generic_types)) return fail(path, '"generic_types" must be an array');
+  const generic: OpenFgaConditionParamType[] = [];
+  for (let i = 0; i < v.generic_types.length; i++) {
+    const g = parseParamType(v.generic_types[i], `${path}.generic_types[${i}]`);
+    if (!g.ok) return g;
+    generic.push(g.value);
+  }
+  return ok({ type_name: v.type_name, generic_types: generic });
+}
 
 function parseConditions(v: unknown, path: string): Parsed<Record<string, OpenFgaCondition>> {
   if (!isRecord(v)) return fail(path, 'conditions must be an object');
@@ -207,7 +223,18 @@ function parseConditions(v: unknown, path: string): Parsed<Record<string, OpenFg
     if (!isRecord(cond) || typeof cond.name !== 'string' || typeof cond.expression !== 'string') {
       return fail(`${path}.${name}`, 'a condition needs string "name" and "expression"');
     }
-    out[name] = { name: cond.name, expression: cond.expression };
+    if (cond.parameters === undefined) {
+      out[name] = { name: cond.name, expression: cond.expression };
+      continue;
+    }
+    if (!isRecord(cond.parameters)) return fail(`${path}.${name}.parameters`, 'must be an object');
+    const parameters: Record<string, OpenFgaConditionParamType> = {};
+    for (const [param, ptype] of Object.entries(cond.parameters)) {
+      const parsed = parseParamType(ptype, `${path}.${name}.parameters.${param}`);
+      if (!parsed.ok) return parsed;
+      parameters[param] = parsed.value;
+    }
+    out[name] = { name: cond.name, expression: cond.expression, parameters };
   }
   return ok(out);
 }
