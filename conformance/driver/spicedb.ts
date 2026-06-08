@@ -129,7 +129,14 @@ export class SpiceDbDriver implements Driver {
 
   async writeTuples(tuples: readonly Tuple[]): Promise<void> {
     if (tuples.length === 0) return;
-    const updates = tuples.map((t) => {
+    // SpiceDB rejects a WriteRelationships that names the SAME relationship twice ("a relationship can
+    // only be specified in an update once per overall request"), whereas OpenFGA / reference / ours treat
+    // a write set idempotently. The generators legitimately emit duplicate tuples (idempotency is a valid
+    // fuzz input), so dedup by the FINAL (remapped) relationship triple — a harness concern, not a
+    // semantic divergence.
+    const seen = new Set<string>();
+    const updates: unknown[] = [];
+    for (const t of tuples) {
       const parsed = parseObject(t.object);
       const rawType = parsed.ok ? parsed.value.type : '';
       // Remap (matrix §3): a write aimed at a blended relation lands on the synthetic `_assigned`
@@ -137,15 +144,20 @@ export class SpiceDbDriver implements Driver {
       const relation = this.#blended.has(`${rawType}#${t.relation}`)
         ? assignedName(t.relation)
         : spiceRel(t.relation);
-      return {
+      const resource = spiceObject(t.object);
+      const subject = spiceSubject(t.user);
+      const key =
+        `${resource.objectType}:${resource.objectId}#${relation}@${subject.object.objectType}:${subject.object.objectId}#${
+          subject.optionalRelation ?? ''
+        }`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      updates.push({
         operation: 'OPERATION_TOUCH', // idempotent upsert
-        relationship: {
-          resource: spiceObject(t.object),
-          relation,
-          subject: spiceSubject(t.user),
-        },
-      };
-    });
+        relationship: { resource, relation, subject },
+      });
+    }
+    if (updates.length === 0) return;
     await this.#post('/v1/relationships/write', { updates });
   }
 
@@ -224,7 +236,10 @@ export class SpiceDbDriver implements Driver {
       headers: { 'content-type': 'application/json', 'authorization': `Bearer ${PRESHARED_KEY}` },
       body: '{}',
     });
-    if (!res.ok) return []; // no schema defined yet
+    if (!res.ok) {
+      await res.body?.cancel(); // no schema defined yet — consume the body so it isn't leaked
+      return [];
+    }
     const data: unknown = await res.json().catch(() => ({}));
     const text = match(data).with({ schemaText: P.string }, (d) => d.schemaText).otherwise(() =>
       ''

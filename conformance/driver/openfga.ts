@@ -162,6 +162,18 @@ export class OpenFgaDriver implements Driver {
     this.#modelId = readModelId(created);
   }
 
+  /**
+   * Does OpenFGA — the canonical model authority (Key Decision #1) — accept this model? The fuzz lanes
+   * (§8.2) use this to keep the GENERATED common core within what the canonical engine will ingest: a model
+   * OpenFGA rejects (notably its conservative "potential loop" static check, which fires on some acyclic
+   * computed-userset chains the other engines accept) is OUT OF SCOPE, not a divergence. A model-validation
+   * rejection comes back `{ ok: false }` with a non-`internal` category; infra failures stay `internal` (or
+   * throw), so the caller can skip the former while still failing loudly on the latter.
+   */
+  accepts(model: OpenFgaJsonModel): Promise<EngineResult<void>> {
+    return this.#guard(() => this.loadModel(model));
+  }
+
   async writeTuples(tuples: readonly Tuple[]): Promise<void> {
     const { storeId, modelId } = this.#require();
     const fresh = tuples.filter((t) => {

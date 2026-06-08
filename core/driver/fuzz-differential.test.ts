@@ -38,6 +38,7 @@ import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
 import { SpiceDbDriver } from '@zts/conformance/driver/spicedb';
 import { DatalogDriver } from '@zts/conformance/driver/datalog';
 import { hasSchemaCycle } from '@zts/conformance/ir/model-cycle';
+import { hasDataCycle } from '@zts/conformance/ir/data-cycle';
 import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
 import type { Driver } from '@zts/conformance/driver/types';
 import { OursDriver } from '@/driver/ours.ts';
@@ -84,19 +85,37 @@ const RUNS = oraclesEnabled() ? Number(Deno.env.get('FUZZ_RUNS') ?? '300') : 0;
 
 if (oraclesEnabled()) {
   // One shared driver set, reused across scenarios — the runner resets + reloads the model per case.
+  // OpenFGA is held concretely too, so the C1–C8 lane can gate generated models on its acceptance
+  // (the canonical model authority, Key Decision #1) before the differential runs.
+  const openfga = new OpenFgaDriver();
   const drivers: readonly Driver[] = [
     new ReferenceDriver(),
-    new OpenFgaDriver(),
+    openfga,
     new OursDriver(),
     new SpiceDbDriver(),
     new DatalogDriver(),
   ];
   const names = drivers.map((d) => d.name).join(', ');
 
+  // A model OpenFGA refuses to ingest (e.g. its conservative "potential loop" check on some acyclic
+  // computed-userset chains the brute-force generator produces) is OUT OF the generated common core —
+  // skip it. An infra error (category `internal`) fails loudly instead of silently skipping the lane.
+  const openfgaAcceptsOrSkip = async (model: OpenFgaJsonModel): Promise<void> => {
+    const verdict = await openfga.accepts(model);
+    if (!verdict.ok) {
+      assert(
+        verdict.error !== 'internal',
+        `OpenFGA infra error gating fuzz model: ${verdict.error}`,
+      );
+      fc.pre(false); // canonical engine rejects the model — not a divergence
+    }
+  };
+
   Deno.test(`fuzz five-way differential [${names}]: C1–C8 generated models (${RUNS} seeds)`, async () => {
     await fc.assert(
       fc.asyncProperty(arbScenario, async (s) => {
         fc.pre(!hasSchemaCycle(s.model)); // cyclic schemas are a documented divergence (matrix §5)
+        await openfgaAcceptsOrSkip(s.model); // and skip models the canonical engine won't ingest
         const relations = [...new Set(s.checks.map((c) => c.relation))];
         const users = [...new Set(s.checks.map((c) => c.user))];
         const checks = s.checks.map((c) => ({
@@ -139,7 +158,10 @@ if (oraclesEnabled()) {
   Deno.test(`fuzz five-way differential [${names}]: rich generated models (${RUNS} seeds)`, async () => {
     await fc.assert(
       fc.asyncProperty(arbRichScenario, async (s) => {
-        fc.pre(!hasSchemaCycle(s.model));
+        // RICH_MODEL is a FIXED, legal schema (nested-group recursion is supported by all five engines —
+        // verified live), so `hasSchemaCycle` is a false positive here. The real matrix §5 fence for this
+        // lane is cyclic membership DATA (g0↔g1), on which SpiceDB's listObjects errors by design.
+        fc.pre(!hasDataCycle(s.tuples));
         const report = await runDifferential(
           toSuite('fuzz-rich', s.model, s.tuples, s.checks, s.listObjects),
           drivers,

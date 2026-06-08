@@ -7,6 +7,7 @@
     "./ir/openfga-model": "./ir/openfga-model.ts",
     "./ir/subject": "./ir/subject.ts",
     "./ir/model-cycle": "./ir/model-cycle.ts",
+    "./ir/data-cycle": "./ir/data-cycle.ts",
     "./ir/validate": "./ir/validate.ts",
     "./ir/scope-lint": "./ir/scope-lint.ts",
     "./driver/types": "./driver/types.ts",
