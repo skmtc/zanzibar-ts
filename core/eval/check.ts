@@ -170,9 +170,21 @@ async function resolveTtu(
   state: QueryState,
   depth: number,
 ): Promise<Resolved> {
+  // The tupleset relation's CURRENT type restrictions (matrix §8.8): a parent tuple pointing to a type the
+  // tupleset no longer allows (narrowed by model evolution) is orphaned and must be ignored, exactly as
+  // `grantedDirectly` ignores orphaned direct/userset tuples. The tupleset read was previously raw — an
+  // over-grant (§9.18, corpus-found `ttu_multiple_parents`).
+  const tuplesetDef = relationDef(ctx.model, object.type, tupleset);
+  const tuplesetTypes = tuplesetDef.ok ? tuplesetDef.value.assignableTypes : [];
   let lowlink = FINAL;
   for (const parent of await ctx.store.subjectsFor(object, tupleset)) {
     if (parent.kind !== 'direct') continue; // a tupleset user is a concrete parent object
+    if (!assignableAllows(tuplesetTypes, parent)) continue; // orphaned by tupleset model-evolution
+    // The computed relation may not be defined on this parent's TYPE — a mixed-type tupleset
+    // (`parent: [folder, document]` where only `folder` has the relation), or a type/relation dropped by
+    // model evolution. OpenFGA treats such a path as contributing NOTHING (falsy), never an error — so
+    // skip it rather than letting `resolve` throw `relation_not_found` (§9.18, corpus-found).
+    if (!relationDef(ctx.model, parent.type, computedRelation).ok) continue;
     const r = await resolve(
       ctx,
       { type: parent.type, id: parent.id },

@@ -9,7 +9,7 @@ import { importConsolidated } from './import-consolidated.ts';
 import { lowerModel } from '@/load/loader.ts';
 import { validateAndLintSuite } from '@/ir/scope-lint.ts';
 import { parseSubject } from '@/ir/subject.ts';
-import { isCommonCore } from './scope.ts';
+import { isInScope } from './scope.ts';
 
 // OpenFGA validates request inputs and ERRORS on an invalid subject (undefined type, bad userset
 // relation, malformed); our reference returns `false`. That "error vs false" divergence (matrix §5)
@@ -75,8 +75,8 @@ for (const testCase of imported.tests) {
     lowerErrors += 1; // modular / unsupported DSL
     continue;
   }
-  if (!stages.every((s) => 'json' in s.model && isCommonCore(s.model.json))) {
-    outOfScope += 1;
+  if (!stages.every((s) => 'json' in s.model && isInScope(s.model.json))) {
+    outOfScope += 1; // conditions/caveats (CEL) — the only model-level v1 fence (matrix §4)
     continue;
   }
   // Multi-stage model EVOLUTION is now supported (runner `swapModel` keeps tuples; read-time type

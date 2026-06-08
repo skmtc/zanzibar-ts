@@ -49,3 +49,24 @@ export function hasDataCycle(tuples: readonly Tuple[]): boolean {
   }
   return hasCycle(adjacency);
 }
+
+/**
+ * True if the OBJECT graph induced by direct-object-subject tuples contains a cycle — cyclic
+ * tupleset/parent DATA. A tuple `O#R @ P` where `P` is a concrete OBJECT (an arrow parent, e.g.
+ * `module:x#parent@document:y`) is an edge `O → P`; a cross-type parent loop (module→document→folder→module)
+ * is a cycle here. OpenFGA / the reference / ours fence it (cut → terminate), but SpiceDB's arrow dispatch
+ * ERRORS on it at query time — the same matrix §5 divergence as `hasDataCycle`, but for arrow tuplesets
+ * rather than usersets, so `hasDataCycle` (userset-only) and `hasSchemaCycle` (the schema is acyclic) both
+ * miss it. Leaf `user:` subjects are sinks (no outgoing tuple) → never on a cycle → harmless to include.
+ */
+export function hasObjectDataCycle(tuples: readonly Tuple[]): boolean {
+  const adjacency = new Map<string, Set<string>>();
+  for (const t of tuples) {
+    const parsed = parseSubject(t.user);
+    if (!parsed.ok || parsed.value.kind !== 'direct') continue; // a concrete object (or a leaf user) subject
+    const edges = adjacency.get(t.object) ?? new Set<string>();
+    edges.add(`${parsed.value.type}:${parsed.value.id}`);
+    adjacency.set(t.object, edges);
+  }
+  return hasCycle(adjacency);
+}

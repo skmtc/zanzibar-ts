@@ -200,10 +200,20 @@ function grantedViaArrow(
   state: State,
   depth: number,
 ): Resolved {
+  // The tupleset relation's CURRENT type restrictions (matrix §8.8): a parent pointing to a type the
+  // tupleset no longer allows (narrowed by model evolution) is orphaned and ignored, exactly as
+  // `grantedDirectly` ignores orphaned tuples. Previously the tupleset read was raw — an over-grant
+  // (§9.18, corpus-found `ttu_multiple_parents`).
+  const tuplesetAssignable = ctx.model.get(objectType(object))?.get(tupleset)?.assignable ?? [];
   let lowlink = FINAL;
   for (const stored of ctx.store.subjectsFor(object, tupleset)) {
     const parsed = parseSubject(stored);
     if (!parsed.ok || parsed.value.kind !== 'direct') continue; // a tupleset user is a parent object
+    if (!referenceAllows(tuplesetAssignable, parsed.value)) continue; // orphaned by tupleset evolution
+    // The computed relation may not be defined on this parent's TYPE — a mixed-type tupleset, or a
+    // type/relation dropped by model evolution. OpenFGA treats such a path as contributing NOTHING
+    // (falsy), never an error — so skip it rather than letting `resolve` throw (§9.18, corpus-found).
+    if (!(ctx.model.get(parsed.value.type)?.has(computedRelation) ?? false)) continue;
     const parentObject = `${parsed.value.type}:${parsed.value.id}`;
     const r = resolve(ctx, parentObject, computedRelation, subject, state, depth + 1);
     lowlink = Math.min(lowlink, r.lowlink);

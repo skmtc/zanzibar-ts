@@ -15,8 +15,9 @@ import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
 import { SpiceDbDriver } from '@zts/conformance/driver/spicedb';
 import { DatalogDriver } from '@zts/conformance/driver/datalog';
 import { hasSchemaCycle } from '@zts/conformance/ir/model-cycle';
+import { hasObjectDataCycle } from '@zts/conformance/ir/data-cycle';
 import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
-import type { TestCase } from '@zts/conformance/ir/types';
+import type { OpenFgaJsonModel, TestCase } from '@zts/conformance/ir/types';
 import importedJson from '@zts/conformance/corpus/imported.json' with { type: 'json' };
 import goldenJson from '@zts/conformance/golden/common-core.golden.json' with { type: 'json' };
 import ttuGoldenJson from '@zts/conformance/golden/ttu.golden.json' with { type: 'json' };
@@ -79,8 +80,33 @@ const hasModelEvolution = (testCase: TestCase): boolean =>
     .size >
     1;
 
+// Wildcard cases are ALSO excluded from the SpiceDB leg (matrix §5, the §9.5 class). SpiceDB diverges on
+// wildcards two ways: it REJECTS a model where `user:*` is reached transitively through another relation
+// ("wildcard relations cannot be transitively included"), and it ERRORS on a literal `user:*` QUERY subject.
+// Both are by-design; OpenFGA + the offline engines handle them. Fencing ANY wildcard-bearing model is the
+// simple, safe superset; the four-way below re-adds the canonical OpenFGA leg.
+const modelHasWildcard = (m: OpenFgaJsonModel): boolean =>
+  m.type_definitions.some((def) =>
+    Object.values(def.metadata?.relations ?? {}).some((meta) =>
+      (meta.directly_related_user_types ?? []).some((r) => r.wildcard !== undefined)
+    )
+  );
+const hasWildcard = (testCase: TestCase): boolean =>
+  testCase.stages.some((s) => 'json' in s.model && modelHasWildcard(s.model.json));
+
+// Cyclic tupleset/parent DATA (a cross-type arrow loop, e.g. module→document→folder→module) is the third
+// SpiceDB exclusion: OpenFGA / reference / ours fence it (cut → terminate), but SpiceDB's arrow dispatch
+// ERRORS at query time. `hasSchemaCycle` can't see it (the schema is acyclic; the TUPLES loop) and
+// `hasDataCycle` is userset-only — `hasObjectDataCycle` catches the direct-object (parent) loop (matrix §5).
+const hasParentDataCycle = (testCase: TestCase): boolean =>
+  testCase.stages.some((s) => hasObjectDataCycle(s.tuples ?? []));
+
+// A case OpenFGA can still run live but SpiceDB cannot (and which is NOT schema-cyclic, so OpenFGA terminates).
+const spiceFenced = (t: TestCase): boolean =>
+  hasModelEvolution(t) || hasWildcard(t) || hasParentDataCycle(t);
+
 const liveEligible = (suite: TestSuite): TestSuite => ({
-  tests: suite.tests.filter((t) => !stageCyclic(t) && !hasModelEvolution(t)),
+  tests: suite.tests.filter((t) => !stageCyclic(t) && !spiceFenced(t)),
 });
 
 // Offline three-way [reference, ours, datalog] — runs EVERY commit (no Docker). The Datalog oracle
@@ -108,7 +134,7 @@ if (oraclesEnabled()) {
   for (const { label, suite } of allStreams) {
     const filtered = liveEligible(suite);
     const excluded = suite.tests.length - filtered.tests.length;
-    Deno.test(`five-way differential [reference, openfga, ours, spicedb, datalog]: ${label} (${excluded} fenced: cyclic + model-evolution)`, async () => {
+    Deno.test(`five-way differential [reference, openfga, ours, spicedb, datalog]: ${label} (${excluded} fenced: cyclic + model-evolution + wildcard + parent-data-cycle)`, async () => {
       const report = await runDifferential(filtered, [
         new ReferenceDriver(),
         new OpenFgaDriver(),
@@ -120,14 +146,16 @@ if (oraclesEnabled()) {
     });
   }
 
-  // Model-evolution cases (matrix §8.8): SpiceDB can't participate (schema referential integrity), but the
-  // CANONICAL engine CAN — OpenFGA posts a new model version to the same store and ignores orphaned tuples.
-  // A FOUR-way [reference, openfga, ours, datalog] validates live model evolution against OpenFGA itself
-  // (the offline three-way + baked replays already cover them; this adds the live canonical leg).
-  const evolutionCases = imported.tests.filter(hasModelEvolution);
-  Deno.test(`four-way differential [reference, openfga, ours, datalog]: model-evolution cases (${evolutionCases.length})`, async () => {
-    assert(evolutionCases.length > 0, 'expected model-evolution cases in the imported corpus');
-    const report = await runDifferential({ tests: evolutionCases }, [
+  // SpiceDB-fenced but OpenFGA-VALID cases (matrix §5/§8.8): model evolution (SpiceDB enforces schema↔tuple
+  // referential integrity), wildcards (transitive inclusion / `user:*` query), and cyclic parent DATA. The
+  // CANONICAL engine runs them all (it posts new model versions, accepts wildcards, and fences cycles to
+  // terminate), so a FOUR-way [reference, openfga, ours, datalog] validates them live against OpenFGA — the
+  // canonical leg the five-way had to drop. Restricted to non-schema-cyclic cases (those OpenFGA terminates;
+  // the schema-cyclic ones are covered by the golden replays above). The offline three-way also covers them.
+  const fencedButValid = imported.tests.filter((t) => !stageCyclic(t) && spiceFenced(t));
+  Deno.test(`four-way differential [reference, openfga, ours, datalog]: SpiceDB-fenced cases (${fencedButValid.length})`, async () => {
+    assert(fencedButValid.length > 0, 'expected SpiceDB-fenced cases in the imported corpus');
+    const report = await runDifferential({ tests: fencedButValid }, [
       new ReferenceDriver(),
       new OpenFgaDriver(),
       new OursDriver(),

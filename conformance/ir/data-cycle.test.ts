@@ -1,6 +1,6 @@
 import { assert } from '@std/assert';
 import type { Tuple } from '@/ir/types.ts';
-import { hasDataCycle } from '@/ir/data-cycle.ts';
+import { hasDataCycle, hasObjectDataCycle } from '@/ir/data-cycle.ts';
 
 Deno.test('mutual userset membership (g0 ↔ g1) is a data cycle', () => {
   const tuples: Tuple[] = [
@@ -49,4 +49,39 @@ Deno.test('no false positive: same relation across different objects without a l
     { object: 'group:g2', relation: 'member', user: 'group:g1#member' },
   ];
   assert(!hasDataCycle(tuples));
+});
+
+// --- hasObjectDataCycle (§9.18: cyclic tupleset/parent DATA, for the SpiceDB arrow-dispatch fence) -----
+
+Deno.test('cross-type parent loop (module→document→folder→module) is an object-data cycle', () => {
+  const tuples: Tuple[] = [
+    { object: 'module:m', relation: 'parent', user: 'document:d' },
+    { object: 'document:d', relation: 'parent', user: 'folder:f' },
+    { object: 'folder:f', relation: 'parent', user: 'module:m' },
+  ];
+  assert(hasObjectDataCycle(tuples));
+});
+
+Deno.test('a parent self-loop (document:d#parent@document:d) is an object-data cycle', () => {
+  assert(hasObjectDataCycle([{ object: 'document:d', relation: 'parent', user: 'document:d' }]));
+});
+
+Deno.test('no false positive: an acyclic parent tree + leaf user tuples is NOT an object cycle', () => {
+  const tuples: Tuple[] = [
+    { object: 'document:d', relation: 'parent', user: 'folder:f' }, // a tree edge
+    { object: 'folder:f', relation: 'parent', user: 'folder:root' }, // deeper, still a tree
+    { object: 'folder:root', relation: 'viewer', user: 'user:anne' }, // a leaf user (sink)
+    { object: 'document:d', relation: 'viewer', user: 'user:bob' },
+  ];
+  assert(!hasObjectDataCycle(tuples));
+});
+
+Deno.test('hasObjectDataCycle ignores userset subjects (those are hasDataCycle’s domain)', () => {
+  // A userset membership cycle is NOT an object cycle (its subjects are usersets, not bare objects).
+  const tuples: Tuple[] = [
+    { object: 'group:g0', relation: 'member', user: 'group:g1#member' },
+    { object: 'group:g1', relation: 'member', user: 'group:g0#member' },
+  ];
+  assert(!hasObjectDataCycle(tuples));
+  assert(hasDataCycle(tuples)); // but the userset detector DOES catch it
 });

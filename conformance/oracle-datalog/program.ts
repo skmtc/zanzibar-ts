@@ -334,9 +334,14 @@ export class DatalogProgram {
       .with({ computedUserset: P._ }, (n) => new Set(get(object, n.computedUserset.relation)))
       .with({ tupleToUserset: P._ }, (n) => {
         const out = new Set<string>();
-        for (
-          const parent of this.#edb.get(memberKey(object, n.tupleToUserset.tupleset.relation)) ?? []
-        ) {
+        const tupleset = n.tupleToUserset.tupleset.relation;
+        // The tupleset relation's CURRENT type restrictions (matrix §8.8): a parent pointing to a type
+        // the tupleset no longer allows (narrowed by model evolution) is orphaned and ignored, mirroring
+        // `#evalThis`. The tupleset read was previously raw — an over-grant (§9.18, corpus-found).
+        const tuplesetRefs = this.#compiled.refs.get(relKey(objectType(object), tupleset)) ?? [];
+        for (const parent of this.#edb.get(memberKey(object, tupleset)) ?? []) {
+          const p = parseSubject(parent);
+          if (!p.ok || !refAllows(tuplesetRefs, p.value)) continue; // orphaned parent — ignore
           for (const s of get(parent, n.tupleToUserset.computedUserset.relation)) out.add(s);
         }
         return out;
