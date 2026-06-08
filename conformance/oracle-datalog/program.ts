@@ -29,7 +29,7 @@ import type {
   OpenFgaUserset,
 } from '@/ir/openfga-model.ts';
 import type { ErrorCategory } from '@/normalize/errors.ts';
-import type { Tuple } from '@/ir/types.ts';
+import type { Subject, Tuple } from '@/ir/types.ts';
 import { parseObject, parseSubject } from '@/ir/subject.ts';
 import { sortUnique } from '@/normalize/order.ts';
 
@@ -45,6 +45,22 @@ export class DatalogEvalError extends Error {
 
 const relKey = (type: string, relation: string): string => `${type}#${relation}`;
 const memberKey = (object: string, relation: string): string => `${object}#${relation}`;
+
+/** Does a stored subject still satisfy the relation's CURRENT type restrictions (matrix §8.8)? Tuples
+ * orphaned by model evolution (a narrowed `directly_related_user_types`) are ignored, matching OpenFGA.
+ * Implemented independently of the reference (honest-oracle boundary). */
+function refAllows(refs: readonly OpenFgaRelationReference[], stored: Subject): boolean {
+  return refs.some((r) =>
+    match(stored)
+      .with(
+        { kind: 'direct' },
+        (s) => r.relation === undefined && r.wildcard === undefined && r.type === s.type,
+      )
+      .with({ kind: 'wildcard' }, (s) => r.wildcard !== undefined && r.type === s.type)
+      .with({ kind: 'userset' }, (s) => r.relation === s.relation && r.type === s.type)
+      .exhaustive()
+  );
+}
 
 interface CompiledModel {
   /** type → relation → rewrite. */
@@ -354,10 +370,12 @@ export class DatalogProgram {
     get: (object: string, relation: string) => ReadonlySet<string>,
   ): Set<string> {
     const out = new Set<string>();
+    const refs = this.#compiled.refs.get(relKey(objectType(object), ownerRel)) ?? [];
     for (const raw of this.#edb.get(memberKey(object, ownerRel)) ?? []) {
-      out.add(raw); // exact-match: the stored subject grants itself (direct, userset, or wildcard marker)
       const subj = parseSubject(raw);
       if (!subj.ok) continue;
+      if (!refAllows(refs, subj.value)) continue; // orphaned by model evolution — ignore
+      out.add(raw); // exact-match: the stored subject grants itself (direct, userset, or wildcard marker)
       match(subj.value)
         .with({ kind: 'direct' }, () => {}) // already added above
         .with({ kind: 'userset' }, (s) => {

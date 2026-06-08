@@ -4,8 +4,12 @@
 // of @zts/core (honest-oracle boundary). C1–C8 only; tuple-to-userset is Phase 4.
 
 import { match, P } from 'ts-pattern';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@/ir/openfga-model.ts';
-import type { ExpandTree, SubjectString } from '@/ir/types.ts';
+import type {
+  OpenFgaJsonModel,
+  OpenFgaRelationReference,
+  OpenFgaUserset,
+} from '@/ir/openfga-model.ts';
+import type { ExpandTree, Subject, SubjectString } from '@/ir/types.ts';
 import type { ErrorCategory } from '@/normalize/errors.ts';
 import { parseObject, parseSubject } from '@/ir/subject.ts';
 import { sortUnique } from '@/normalize/order.ts';
@@ -21,16 +25,48 @@ export class ReferenceEvalError extends Error {
   }
 }
 
-export type ReferenceModel = ReadonlyMap<string, ReadonlyMap<string, OpenFgaUserset>>;
+/** A relation carries BOTH its rewrite and its current type restrictions — the latter is enforced at
+ * read time (matrix §8.8) so tuples orphaned by model evolution are ignored, matching OpenFGA. */
+export interface ReferenceRelation {
+  readonly rewrite: OpenFgaUserset;
+  readonly assignable: readonly OpenFgaRelationReference[];
+}
+
+export type ReferenceModel = ReadonlyMap<string, ReadonlyMap<string, ReferenceRelation>>;
 
 export function buildReferenceModel(json: OpenFgaJsonModel): ReferenceModel {
-  const model = new Map<string, Map<string, OpenFgaUserset>>();
+  const model = new Map<string, Map<string, ReferenceRelation>>();
   for (const def of json.type_definitions) {
-    const relations = new Map<string, OpenFgaUserset>();
-    for (const [name, userset] of Object.entries(def.relations ?? {})) relations.set(name, userset);
+    const relations = new Map<string, ReferenceRelation>();
+    const meta = def.metadata?.relations ?? {};
+    for (const [name, userset] of Object.entries(def.relations ?? {})) {
+      relations.set(name, {
+        rewrite: userset,
+        assignable: meta[name]?.directly_related_user_types ?? [],
+      });
+    }
     model.set(def.type, relations);
   }
   return model;
+}
+
+/** Does a stored subject still satisfy the relation's CURRENT type restrictions (matrix §8.8)? An
+ * `OpenFgaRelationReference` is a direct type (`{type}`), a userset (`{type, relation}`), or a typed
+ * wildcard (`{type, wildcard:{}}`) — distinguished by which fields are present. */
+function referenceAllows(
+  assignable: readonly OpenFgaRelationReference[],
+  stored: Subject,
+): boolean {
+  return assignable.some((r) =>
+    match(stored)
+      .with(
+        { kind: 'direct' },
+        (s) => r.relation === undefined && r.wildcard === undefined && r.type === s.type,
+      )
+      .with({ kind: 'wildcard' }, (s) => r.wildcard !== undefined && r.type === s.type)
+      .with({ kind: 'userset' }, (s) => r.relation === s.relation && r.type === s.type)
+      .exhaustive()
+  );
 }
 
 interface EvalCtx {
@@ -44,20 +80,20 @@ function objectType(object: string): string {
   return parsed.value.type;
 }
 
-function relationRewrite(model: ReferenceModel, object: string, relation: string): OpenFgaUserset {
+function relationDef(model: ReferenceModel, object: string, relation: string): ReferenceRelation {
   const type = objectType(object);
   const relations = model.get(type);
   if (relations === undefined) {
     throw new ReferenceEvalError('type_not_found', `type "${type}" is not defined`);
   }
-  const rewrite = relations.get(relation);
-  if (rewrite === undefined) {
+  const def = relations.get(relation);
+  if (def === undefined) {
     throw new ReferenceEvalError(
       'relation_not_found',
       `relation "${relation}" not on type "${type}"`,
     );
   }
-  return rewrite;
+  return def;
 }
 
 type Memo = Map<string, boolean | 'pending'>;
@@ -76,7 +112,7 @@ function resolveCheck(
   subject: SubjectString,
   memo: Memo,
 ): boolean {
-  const rewrite = relationRewrite(ctx.model, object, relation);
+  const { rewrite } = relationDef(ctx.model, object, relation);
   const key = `${object}#${relation}@${subject}`;
   const cached = memo.get(key);
   if (cached === 'pending') return false; // cycle — fenced; just terminate
@@ -161,10 +197,12 @@ function grantedDirectly(
   memo: Memo,
 ): boolean {
   const query = parseSubject(subject);
+  const { assignable } = relationDef(ctx.model, object, relation);
   for (const stored of ctx.store.subjectsFor(object, relation)) {
-    if (stored === subject) return true; // exact direct match
     const parsed = parseSubject(stored);
     if (!parsed.ok) continue;
+    if (!referenceAllows(assignable, parsed.value)) continue; // orphaned by model evolution — ignore
+    if (stored === subject) return true; // exact direct match
     const granted = match(parsed.value)
       .with({ kind: 'direct' }, () => false) // already handled by the exact-match check
       .with({ kind: 'wildcard' }, (w) => query.ok && query.value.type === w.type)
@@ -179,7 +217,7 @@ function grantedDirectly(
 }
 
 export function expand(ctx: EvalCtx, request: { object: string; relation: string }): ExpandTree {
-  const rewrite = relationRewrite(ctx.model, request.object, request.relation);
+  const { rewrite } = relationDef(ctx.model, request.object, request.relation);
   return expandNode(ctx, rewrite, request.object, request.relation);
 }
 

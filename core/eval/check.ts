@@ -7,7 +7,7 @@
 import { match } from 'ts-pattern';
 import type { ObjectRef, Subject } from '@/tuple/types.ts';
 import { serializeObjectRef, serializeSubject, subjectsEqual } from '@/tuple/tuple.ts';
-import type { RewriteExpr } from '@/model/types.ts';
+import type { RewriteExpr, TypeRestriction } from '@/model/types.ts';
 import { relationDef } from '@/model/query.ts';
 import { EvalError } from '@/eval/errors.ts';
 import type { EvalCtx } from '@/eval/context.ts';
@@ -144,6 +144,34 @@ async function resolveTtu(
   return false;
 }
 
+/**
+ * Does a stored subject still satisfy the relation's CURRENT type restrictions? Tuples are validated at
+ * write time, but a model can EVOLVE (a new version narrows `assignableTypes`) while old tuples persist —
+ * OpenFGA then ignores the now-orphaned tuple ("prior type restrictions ignored"). So `this` resolution
+ * filters every stored subject against the live `assignableTypes` before it can grant.
+ */
+function assignableAllows(
+  assignable: readonly TypeRestriction[],
+  stored: Subject,
+): boolean {
+  return assignable.some((restriction) =>
+    match([restriction, stored] as const)
+      .with(
+        [{ kind: 'type' }, { kind: 'direct' }],
+        ([r, s]) => r.type === s.type,
+      )
+      .with(
+        [{ kind: 'wildcard' }, { kind: 'wildcard' }],
+        ([r, s]) => r.type === s.type,
+      )
+      .with(
+        [{ kind: 'userset' }, { kind: 'userset' }],
+        ([r, s]) => r.type === s.type && r.relation === s.relation,
+      )
+      .otherwise(() => false)
+  );
+}
+
 /** Resolve a `this` node: a stored tuple grants directly, via a typed wildcard, or via a userset member. */
 async function grantedDirectly(
   ctx: EvalCtx,
@@ -153,7 +181,10 @@ async function grantedDirectly(
   memo: Memo,
   depth: number,
 ): Promise<boolean> {
+  const def = relationDef(ctx.model, object.type, relation);
+  const assignable = def.ok ? def.value.assignableTypes : [];
   for (const stored of await ctx.store.subjectsFor(object, relation)) {
+    if (!assignableAllows(assignable, stored)) continue; // orphaned by model evolution — ignore
     if (subjectsEqual(stored, subject)) return true; // exact direct match
     const granted = await match(stored)
       .with({ kind: 'direct' }, () => Promise.resolve(false)) // handled by exact-match above
