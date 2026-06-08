@@ -16,6 +16,9 @@ export class MemoryStore implements TupleStore {
   readonly #reverse = new Map<string, Map<string, ObjectRelation>>();
   // object string → ObjectRef (listObjects candidate derivation).
   readonly #objects = new Map<string, ObjectRef>();
+  // object string → count of live tuples in its OBJECT position, so the candidate index retracts on
+  // delete (§9.1a) — without this `#objects` would grow unboundedly under delete churn.
+  readonly #liveByObject = new Map<string, number>();
 
   write(tuples: readonly Tuple[]): Promise<void> {
     for (const tuple of tuples) {
@@ -27,6 +30,7 @@ export class MemoryStore implements TupleStore {
         subjects = new Map();
         this.#forward.set(orKey, subjects);
       }
+      const isNew = !subjects.has(subjKey);
       subjects.set(subjKey, tuple.subject);
 
       let coords = this.#reverse.get(subjKey);
@@ -36,7 +40,11 @@ export class MemoryStore implements TupleStore {
       }
       coords.set(orKey, { object: tuple.object, relation: tuple.relation });
 
-      this.#objects.set(serializeObjectRef(tuple.object), tuple.object);
+      if (isNew) {
+        const objKey = serializeObjectRef(tuple.object);
+        this.#liveByObject.set(objKey, (this.#liveByObject.get(objKey) ?? 0) + 1);
+        this.#objects.set(objKey, tuple.object);
+      }
     }
     return Promise.resolve();
   }
@@ -45,10 +53,21 @@ export class MemoryStore implements TupleStore {
     for (const tuple of tuples) {
       const orKey = objectRelationKey(tuple.object, tuple.relation);
       const subjKey = serializeSubject(tuple.subject);
-      this.#forward.get(orKey)?.delete(subjKey);
+      const removed = this.#forward.get(orKey)?.delete(subjKey) ?? false;
       if (this.#forward.get(orKey)?.size === 0) this.#forward.delete(orKey);
       this.#reverse.get(subjKey)?.delete(orKey);
       if (this.#reverse.get(subjKey)?.size === 0) this.#reverse.delete(subjKey);
+
+      if (removed) {
+        const objKey = serializeObjectRef(tuple.object);
+        const remaining = (this.#liveByObject.get(objKey) ?? 0) - 1;
+        if (remaining <= 0) {
+          this.#liveByObject.delete(objKey);
+          this.#objects.delete(objKey); // last tuple on this object retracted — drop the candidate
+        } else {
+          this.#liveByObject.set(objKey, remaining);
+        }
+      }
     }
     return Promise.resolve();
   }
@@ -75,6 +94,7 @@ export class MemoryStore implements TupleStore {
     this.#forward.clear();
     this.#reverse.clear();
     this.#objects.clear();
+    this.#liveByObject.clear();
     return Promise.resolve();
   }
 }

@@ -17,6 +17,10 @@ import {
   listObjects as referenceListObjects,
 } from '@zts/conformance/reference/evaluate';
 import { ReferenceStore } from '@zts/conformance/reference/store';
+import { parseObjectRef, parseSubject } from '@/tuple/tuple.ts';
+import type { Tuple as CoreTuple } from '@/tuple/types.ts';
+import { MemoryStore } from '@/store/memory.ts';
+import { assertStoreCoherent } from '@/store/invariants.ts';
 import { buildModel } from '@/model/build.ts';
 import { createEngine, type Engine } from '@/engine.ts';
 
@@ -133,6 +137,15 @@ interface ShadowModel {
 }
 interface RealSystem {
   readonly engine: Engine;
+  readonly store: MemoryStore; // the engine's store, held so §9.1 can assert index coherence mid-history
+}
+
+/** Shadow tuple (string fields) → the engine's structured form, for the §9.1 coherence check. */
+function toCoreTuple(t: Tuple): CoreTuple {
+  const object = parseObjectRef(t.object);
+  const subject = parseSubject(t.user);
+  if (!object.ok || !subject.ok) throw new Error(`unparseable shadow tuple ${key(t)}`);
+  return { object: object.value, relation: t.relation, subject: subject.value };
 }
 
 const REF_MODEL = buildReferenceModel(MODEL);
@@ -239,9 +252,25 @@ class ListObjectsCommand implements fc.AsyncCommand<ShadowModel, RealSystem> {
   }
 }
 
+// §9.1: after any point in the history, the store's forward/reverse/object indexes must stay coherent
+// with the live tuple set — even though the evaluator never reads the reverse index, so a stale one would
+// otherwise be invisible until a reverse-index listObjects (§9.4) lands.
+class InvariantCommand implements fc.AsyncCommand<ShadowModel, RealSystem> {
+  check(): boolean {
+    return true;
+  }
+  async run(m: ShadowModel, r: RealSystem): Promise<void> {
+    await assertStoreCoherent(r.store, [...m.tuples.values()].map(toCoreTuple));
+  }
+  toString(): string {
+    return 'StoreInvariant';
+  }
+}
+
 const commandArb = fc.commands<ShadowModel, RealSystem, false>([
   fc.constantFrom(...TUPLE_POOL).map((t) => new WriteCommand(t)),
   fc.constantFrom(...TUPLE_POOL).map((t) => new DeleteCommand(t)),
+  fc.constant(new InvariantCommand()),
   fc.record({
     target: fc.constantFrom(...CHECK_TARGETS),
     user: fc.constantFrom(...USERS, 'group:g0#member'),
@@ -257,10 +286,13 @@ Deno.test('stateful: engine == reference over random write/delete/check/listObje
       const built = buildModel(MODEL);
       assert(built.ok, built.ok ? '' : built.error.message);
       await fc.asyncModelRun(
-        () => ({
-          model: { tuples: new Map<string, Tuple>() },
-          real: { engine: createEngine(built.value) },
-        }),
+        () => {
+          const store = new MemoryStore();
+          return {
+            model: { tuples: new Map<string, Tuple>() },
+            real: { engine: createEngine(built.value, { store }), store },
+          };
+        },
         cmds,
       );
     }),
