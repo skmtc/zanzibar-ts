@@ -35,9 +35,13 @@ export type Outcome<T> = Result<T, ErrorCategory>;
 /** Tuple in external string form (`object`, `relation`, `subject`) — what callers write. May carry a
  * {@link TupleCondition} (§15): the condition the tuple is written `with`, plus an optional baked context. */
 export interface TupleInput {
+  /** The object reference (`type:id`) the tuple is written on. */
   readonly object: string;
+  /** The relation the tuple grants. */
   readonly relation: string;
+  /** The subject (user or userset) the relation is granted to. */
   readonly subject: string;
+  /** Optional CEL condition (§15) the tuple is written `with`, plus an optional baked context. */
   readonly condition?: TupleCondition;
 }
 
@@ -50,41 +54,63 @@ export interface RequestContext {
   readonly contextualTuples?: readonly TupleInput[];
 }
 
+/** A `check` query: does `subject` hold `relation` on `object`? */
 export interface CheckRequest extends RequestContext {
+  /** The object reference (`type:id`) to check. */
   readonly object: string;
+  /** The relation to check. */
   readonly relation: string;
+  /** The subject whose access is being checked. */
   readonly subject: string;
 }
+/** An `expand` query: the userset tree of `object#relation`. */
 export interface ExpandRequest {
+  /** The object reference (`type:id`) to expand. */
   readonly object: string;
+  /** The relation to expand. */
   readonly relation: string;
 }
+/** A `listObjects` query: the objects of `type` on which `subject` holds `relation`. */
 export interface ListObjectsRequest extends RequestContext {
+  /** The subject whose accessible objects are enumerated. */
   readonly subject: string;
+  /** The object type to enumerate. */
   readonly type: string;
+  /** The relation the subject must hold. */
   readonly relation: string;
 }
+/** A `listUsers` query: the users of `userType` holding `relation` on `object` (§14). */
 export interface ListUsersRequest extends RequestContext {
+  /** The object reference (`type:id`) whose users are enumerated. */
   readonly object: string;
+  /** The relation the users must hold. */
   readonly relation: string;
   /** The subject type to enumerate (concrete users; §14). */
   readonly userType: string;
 }
 
+/** Optional configuration for {@link createEngine}. */
 export interface EngineOptions {
+  /** The tuple store backing the engine; defaults to an in-memory store. */
   readonly store?: TupleStore;
+  /** The resolution depth cap; defaults to {@link DEFAULT_MAX_DEPTH}. */
   readonly maxDepth?: number;
   /** Optional resolution-path recorder (CHECKLIST §6); off by default. */
   readonly tracer?: Tracer;
 }
 
+/** The string-based public surface: write/delete tuples and run check / expand / list queries,
+ * whose evaluation outcomes are returned as {@link Outcome} values rather than thrown. */
 export interface Engine {
   /** Persist tuples; returns a {@link ConsistencyToken} (a freshness floor — docs/09) covering the write. */
   write(tuples: readonly TupleInput[]): Promise<ConsistencyToken>;
   /** Remove tuples; returns a {@link ConsistencyToken} covering the delete. */
   delete(tuples: readonly TupleInput[]): Promise<ConsistencyToken>;
+  /** Resolve whether `subject` holds `relation` on `object` (docs/07). */
   check(request: CheckRequest, consistency?: Consistency): Promise<Outcome<boolean>>;
+  /** Return the shallow userset tree of `object#relation`. */
   expand(request: ExpandRequest, consistency?: Consistency): Promise<Outcome<ExpandTree>>;
+  /** Enumerate the objects of a type on which `subject` holds `relation`. */
   listObjects(
     request: ListObjectsRequest,
     consistency?: Consistency,
@@ -124,6 +150,12 @@ const DEFAULT_CONSISTENCY: Consistency = { mode: 'minimize-latency' };
 /** Writes always go to the primary (D1 'first-primary'); the returned bookmark covers the write. */
 const WRITE_CONSISTENCY: Consistency = { mode: 'full-consistency' };
 
+/**
+ * Pair a validated {@link Model} with a tuple store to produce the string-based {@link Engine} surface.
+ * @param model The validated authorization model (from `buildModel`).
+ * @param options Optional store, depth cap, and tracer ({@link EngineOptions}).
+ * @returns An {@link Engine} exposing write/delete and check / expand / list queries.
+ */
 export function createEngine(model: Model, options: EngineOptions = {}): Engine {
   const base = options.store ?? new MemoryStore();
   // Consistency / zookies (§11): every op runs inside a store SESSION at a requested consistency, and writes

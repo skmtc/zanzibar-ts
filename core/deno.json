@@ -1,9 +1,10 @@
 {
   "name": "@zts/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "license": "MIT",
   "exports": {
-    ".": "./version.ts",
+    ".": "./mod.ts",
+    "./version": "./version.ts",
     "./result": "./result.ts",
     "./tuple/types": "./tuple/types.ts",
     "./tuple/tuple": "./tuple/tuple.ts",
@@ -28,8 +29,8 @@
     "./eval/check": "./eval/check.ts",
     "./eval/expand": "./eval/expand.ts",
     "./eval/list-objects": "./eval/list-objects.ts",
-    "./engine": "./engine.ts",
-    "./driver/ours": "./driver/ours.ts"
+    "./eval/list-users": "./eval/list-users.ts",
+    "./engine": "./engine.ts"
   },
   "imports": {
     "@/": "./"

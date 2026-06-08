@@ -5,6 +5,7 @@
 //
 // Categories mirror OpenFGA's observable error surface (the canonical engine).
 
+/** The closed set of normalized error categories, mirroring OpenFGA's observable error surface. */
 export type ErrorCategory =
   | 'validation' // malformed model / request rejected before evaluation
   | 'type_not_found' // referenced object/subject type not in the model
@@ -16,6 +17,7 @@ export type ErrorCategory =
   | 'condition_error' // a CEL condition failed to evaluate (§15: missing/invalid param, type error, div-by-zero)
   | 'internal'; // anything else — an unmapped engine failure (should trend to zero)
 
+/** Every {@link ErrorCategory} value, in declaration order — for exhaustiveness checks and iteration. */
 export const ERROR_CATEGORIES: readonly ErrorCategory[] = [
   'validation',
   'type_not_found',

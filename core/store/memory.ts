@@ -9,6 +9,7 @@ import type { ObjectRelation, TupleStore } from '@/store/types.ts';
 const objectRelationKey = (object: ObjectRef, relation: string): string =>
   `${serializeObjectRef(object)}#${relation}`;
 
+/** In-memory {@link TupleStore} keyed on canonical serialized strings; writes are idempotent. */
 export class MemoryStore implements TupleStore {
   // object#relation → (subject string → Subject). Inner map dedupes ⇒ idempotent writes.
   readonly #forward = new Map<string, Map<string, Subject>>();
@@ -26,6 +27,7 @@ export class MemoryStore implements TupleStore {
   // delete (§9.1a) — without this `#objects` would grow unboundedly under delete churn.
   readonly #liveByObject = new Map<string, number>();
 
+  /** Idempotently store tuples, updating the forward, reverse, condition, and candidate indexes. */
   write(tuples: readonly Tuple[]): Promise<void> {
     for (const tuple of tuples) {
       const orKey = objectRelationKey(tuple.object, tuple.relation);
@@ -65,6 +67,7 @@ export class MemoryStore implements TupleStore {
     return Promise.resolve();
   }
 
+  /** Remove tuples, retracting the reverse, condition, and candidate indexes in lockstep. */
   delete(tuples: readonly Tuple[]): Promise<void> {
     for (const tuple of tuples) {
       const orKey = objectRelationKey(tuple.object, tuple.relation);
@@ -93,11 +96,13 @@ export class MemoryStore implements TupleStore {
     return Promise.resolve();
   }
 
+  /** Forward index: subjects directly stored at `object#relation`. */
   subjectsFor(object: ObjectRef, relation: string): Promise<readonly Subject[]> {
     const subjects = this.#forward.get(objectRelationKey(object, relation));
     return Promise.resolve(subjects === undefined ? [] : [...subjects.values()]);
   }
 
+  /** The condition (§15) on `object#relation@subject`, or `undefined` if it has none. */
   conditionFor(
     object: ObjectRef,
     relation: string,
@@ -107,11 +112,13 @@ export class MemoryStore implements TupleStore {
     return Promise.resolve(conds?.get(serializeSubject(subject)));
   }
 
+  /** Reverse index: every `object#relation` where `subject` appears. */
   objectRelationsFor(subject: Subject): Promise<readonly ObjectRelation[]> {
     const coords = this.#reverse.get(serializeSubject(subject));
     return Promise.resolve(coords === undefined ? [] : [...coords.values()]);
   }
 
+  /** Objects of `type` appearing in any tuple — the listObjects candidate set. */
   objectsOfType(type: string): Promise<readonly ObjectRef[]> {
     const out: ObjectRef[] = [];
     for (const object of this.#objects.values()) {
@@ -120,6 +127,7 @@ export class MemoryStore implements TupleStore {
     return Promise.resolve(out);
   }
 
+  /** Distinct DIRECT subjects of `type` appearing in any tuple — the listUsers candidate set (§14). */
   directSubjectsOfType(type: string): Promise<readonly Subject[]> {
     const out: Subject[] = [];
     for (const subject of this.#directSubjects.values()) {
@@ -128,6 +136,7 @@ export class MemoryStore implements TupleStore {
     return Promise.resolve(out);
   }
 
+  /** Drop all stored tuples and derived indexes. */
   reset(): Promise<void> {
     this.#forward.clear();
     this.#reverse.clear();

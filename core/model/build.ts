@@ -36,8 +36,11 @@ const CEL_TYPES: ReadonlyMap<string, CelType> = new Map([
   ['TYPE_NAME_DURATION', 'duration'],
 ]);
 
+/** A `buildModel` failure: a `category` (validation / unsupported / …) plus a human-readable `message`. */
 export interface ModelError {
+  /** The error class, used to map the failure to an engine-level error category. */
   readonly category: ErrorCategory;
+  /** A human-readable description of what was rejected and why. */
   readonly message: string;
 }
 
@@ -48,6 +51,7 @@ const modelErr = (category: ErrorCategory, message: string): ModelError => ({ ca
 // load). Real models nest <10 deep; OpenFGA likewise bounds model complexity. We reject deeper models with a
 // `validation` error instead of crashing. The check below is itself depth-BOUNDED (it stops recursing once the
 // budget is exhausted), so it cannot overflow on the very input it guards against.
+/** Max rewrite-tree nesting depth (§9.20); models nesting deeper are rejected with a `validation` error. */
 export const MAX_REWRITE_DEPTH = 256;
 
 /** True if `node` nests deeper than `remaining` allows. Recurses at most `remaining + 1` levels (returns at
@@ -287,6 +291,16 @@ function validateRelation(
   return firstError(def.assignableTypes, (r) => validateRestriction(r, model));
 }
 
+/**
+ * Lower an OpenFGA JSON model into the engine's validated normalized `Model` IR (matrix §1).
+ *
+ * Lowers every relation's rewrite + assignable restrictions, then validates references (no dangling
+ * computed-userset / type-restriction) and the assignable⇔`this` invariant. Failures are returned as
+ * values, never thrown.
+ *
+ * @param json The OpenFGA JSON authorization model (schema 1.1) to ingest.
+ * @returns `ok(Model)` on success, or `err(ModelError)` describing the first rejection.
+ */
 export function buildModel(json: OpenFgaJsonModel): Result<Model, ModelError> {
   // Reject pathologically-deep rewrites BEFORE the unbounded lowering pass runs (§9.20 — else it stack-overflows).
   for (const def of json.type_definitions) {

@@ -32,15 +32,21 @@ export type RewriteExpr =
   | { readonly kind: 'intersection'; readonly children: readonly RewriteExpr[] }
   | { readonly kind: 'exclusion'; readonly base: RewriteExpr; readonly subtract: RewriteExpr };
 
+/** A normalized relation: its canonical `name`, storable `assignableTypes`, and computed `rewrite`. */
 export interface RelationDef {
+  /** The relation's canonical name (the single OpenFGA relation name). */
   readonly name: string;
   /** Non-empty ⇒ storable, and `rewrite` includes `this`. Empty ⇒ purely computed (no tuple writes). */
   readonly assignableTypes: readonly TypeRestriction[];
+  /** How membership in this relation is derived. */
   readonly rewrite: RewriteExpr;
 }
 
+/** A normalized object type: its `type` name and its relations keyed by relation name. */
 export interface TypeDef {
+  /** The object-type name (e.g. `document`, `group`). */
   readonly type: string;
+  /** The type's relations, keyed by relation name. */
   readonly relations: ReadonlyMap<string, RelationDef>;
 }
 
@@ -52,13 +58,19 @@ export type CelType = 'int' | 'uint' | 'double' | 'bool' | 'string' | 'timestamp
  * ONCE at `buildModel` into `ast` (parse-once, eval-many); the evaluator (15.4) walks `ast` against a
  * per-request context. The raw `expression` source is retained for round-tripping / diagnostics. */
 export interface ConditionDef {
+  /** The condition's name, as referenced by `[<type> with <name>]` restrictions. */
   readonly name: string;
+  /** The raw CEL source, retained for round-tripping / diagnostics. */
   readonly expression: string;
+  /** The declared CEL parameters, keyed by parameter name. */
   readonly parameters: ReadonlyMap<string, CelType>;
+  /** The expression parsed once at `buildModel`; the evaluator walks this per request. */
   readonly ast: CelAst;
 }
 
+/** The engine's fully-normalized model: object types and declared conditions, each keyed by name. */
 export interface Model {
+  /** The object types, keyed by type name. */
   readonly types: ReadonlyMap<string, TypeDef>;
   /** Declared conditions by name (§15); empty for an unconditioned model. */
   readonly conditions: ReadonlyMap<string, ConditionDef>;

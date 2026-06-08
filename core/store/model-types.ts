@@ -8,10 +8,13 @@ import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
 
 /** A stored model paired with its version id. */
 export interface StoredModel {
+  /** The version id assigned at `put` time. */
   readonly id: string;
+  /** The stored model at that version. */
   readonly model: OpenFgaJsonModel;
 }
 
+/** The async, versioned authorization-model storage contract (§12); persists but does not validate. */
 export interface ModelStore {
   /** Store a NEW immutable version (even of an identical model); returns its version id. */
   put(model: OpenFgaJsonModel): Promise<string>;
@@ -25,6 +28,7 @@ export interface ModelStore {
   /** All version ids, NEWEST FIRST. */
   list(): Promise<readonly string[]>;
 
+  /** Drop all stored versions. */
   reset(): Promise<void>;
 }
 

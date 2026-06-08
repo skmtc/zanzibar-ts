@@ -13,10 +13,14 @@ import { match } from 'ts-pattern';
 import { err, ok, type Result } from '@/result.ts';
 import type { CelType } from '@/model/types.ts';
 
+/** Lower bound of the CEL `int` (int64) range. */
 export const INT64_MIN = -(2n ** 63n);
+/** Upper bound of the CEL `int` (int64) range. */
 export const INT64_MAX = 2n ** 63n - 1n;
+/** Upper bound of the CEL `uint` (uint64) range. */
 export const UINT64_MAX = 2n ** 64n - 1n;
 
+/** A CEL runtime value — the typed result of evaluating an in-scope CEL expression (scalars only). */
 export type CelValue =
   | { readonly kind: 'int'; readonly value: bigint }
   | { readonly kind: 'uint'; readonly value: bigint }
@@ -28,11 +32,17 @@ export type CelValue =
   | { readonly kind: 'duration'; readonly ms: number };
 
 // Constructors.
+/** Construct a CEL `bool` value. */
 export const celBool = (value: boolean): CelValue => ({ kind: 'bool', value });
+/** Construct a CEL `double` value. */
 export const celDouble = (value: number): CelValue => ({ kind: 'double', value });
+/** Construct a CEL `string` value. */
 export const celString = (value: string): CelValue => ({ kind: 'string', value });
+/** The CEL `null` value. */
 export const celNull: CelValue = { kind: 'null' };
+/** Construct a CEL `timestamp` value from epoch-milliseconds. */
 export const celTimestamp = (ms: number): CelValue => ({ kind: 'timestamp', ms });
+/** Construct a CEL `duration` value from milliseconds. */
 export const celDuration = (ms: number): CelValue => ({ kind: 'duration', ms });
 
 /** int64-bounded int constructor: overflow is an error VALUE (never a wrong result), matching cel-go. */
@@ -56,6 +66,7 @@ export function typeName(v: CelValue): string {
  * so sloppy formats (`Date`'s leniency) are rejected — fail-closed. */
 const RFC3339 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
+/** Parse an RFC 3339 string into a CEL `timestamp`; a non-conforming string is an error value. */
 export function parseTimestamp(s: string): Result<CelValue, string> {
   if (!RFC3339.test(s)) {
     return err(`timestamp() requires an RFC 3339 string, got "${s}"`);
@@ -79,6 +90,7 @@ const DURATION_UNIT_MS: ReadonlyMap<string, number> = new Map([
 const DURATION_SEGMENT = /(\d+(?:\.\d+)?)(ns|us|µs|ms|s|m|h)/g;
 const DURATION_FULL = /^-?(?:\d+(?:\.\d+)?(?:ns|us|µs|ms|s|m|h))+$/;
 
+/** Parse a Go-style duration (e.g. `1h30m`, `100ms`) into a CEL `duration`; bad input is an error value. */
 export function parseDuration(s: string): Result<CelValue, string> {
   if (!DURATION_FULL.test(s)) return err(`duration() could not parse "${s}"`);
   const negative = s.startsWith('-');

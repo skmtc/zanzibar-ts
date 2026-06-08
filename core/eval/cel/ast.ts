@@ -24,11 +24,13 @@ export type CelBinaryOp =
   | '/'
   | '%';
 
+/** Unary operators in the in-scope subset: logical `!` and numeric negation `-`. */
 export type CelUnaryOp = '!' | '-';
 
 /** The only call targets in the subset: the `timestamp(<string>)` / `duration(<string>)` constructors. */
 export type CelCallee = 'timestamp' | 'duration';
 
+/** The parsed CEL expression tree — a tagged union the evaluator tree-walks (no JS `eval`). */
 export type CelAst =
   | { readonly kind: 'lit'; readonly value: CelValue }
   | { readonly kind: 'ident'; readonly name: string }
@@ -51,6 +53,8 @@ export type CelAst =
  * expression is `validation`; a recognized-but-out-of-subset construct (member access, macros, `in`,
  * indexing, list/map literals, unknown functions) is `unsupported` — the fence signal (docs/13 §15). */
 export interface CelParseError {
+  /** `syntax` for a malformed expression; `unsupported` for an out-of-subset construct (the fence signal). */
   readonly kind: 'syntax' | 'unsupported';
+  /** A human-readable description of the parse failure. */
   readonly message: string;
 }

@@ -3,24 +3,35 @@
 // where a cycle fenced) and for measuring memoization effectiveness. Off by default; a `Tracer` is
 // passed via `createEngine({ tracer })`. Recording is side-effect-only — it never changes a result.
 
+/** How a sub-check was resolved: freshly computed, served from the memo, or fenced by a cycle. */
 export type TraceKind =
   | 'resolve' // a freshly-computed (object, relation, subject) sub-check
   | 'memo-hit' // the sub-check was already resolved this query (memo returned it)
   | 'cycle'; // the sub-check was in progress (cycle) → fenced to false
 
+/** One recorded sub-check resolution along the evaluation path. */
 export interface TraceEvent {
-  readonly object: string; // serialized object ref
+  /** Serialized object ref. */
+  readonly object: string;
+  /** The relation resolved. */
   readonly relation: string;
-  readonly subject: string; // serialized subject
-  readonly depth: number; // computed/userset hops from the top-level query
+  /** Serialized subject. */
+  readonly subject: string;
+  /** Computed/userset hops from the top-level query. */
+  readonly depth: number;
+  /** How this sub-check was resolved. */
   readonly kind: TraceKind;
+  /** The sub-check's boolean result. */
   readonly result: boolean;
 }
 
+/** Sink that receives a {@link TraceEvent} for every sub-check; wired via `createEngine({ tracer })`. */
 export interface Tracer {
+  /** Record one sub-check resolution. */
   record(event: TraceEvent): void;
 }
 
+/** Aggregate counters derived from a trace's events. */
 export interface TraceStats {
   /** Total recorded sub-check resolutions (every resolveCheck return). */
   readonly total: number;
@@ -36,12 +47,15 @@ export interface TraceStats {
 
 /** A `Tracer` that keeps the ordered event list and derives stats. */
 export class CollectingTracer implements Tracer {
+  /** The ordered list of recorded events. */
   readonly events: TraceEvent[] = [];
 
+  /** Append an event to {@link events}. */
   record(event: TraceEvent): void {
     this.events.push(event);
   }
 
+  /** Counters derived from the recorded events. */
   get stats(): TraceStats {
     let resolves = 0;
     let memoHits = 0;

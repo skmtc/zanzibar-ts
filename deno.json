@@ -7,7 +7,9 @@
     "lint": "deno lint",
     "fmt": "deno fmt",
     "fmt:check": "deno fmt --check",
-    "verify": "deno task fmt:check && deno task lint && deno task check && deno task test",
+    "doc:lint": "deno doc --lint core/mod.ts",
+    "test:doc": "deno test --doc core/mod.ts",
+    "verify": "deno task fmt:check && deno task lint && deno task check && deno task doc:lint && deno task test && deno task test:doc",
     "oracles:up": "docker compose up -d --wait",
     "oracles:down": "docker compose down",
     "test:differential": "ORACLES=1 deno test --allow-net --allow-env --trace-leaks",
@@ -55,5 +57,14 @@
     "coverage/",
     "fuzz/",
     "worker/"
-  ]
+  ],
+  "publish": {
+    "exclude": [
+      "**/*.test.ts",
+      "**/*.bench.ts",
+      "core/eval/bake-trace.ts",
+      "core/eval/trace-cases.ts",
+      "core/store/d1-sqlite.ts"
+    ]
+  }
 }

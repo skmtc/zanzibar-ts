@@ -8,6 +8,8 @@
 // 2026-06-04). Canonicalization (sort set-node children, sort leaf users; exclusion stays ordered)
 // lives in `conformance/normalize/expand.ts`. docs/03 §5.
 
+/** One shallow level of an Expand userset tree: a set node (union/intersection/exclusion) or a
+ * pointer leaf (`this` subjects, a computed userset, or a TTU), mirroring OpenFGA's UsersetTree. */
 export type ExpandTree =
   | { readonly kind: 'union'; readonly children: readonly ExpandTree[] }
   | { readonly kind: 'intersection'; readonly children: readonly ExpandTree[] }

@@ -2,4 +2,5 @@
 // the tuple-to-userset arrow) is four-way green (ours == openfga == reference == spicedb); Phase 6
 // adds an optional eval trace + memo stats and a recorded perf baseline. Modules are exported
 // explicitly via this package's deno.json `exports` map (no barrel files).
-export const VERSION = '0.3.0';
+/** The published version of `@zts/core`. */
+export const VERSION = '0.1.0';

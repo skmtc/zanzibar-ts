@@ -6,12 +6,17 @@ import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts
 
 /** An `object#relation` coordinate — the forward key the evaluator resolves `this` against. */
 export interface ObjectRelation {
+  /** The object side of the coordinate. */
   readonly object: ObjectRef;
+  /** The relation side of the coordinate. */
   readonly relation: string;
 }
 
+/** The async tuple storage contract the evaluator reads through; backed in-memory now, D1 later. */
 export interface TupleStore {
+  /** Idempotently store the given tuples. */
   write(tuples: readonly Tuple[]): Promise<void>;
+  /** Remove the given tuples (no-op for any that are absent). */
   delete(tuples: readonly Tuple[]): Promise<void>;
 
   /** Forward index: subjects directly stored at `object#relation` (drives `this` / check). */
@@ -37,5 +42,6 @@ export interface TupleStore {
    * out of listUsers' v1 scope). */
   directSubjectsOfType(type: string): Promise<readonly Subject[]>;
 
+  /** Drop all stored tuples and derived indexes. */
   reset(): Promise<void>;
 }
