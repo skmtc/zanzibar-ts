@@ -1,0 +1,44 @@
+# §9.16 — custom Semgrep rules (docs/08 §4.8). SAST that codifies THIS project's safety invariants as
+# static checks — defense-in-depth beside `deno lint` (which has no `as`-cast rule) and the grep-based
+# `scripts/check-boundary.ts`. The broad security query set is CodeQL's job (.github/workflows/codeql.yml);
+# these are the project-specific rules. Run: `deno task sast` (ephemeral docker, no host install).
+rules:
+  - id: no-type-assertion-in-production
+    languages: [typescript]
+    severity: ERROR
+    message: >
+      TypeScript `as` type assertions are reserved for tests (project rule — an unsound cast can mask a
+      real type error in a security-critical authz engine). Production code must narrow via runtime guards
+      or discriminated unions. `as const` is allowed.
+    patterns:
+      - pattern: $E as $T
+      - pattern-not: $E as const
+    paths:
+      include: [core, model, conformance]
+      exclude:
+        - '*.test.ts'
+        - '*.bench.ts'
+        - scripts
+
+  - id: conformance-must-not-import-core
+    languages: [typescript]
+    severity: ERROR
+    message: >
+      Honest-oracle boundary: nothing under conformance/ may import @zts/core. The only allowed
+      core→conformance bridge is the ours-driver, which lives in core/. Backs up scripts/check-boundary.ts.
+    pattern-regex: from\s+['"]@zts/core(/|['"])
+    paths:
+      include: [conformance]
+
+  - id: no-dynamic-code-execution
+    languages: [typescript]
+    severity: ERROR
+    message: >
+      Dynamic code execution (eval / the Function constructor) must never appear in an authorization
+      engine — it is an injection sink and defeats static reasoning about the evaluator.
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: new Function(...)
+    paths:
+      include: [core, model, conformance]

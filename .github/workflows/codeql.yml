@@ -1,0 +1,29 @@
+# CodeQL static analysis (CHECKLIST §9.16, blind spot B9). The broad, semantic security query set
+# (injection, prototype pollution, unsafe deserialization, ReDoS, …) over the TypeScript sources —
+# complements the project-specific Semgrep rules in security.yml. JS/TS needs no build step (interpreted),
+# so init→analyze with the extended security+quality query pack is sufficient. Service-backed (results land
+# in GitHub's code-scanning dashboard), so it is verified in CI, not locally.
+name: codeql
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 7 * * 1' # weekly, Monday 07:00 UTC
+
+jobs:
+  analyze:
+    name: CodeQL (javascript-typescript)
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-and-quality
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: '/language:javascript-typescript'

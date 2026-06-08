@@ -15,6 +15,8 @@
     "bundle": "deno bundle --platform=browser core/engine.ts -o dist/engine.js",
     "bake:trace": "deno run --allow-write core/eval/bake-trace.ts",
     "check:boundary": "deno run --allow-read scripts/check-boundary.ts",
+    "audit:deps": "deno run --allow-read --allow-net scripts/osv-scan.ts",
+    "sast": "docker run --rm -v \"$PWD:/src\" -w /src semgrep/semgrep:latest semgrep scan --config .semgrep.yml --error",
     "publish:dry": "deno publish --dry-run",
     "cover": "rm -rf coverage && deno test --coverage=coverage core/",
     "cover:check": "deno run --allow-read --allow-run=deno scripts/check-coverage.ts",

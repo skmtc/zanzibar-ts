@@ -1,0 +1,37 @@
+# Security lane (CHECKLIST §9.16, blind spot B9 — supply chain + SAST). Separate from ci.yml because both
+# legs need resources the offline fast lane forbids: the dependency scan needs NETWORK (OSV.dev), and Semgrep
+# needs a Python/container toolchain. Runs on every push/PR AND weekly (newly-disclosed advisories surface
+# against unchanged code, so a time-based trigger matters for supply-chain). CodeQL is its own workflow.
+name: security
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 7 * * 1' # weekly, Monday 07:00 UTC
+
+defaults:
+  run:
+    working-directory: zanzibar-ts
+
+jobs:
+  deps:
+    name: supply-chain (OSV.dev)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      # Parses deno.lock and queries OSV.dev for the npm dependency graph; exits 1 on any known advisory.
+      - run: deno task audit:deps
+
+  sast:
+    name: SAST (Semgrep — project invariants)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install semgrep
+      # The custom project-invariant rules (no `as` in production · honest-oracle boundary · no eval).
+      # `--error` makes a finding fail the job.
+      - run: semgrep scan --config .semgrep.yml --error
