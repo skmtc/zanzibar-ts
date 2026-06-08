@@ -18,6 +18,7 @@
     "./store/model-types": "./store/model-types.ts",
     "./store/model-memory": "./store/model-memory.ts",
     "./store/model-contract": "./store/model-contract.ts",
+    "./store/model-d1": "./store/model-d1.ts",
     "./store/d1": "./store/d1.ts",
     "./order": "./order.ts",
     "./eval/context": "./eval/context.ts",

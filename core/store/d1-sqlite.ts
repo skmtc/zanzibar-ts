@@ -12,6 +12,7 @@ import {
   type D1PreparedStatement,
   type D1Result,
 } from '@/store/d1.ts';
+import { D1_MODELS_SCHEMA } from '@/store/model-d1.ts';
 
 type SqliteValue = string | number | bigint | null | Uint8Array;
 
@@ -83,9 +84,11 @@ class SqliteD1 implements D1Database {
   }
 }
 
-/** A fresh in-memory D1-compatible database with the `tuples` schema applied. */
+/** A fresh in-memory D1-compatible database with the `tuples` AND `models` schemas applied (both stores share
+ * one shim db in tests; the extra table is harmless to tuple-only tests). */
 export function makeSqliteD1(): D1Database {
   const db = new DatabaseSync(':memory:');
   db.exec(D1_SCHEMA);
+  db.exec(D1_MODELS_SCHEMA);
   return new SqliteD1(db);
 }
