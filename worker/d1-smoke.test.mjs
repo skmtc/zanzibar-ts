@@ -31,6 +31,8 @@ try {
   });
   assert.equal(w.status, 200);
   assert.equal(w.body.written, 3);
+  // §11 — the write returns a consistency token (D1 Session bookmark = zedtoken).
+  assert.equal(typeof w.body.token, 'string', '/write returns a consistency token');
 
   // SEPARATE requests — reads come from PERSISTED D1, proving durability + the indirect (group→viewer) path
   // resolves correctly inside workerd.
@@ -42,13 +44,36 @@ try {
   assert.equal(await check('document:secret', 'user:carol'), true, 'carol views secret directly');
   assert.equal(await check('document:secret', 'user:anne'), false, 'anne cannot view secret');
 
+  // §11 — the bookmark from /write, passed as an at-least-as-fresh consistency to /check, observes the write
+  // through real workerd D1 read replication. A second write returns a newer bookmark; the OLD token still
+  // sees the newer grant (monotonic-read: a token is a freshness floor, not a snapshot).
+  const checkFresh = async (object, subject, token) =>
+    (await post('/check', {
+      query: { object, relation: 'viewer', subject },
+      consistency: { mode: 'at-least-as-fresh', token },
+    })).body.allowed;
+  assert.equal(
+    await checkFresh('document:readme', 'user:anne', w.body.token),
+    true,
+    'the /write bookmark, passed to /check, observes the write (zedtoken round-trip)',
+  );
+  const w2 = await post('/write', {
+    tuples: [{ object: 'document:secret', relation: 'viewer', subject: 'group:eng#member' }],
+  });
+  assert.equal(
+    await checkFresh('document:secret', 'user:anne', w.body.token),
+    true,
+    'the OLDER token still sees the NEWER write (monotonic read)',
+  );
+
   // listObjects through real D1 (the /list route reads query.object as the type).
   const list = await post('/list', {
     query: { object: 'document', relation: 'viewer', subject: 'user:anne' },
   });
-  assert.deepEqual([...list.body.objects].sort(), ['document:readme']);
+  assert.deepEqual([...list.body.objects].sort(), ['document:readme', 'document:secret']);
 
   console.log('✓ §10.6 D1 smoke: migrate→write→check/list through real workerd D1 (engine in workerd, tuples in D1)');
+  console.log('✓ §11 consistency: /write returns a bookmark; an at-least-as-fresh /check honours it (monotonic read)');
 } finally {
   await mf.dispose();
 }

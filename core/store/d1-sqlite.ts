@@ -5,7 +5,13 @@
 // `D1Store` class. Test-support only — never imported by production code or the engine bundle.
 
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import { D1_SCHEMA, type D1Database, type D1PreparedStatement, type D1Result } from '@/store/d1.ts';
+import {
+  D1_SCHEMA,
+  type D1Database,
+  type D1DatabaseSession,
+  type D1PreparedStatement,
+  type D1Result,
+} from '@/store/d1.ts';
 
 type SqliteValue = string | number | bigint | null | Uint8Array;
 
@@ -35,8 +41,30 @@ class SqliteStatement implements D1PreparedStatement {
   }
 }
 
+// A single in-process SQLite db is always fully consistent, so a "session" is the db itself with a
+// monotonic bookmark counter — enough to exercise the §11 token round-trip + monotonicity offline. The
+// counter advances per session so a post-write `getBookmark()` differs from a pre-write one.
+class SqliteSession implements D1DatabaseSession {
+  readonly #db: DatabaseSync;
+  readonly #next: () => number;
+  constructor(db: DatabaseSync, next: () => number) {
+    this.#db = db;
+    this.#next = next;
+  }
+  prepare(query: string): D1PreparedStatement {
+    return new SqliteStatement(this.#db.prepare(query));
+  }
+  batch(statements: D1PreparedStatement[]): Promise<unknown> {
+    return Promise.all(statements.map((s) => s.run()));
+  }
+  getBookmark(): string | null {
+    return String(this.#next());
+  }
+}
+
 class SqliteD1 implements D1Database {
   readonly #db: DatabaseSync;
+  #bookmark = 0;
   constructor(db: DatabaseSync) {
     this.#db = db;
   }
@@ -49,6 +77,9 @@ class SqliteD1 implements D1Database {
   exec(query: string): Promise<unknown> {
     this.#db.exec(query);
     return Promise.resolve(undefined);
+  }
+  withSession(_constraintOrBookmark?: string): D1DatabaseSession {
+    return new SqliteSession(this.#db, () => ++this.#bookmark);
   }
 }
 

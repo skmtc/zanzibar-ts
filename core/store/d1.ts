@@ -13,7 +13,8 @@
 
 import { match } from 'ts-pattern';
 import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
-import type { ObjectRelation, TupleStore } from '@/store/types.ts';
+import type { ObjectRelation } from '@/store/types.ts';
+import type { Consistency, ConsistencyToken, SessionStore, StoreSession } from '@/store/session.ts';
 
 // --- the minimal D1 binding surface (a structural subset of Cloudflare's `D1Database`) ----------------
 
@@ -25,10 +26,20 @@ export interface D1PreparedStatement {
   all(): Promise<D1Result>;
   run(): Promise<unknown>;
 }
-export interface D1Database {
+/** What the data ops need — `prepare` + `batch`. Both a `D1Database` and a `D1DatabaseSession` provide it,
+ * so the `TupleStore` methods run identically against the db or a consistency session. */
+export interface D1Queryable {
   prepare(query: string): D1PreparedStatement;
   batch(statements: D1PreparedStatement[]): Promise<unknown>;
+}
+/** A D1 read-replication Session (§11): the same query surface plus the advancing bookmark (= zedtoken). */
+export interface D1DatabaseSession extends D1Queryable {
+  getBookmark(): string | null;
+}
+export interface D1Database extends D1Queryable {
   exec(query: string): Promise<unknown>;
+  /** Open a Session; the constraint is `'first-primary'` / `'first-unconstrained'` or a prior bookmark. */
+  withSession(constraintOrBookmark?: string): D1DatabaseSession;
 }
 
 /** The canonical schema. The full-tuple PRIMARY KEY gives idempotent writes (INSERT OR IGNORE) AND serves as
@@ -118,10 +129,43 @@ const SELECT_OBJREL =
   `SELECT DISTINCT object_type,object_id,relation FROM tuples WHERE subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
 const SELECT_OBJECTS = `SELECT DISTINCT object_type,object_id FROM tuples WHERE object_type=?`;
 
-export class D1Store implements TupleStore {
+// --- consistency sessions (§11, docs/09) -------------------------------------------------------------
+
+/** Map a requested {@link Consistency} to a D1 Session constraint (the table in docs/09). */
+function constraintFor(consistency: Consistency): string {
+  return match(consistency)
+    .with({ mode: 'minimize-latency' }, () => 'first-unconstrained')
+    .with({ mode: 'at-least-as-fresh' }, (c) => c.token)
+    .with({ mode: 'full-consistency' }, () => 'first-primary')
+    .exhaustive();
+}
+
+/** Present a D1 Session as a `D1Database` so a session-scoped `D1Store` runs its data ops through the
+ * session's bookmark window. `exec`/`withSession` fall back to the parent db (not used mid-session). */
+function sessionDatabase(session: D1DatabaseSession, db: D1Database): D1Database {
+  return {
+    prepare: (q) => session.prepare(q),
+    batch: (stmts) => session.batch(stmts),
+    exec: (q) => db.exec(q),
+    withSession: (c) => db.withSession(c),
+  };
+}
+
+export class D1Store implements SessionStore {
   readonly #db: D1Database;
   constructor(db: D1Database) {
     this.#db = db;
+  }
+
+  // Open a D1 read-replication Session at the requested consistency; the session-scoped store runs its
+  // reads/writes through it and `bookmark()` reports the advanced bookmark (= the consistency token).
+  session(consistency: Consistency): StoreSession {
+    const session = this.#db.withSession(constraintFor(consistency));
+    const store = new D1Store(sessionDatabase(session, this.#db));
+    return {
+      store,
+      bookmark: (): Promise<ConsistencyToken> => Promise.resolve(session.getBookmark() ?? ''),
+    };
   }
 
   async write(tuples: readonly Tuple[]): Promise<void> {

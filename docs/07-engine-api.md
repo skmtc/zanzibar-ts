@@ -22,16 +22,24 @@ interface EngineOptions {
 }
 
 interface Engine {
-  write(tuples: readonly TupleInput[]): Promise<void>;
-  delete(tuples: readonly TupleInput[]): Promise<void>;
-  check(req: { object: string; relation: string; subject: string }): Promise<Outcome<boolean>>;
-  expand(req: { object: string; relation: string }): Promise<Outcome<ExpandTree>>;
-  listObjects(req: { subject: string; type: string; relation: string }): Promise<Outcome<readonly string[]>>;
+  write(tuples: readonly TupleInput[]): Promise<ConsistencyToken>;
+  delete(tuples: readonly TupleInput[]): Promise<ConsistencyToken>;
+  check(req: { object; relation; subject }, consistency?: Consistency): Promise<Outcome<boolean>>;
+  expand(req: { object; relation }, consistency?: Consistency): Promise<Outcome<ExpandTree>>;
+  listObjects(req: { subject; type; relation }, consistency?: Consistency): Promise<Outcome<readonly string[]>>;
 }
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; error: ErrorCategory };
 interface TupleInput { object: string; relation: string; subject: string }
 ```
+
+- **Consistency / zookies (Phase 11, `@zts/core/store/session`, `docs/09`):** `write`/`delete` return a
+  `ConsistencyToken` (an opaque freshness floor — the D1 Session bookmark / a zedtoken); the read methods
+  accept an optional `Consistency` (`minimize-latency` (default) · `at-least-as-fresh(token)` ·
+  `full-consistency`). Both are additive supersets — callers that ignore the return and omit the argument
+  see the pre-Phase-11 behaviour. The plumbing rides the async `TupleStore` seam via the optional
+  `SessionStore` capability; a plain store (e.g. `MemoryStore`) is wrapped always-fresh, so the in-memory
+  embed pays nothing.
 
 - **Async methods** even though resolution is in-process — the store may be async (D1). The in-memory
   store resolves immediately. (A sync fast path for the pure in-memory Workers embed is deferred; it

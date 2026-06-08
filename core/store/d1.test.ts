@@ -9,6 +9,7 @@ import type { ObjectRef, Subject } from '@/tuple/types.ts';
 import { runStoreContract } from '@/store/contract.ts';
 import { D1Store } from '@/store/d1.ts';
 import { makeSqliteD1 } from '@/store/d1-sqlite.ts';
+import { isSessionStore } from '@/store/session.ts';
 
 runStoreContract('D1Store', () => new D1Store(makeSqliteD1()));
 
@@ -43,4 +44,20 @@ Deno.test('D1Store: userset + wildcard subjects round-trip through the column en
     assertEquals(coords[0]?.object, doc('1'));
     assertEquals(coords[0]?.relation, 'viewer');
   }
+});
+
+Deno.test('D1Store: is a SessionStore — a write through a session, then a token-fresh read sees it (§11)', async () => {
+  const store = new D1Store(makeSqliteD1());
+  assertEquals(isSessionStore(store), true);
+
+  const direct: Subject = { kind: 'direct', type: 'user', id: 'anne' };
+  // write through a 'full-consistency' (primary) session and read its bookmark — the §11 write path
+  const w = store.session({ mode: 'full-consistency' });
+  await w.store.write([{ object: doc('1'), relation: 'viewer', subject: direct }]);
+  const token = await w.bookmark();
+  assertEquals(typeof token, 'string');
+
+  // a fresh 'at-least-as-fresh' session over that token observes the write through the session's store
+  const r = store.session({ mode: 'at-least-as-fresh', token });
+  assertEquals(await r.store.subjectsFor(doc('1'), 'viewer'), [direct]);
 });

@@ -13,6 +13,7 @@
     "./store/types": "./store/types.ts",
     "./store/memory": "./store/memory.ts",
     "./store/contract": "./store/contract.ts",
+    "./store/session": "./store/session.ts",
     "./store/d1": "./store/d1.ts",
     "./order": "./order.ts",
     "./eval/context": "./eval/context.ts",

@@ -52,9 +52,10 @@ export class OursDriver implements Driver {
     }
   }
 
-  writeTuples(tuples: readonly Tuple[]): Promise<void> {
-    if (this.#engine === undefined) return Promise.resolve();
-    return this.#engine.write(
+  async writeTuples(tuples: readonly Tuple[]): Promise<void> {
+    if (this.#engine === undefined) return;
+    // The engine's write returns a consistency token (§11); the driver interface is token-agnostic, so discard.
+    await this.#engine.write(
       tuples.map((t) => ({ object: t.object, relation: t.relation, subject: t.user })),
     );
   }
