@@ -1,0 +1,45 @@
+# @zts/core
+
+> A TypeScript-native, Zanzibar-style relationship-based authorization (ReBAC) engine. You describe a
+> permission model, store relationships (tuples), and ask check / list questions. It runs in-process — a
+> check is a ~microsecond function call, not a network hop — and bundles small for Cloudflare Workers / the
+> edge. Models are authored with a typed builder (`defineModel`) and queries are type-checked against them.
+
+Key facts an agent should hold while using this library:
+
+- Author models with `defineModel((t) => …)` from `@zts/core/model`; `createEngine(model)` returns a
+  schema-typed engine. A decision is a `Result` VALUE — `{ ok: true, value }` (allow/deny) or
+  `{ ok: false, error }` (an error category) — `check` never throws for a decision.
+- Reads (`check`/`listObjects`/`listUsers`/`expand`/`explain`) return a `Result`; `write`/`delete` THROW on a
+  malformed tuple. A condition only applies if the relation declares it via `t.with(...)`. The CEL condition
+  language is a bounded subset (no member access, macros, regex, lists/maps).
+- Every ` ```ts ` block in the docs below is executed in CI (`deno test --doc`) — they are verified-correct.
+
+## Docs
+
+- [Quickstart (README)](README.md): install, define a model, write, check, list, conditions, type safety, and explain.
+- [ReBAC & tuples](docs/guide/concepts/rebac-and-tuples.md): the mental model — graph reachability, tuples, usersets, how a check resolves.
+- [Caveats & ABAC](docs/guide/concepts/caveats-abac.md): conditions (the CEL subset), missing-param semantics, the trust story.
+- [Consistency model](docs/guide/concepts/consistency.md): tokens, the three read modes, the freshness-floor (not snapshot) non-goal.
+- [Limits & gotchas](docs/guide/concepts/limits-and-gotchas.md): the things an agent gets wrong — read this.
+
+## How-to recipes
+
+- [GitHub-style repo roles](docs/guide/recipes/github-repo-roles.md): role hierarchy via union, org inheritance via arrow, team grants via usersets.
+- [Time-bound access](docs/guide/recipes/time-bound-access.md): expiring grants with a CEL condition; the `condition_error` case.
+- [Write tuples on resource create](docs/guide/recipes/write-on-resource-create.md): keep the authz graph in sync with your domain.
+- [Multi-tenant isolation](docs/guide/recipes/multi-tenant-isolation.md): engine-per-tenant in-process, or shared-D1 partitioning by `storeId`.
+- [Migrate an OpenFGA DSL model](docs/guide/recipes/migrate-from-openfga-dsl.md): `@zts/dsl` lowers OpenFGA DSL text to a `@zts/core` model.
+
+## Reference
+
+- [Error reference](docs/guide/reference/errors.md): all nine `ErrorCategory` values and the reads-return-value vs writes-throw contract.
+- [Deploy to Cloudflare Workers + D1](docs/guide/deploy/cloudflare-workers.md): wrangler/D1 setup, the Worker HTTP API, model versioning, consistency tokens.
+- API reference: run `deno doc @zts/core` (derived from JSDoc on the curated `core/mod.ts` surface).
+
+## Optional
+
+- [TRUST.md](TRUST.md): how correctness is proven (five-way differential + property/fuzz/mutation) and its honest limits.
+- [SECURITY.md](SECURITY.md): reporting a vulnerability.
+- [AGENTS.md](AGENTS.md): orientation for agents working ON this repo (the gate, invariants, house rules, layout).
+- [Internal design notebook](docs/01-strategy.md): `docs/NN-*.md` records HOW the engine was built — design rationale, not usage.

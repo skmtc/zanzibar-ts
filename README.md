@@ -353,3 +353,5 @@ consistency tokens. See the
   failures are surfaced.
 - **[TRUST.md](TRUST.md)** — how correctness is proven (and its honest limits).
 - **[SECURITY.md](SECURITY.md)** — reporting a vulnerability. **[LICENSE](LICENSE)** — MIT.
+- **[AGENTS.md](AGENTS.md)** — orientation for AI agents (using the library, or working on the
+  repo); **[llms.txt](llms.txt)** — a single-load doc index for LLMs.
