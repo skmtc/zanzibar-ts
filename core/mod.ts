@@ -152,9 +152,9 @@ export { MemoryModelStore } from '@/store/model-memory.ts';
 export { formatModelId } from '@/store/model-types.ts';
 export type { ModelStore, StoredModel } from '@/store/model-types.ts';
 
-// --- Tracing (off by default; pass `createEngine({ tracer })`) ------------------------------------------
-export { CollectingTracer } from '@/eval/trace.ts';
-export type { TraceEvent, TraceKind, Tracer, TraceStats } from '@/eval/trace.ts';
+// --- Tracing & explanations (off by default; `explain` opts in per call) --------------------------------
+export { CollectingTracer, formatExplanation } from '@/eval/trace.ts';
+export type { Explanation, TraceEvent, TraceKind, Tracer, TraceStats } from '@/eval/trace.ts';
 
 // --- Errors & Result ------------------------------------------------------------------------------------
 export { err, ok } from '@/result.ts';

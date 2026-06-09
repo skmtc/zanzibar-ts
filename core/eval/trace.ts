@@ -45,6 +45,47 @@ export interface TraceStats {
   readonly maxDepth: number;
 }
 
+/** A structured "why" for a single `check` (CHECKLIST §16.5): the decision plus the ordered resolution
+ * PATH the engine walked — every sub-check it evaluated, in evaluation order, each tagged with how it
+ * resolved ({@link TraceKind}) and its boolean result. This is the {@link Tracer} surfaced as an
+ * explanation; it is the path the engine actually recorded, NOT a reconstructed call tree (computed
+ * relations resolve at the same depth, so exact parent/child edges aren't recoverable from depth alone).
+ * Use {@link formatExplanation} to render it for a human. */
+export interface Explanation {
+  /** Serialized object ref of the top-level query. */
+  readonly object: string;
+  /** The relation queried. */
+  readonly relation: string;
+  /** Serialized subject of the top-level query. */
+  readonly subject: string;
+  /** The top-level decision (`true` = allow). */
+  readonly decision: boolean;
+  /** The ordered resolution path: every sub-check, in evaluation order. */
+  readonly path: readonly TraceEvent[];
+  /** Aggregate counters derived from {@link path}. */
+  readonly stats: TraceStats;
+}
+
+/** Render an {@link Explanation} as a human-readable, depth-indented trace — one line per sub-check,
+ * prefixed by its {@link TraceKind} and ending in its result. The first line is the top-level verdict.
+ *
+ * @param explanation The explanation returned by `engine.explain(...)`.
+ * @returns A multi-line string suitable for logging or a debug panel.
+ */
+export function formatExplanation(explanation: Explanation): string {
+  const verdict = explanation.decision ? 'ALLOW' : 'DENY';
+  const header =
+    `${verdict} ${explanation.object}#${explanation.relation} @ ${explanation.subject}`;
+  const lines = explanation.path.map((e) => {
+    const mark = e.kind === 'resolve' ? '·' : e.kind === 'memo-hit' ? '⟳' : '⊘';
+    const indent = '  '.repeat(e.depth + 1);
+    const note = e.kind === 'resolve' ? '' : ` (${e.kind})`;
+    const result = e.result ? 'allow' : 'deny';
+    return `${indent}${mark} ${e.object}#${e.relation} @ ${e.subject} → ${result}${note}`;
+  });
+  return [header, ...lines].join('\n');
+}
+
 /** A `Tracer` that keeps the ordered event list and derives stats. */
 export class CollectingTracer implements Tracer {
   /** The ordered list of recorded events. */

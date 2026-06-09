@@ -23,7 +23,8 @@ import {
   type SessionStore,
 } from '@/store/session.ts';
 import { DEFAULT_MAX_DEPTH, type EvalCtx } from '@/eval/context.ts';
-import type { Tracer } from '@/eval/trace.ts';
+import { CollectingTracer } from '@/eval/trace.ts';
+import type { Explanation, Tracer } from '@/eval/trace.ts';
 import { EvalError } from '@/eval/errors.ts';
 import { check as evalCheck } from '@/eval/check.ts';
 import { expand as evalExpand } from '@/eval/expand.ts';
@@ -109,6 +110,9 @@ export interface Engine {
   delete(tuples: readonly TupleInput[]): Promise<ConsistencyToken>;
   /** Resolve whether `subject` holds `relation` on `object` (docs/07). */
   check(request: CheckRequest, consistency?: Consistency): Promise<Outcome<boolean>>;
+  /** Resolve a check AND return a structured {@link Explanation} — the decision plus the resolution path
+   * the engine walked (the §6 tracer surfaced as a why-allowed/why-denied). */
+  explain(request: CheckRequest, consistency?: Consistency): Promise<Outcome<Explanation>>;
   /** Return the shallow userset tree of `object#relation`. */
   expand(request: ExpandRequest, consistency?: Consistency): Promise<Outcome<ExpandTree>>;
   /** Enumerate the objects of a type on which `subject` holds `relation`. */
@@ -206,6 +210,8 @@ export interface TypedEngine<S extends Schema> {
   delete(tuples: readonly TypedTuple<S>[]): Promise<ConsistencyToken>;
   /** Resolve whether `subject` holds `relation` on `object`, all typed against `S`. */
   check(request: TypedCheckRequest<S>, consistency?: Consistency): Promise<Outcome<boolean>>;
+  /** Resolve a check AND return a structured {@link Explanation}, typed against `S`. */
+  explain(request: TypedCheckRequest<S>, consistency?: Consistency): Promise<Outcome<Explanation>>;
   /** Return the shallow userset tree of `object#relation`, typed against `S`. */
   expand(request: TypedExpandRequest<S>, consistency?: Consistency): Promise<Outcome<ExpandTree>>;
   /** Enumerate the objects of `type` on which `subject` holds `relation`, typed against `S`. */
@@ -279,7 +285,11 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
   // repeated reads of the same coordinate into ONE store hit. Transparent to results; matters for D1 latency.
   // §15.5: contextual tuples (if any) ride a read-only `OverlayStore` UNDER the cache; the CEL `context` map
   // rides on the `EvalCtx`. Both default-absent, so the unconditioned path is byte-identical (bare store).
-  const readCtx = (consistency: Consistency, request?: RequestContext): EvalCtx => {
+  const readCtx = (
+    consistency: Consistency,
+    request?: RequestContext,
+    tracer: Tracer | undefined = options.tracer,
+  ): EvalCtx => {
     const sessionStore = store.session(consistency).store;
     const extra = request?.contextualTuples;
     const base = extra !== undefined && extra.length > 0
@@ -289,7 +299,7 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
       model,
       store: new RequestCache(base),
       maxDepth,
-      tracer: options.tracer,
+      tracer,
       context: request?.context !== undefined
         ? new Map(Object.entries(request.context))
         : undefined,
@@ -322,6 +332,30 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
           relation: request.relation,
           subject: subject.value,
         });
+      }),
+
+    explain: (request, consistency = DEFAULT_CONSISTENCY) =>
+      outcome(async () => {
+        const object = parseObjectRef(request.object);
+        if (!object.ok) throw new EvalError('validation', object.error);
+        const subject = parseSubject(request.subject);
+        if (!subject.ok) throw new EvalError('validation', subject.error);
+        // A one-off CollectingTracer for THIS call (independent of any engine-wide `options.tracer`), so
+        // the explanation is exactly this query's resolution path.
+        const tracer = new CollectingTracer();
+        const decision = await evalCheck(readCtx(consistency, request, tracer), {
+          object: object.value,
+          relation: request.relation,
+          subject: subject.value,
+        });
+        return {
+          object: request.object,
+          relation: request.relation,
+          subject: request.subject,
+          decision,
+          path: tracer.events,
+          stats: tracer.stats,
+        };
       }),
 
     expand: (request, consistency = DEFAULT_CONSISTENCY) =>

@@ -12,7 +12,7 @@ the edge.
   against it.
 - **Trustworthy by construction.** Every release is proven by a five-way differential against
   OpenFGA, SpiceDB, a Datalog oracle, and an independent reference evaluator — plus property tests
-  and fuzzing.
+  and fuzzing. See **[TRUST.md](TRUST.md)**.
 
 > New to relationship-based authorization? Read
 > **[ReBAC & tuples](docs/guide/concepts/rebac-and-tuples.md)** first. Otherwise, start here.
@@ -275,6 +275,46 @@ compile error, not a runtime surprise:
 // ✗ does not compile: 'viewerr' is not a relation of `document`
 await engine.check({ object: 'document:readme', relation: 'viewerr', subject: 'user:anne' });
 ```
+
+## Explain a decision
+
+When you need to know _why_ a check allowed or denied, `explain` returns the decision plus the
+resolution path the engine walked — the same `Result` shape, with a structured `Explanation` value.
+`formatExplanation` renders it for a log or a debug panel:
+
+```ts
+import { assertEquals } from '@std/assert';
+import { defineModel } from '@zts/core/model';
+import { createEngine, formatExplanation } from '@zts/core';
+
+const engine = createEngine(defineModel((t) => ({
+  user: t.type(),
+  group: t.type({ member: t.assign('user', 'group#member') }),
+  document: t.type({ viewer: t.assign('user', 'group#member') }),
+})));
+
+await engine.write([
+  { object: 'group:eng', relation: 'member', subject: 'user:anne' },
+  { object: 'document:readme', relation: 'viewer', subject: 'group:eng#member' },
+]);
+
+const explained = await engine.explain({
+  object: 'document:readme',
+  relation: 'viewer',
+  subject: 'user:anne',
+});
+
+if (explained.ok) {
+  assertEquals(explained.value.decision, true);
+  console.log(formatExplanation(explained.value));
+  // ALLOW document:readme#viewer @ user:anne
+  //     · group:eng#member @ user:anne → allow
+  //   · document:readme#viewer @ user:anne → allow
+}
+```
+
+The path is the sequence of sub-checks the engine evaluated (indented by hop depth), each tagged
+with how it resolved — freshly computed, a memo hit, or fenced by a cycle.
 
 ## Where to next
 
