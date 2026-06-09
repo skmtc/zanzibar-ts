@@ -1,11 +1,11 @@
 # Quickstart — `@zts/core`
 
-> **Status: ASPIRATIONAL — this is the target developer experience driving Phase 16, not the shipped API yet.**
-> It is written as if the typed builder (16.2) and type-safe queries (16.3) already exist, so it can serve as
-> the design spec: if a snippet here is awkward to make true, the API is wrong — fix the API, not the prose.
-> Once 16.2/16.3 land, every ` ```ts ` block below becomes a real example wired into `deno test --doc` (16.4),
-> and this file becomes the shipped README/quickstart. The **"What's real today"** section at the bottom maps
-> each piece to the current reality and the slice that delivers it.
+> **Status: SHIPPED (Phase 16.1–16.4).** This file was the aspirational design spec that drove Phase 16; the DX
+> it describes is now real. The shipped, executable quickstart lives in the repo-root **`README.md`** (every
+> ` ```ts ` block there runs under `deno test --doc`), with how-to recipes in `docs/guide/recipes/` and
+> conceptual explanation in `docs/guide/concepts/`. This file is kept as the design-history record (the
+> documentation-driven-design artifact); for the live docs, start at the README. The **"What's real today"**
+> table at the bottom is now fully ticked.
 
 A TypeScript-native, Zanzibar-style **relationship-based authorization** engine. It runs **in-process** — a
 check is a ~microsecond function call, not a network round-trip — and bundles to ~29KB for Cloudflare Workers
@@ -181,7 +181,7 @@ This quickstart is the **target**. Against the current `0.0.0`:
 | `import { createEngine } from "@zts/core"` | per-path imports (`@zts/core/engine`); exports map leaks test shims | **16.1** curated `mod.ts` |
 | `defineModel((t) => …)` typed builder | ✅ real at `@zts/core/model` (runtime-equivalent to `buildModel(json)`) | **16.2** typed model builder (done) |
 | type-safe `check`/`list`/`listUsers` over the model | ✅ real (floor): `createEngine(defineModel(...))` checks object-type + relation; per-relation subject-type (the ceiling) is a follow-up | **16.3** type-flow into queries (done) |
-| this file as a tested README | internal design docs only; no user quickstart | **16.4** Diátaxis docs + `deno test --doc` |
+| this file as a tested README | ✅ shipped: repo-root `README.md` + `docs/guide/{recipes,concepts}` + a runnable `examples/`, all under `deno test --doc` | **16.4** Diátaxis docs + `deno test --doc` (done) |
 | `TRUST.md` | the five-way story lives only in `docs/08` | **16.5** trust page |
 
 What **already works today** (the substance the DX wraps): the engine, all of C1–C11 + conditions, `check` /
