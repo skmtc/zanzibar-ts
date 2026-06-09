@@ -52,15 +52,11 @@ model. For models authored fresh, prefer the typed
 makes your queries [type-safe](../../../README.md#type-safety).
 
 ```sh
-# @zts/dsl wraps @openfga/syntax-transformer, which has an UNDECLARED runtime dependency on
-# @openfga/sdk (it `require()`s the SDK internally but lists it in neither dependencies nor
-# peerDependencies — an upstream packaging bug). You must add the SDK yourself, pinned to the
-# version @zts/dsl is verified against:
-deno add jsr:@zts/dsl npm:@openfga/sdk@0.9.6      # Deno        (once published)
-npx jsr add @zts/dsl && npm i @openfga/sdk@0.9.6  # Node / Bun  (once published)
+deno add jsr:@zts/dsl jsr:@zts/core      # Deno        (once published)
+npx jsr add @zts/dsl @zts/core           # Node / Bun  (once published)
 ```
 
-> Without `@openfga/sdk` present, the first call into `modelFromDsl`/`dslToJson` throws
-> `Cannot find module '@openfga/sdk/dist/utils'`. `@zts/core` and `@zts/model` have **no** such requirement —
-> this is specific to the DSL bridge. Like `@zts/core`, `@zts/dsl` is **pre-release and not yet on public JSR**;
-> use it from a local checkout / private registry for now.
+> `@zts/dsl` bundles `@openfga/sdk` into its dependency closure (via a side-effect import) to work around an
+> upstream bug: `@openfga/syntax-transformer` `require()`s the SDK internally but declares it in neither its
+> `dependencies` nor `peerDependencies`. So the install above is self-contained — no manual peer to add.
+> `@zts/dsl` is **pre-release and not yet on public JSR**; use it from a local checkout / private registry for now.
