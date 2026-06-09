@@ -8,7 +8,7 @@
     "fmt": "deno fmt",
     "fmt:check": "deno fmt --check",
     "doc:lint": "deno doc --lint core/mod.ts dsl/mod.ts",
-    "test:doc": "deno test --doc core/mod.ts core/model/define.ts dsl/mod.ts README.md docs/guide/concepts/*.md docs/guide/recipes/*.md",
+    "test:doc": "deno test --doc core/mod.ts core/model/define.ts dsl/mod.ts README.md docs/guide/concepts/*.md docs/guide/recipes/*.md docs/guide/reference/*.md docs/guide/deploy/*.md",
     "example": "deno run examples/quickstart.ts",
     "verify": "deno task fmt:check && deno task lint && deno task check && deno task doc:lint && deno task test && deno task test:doc && deno task example",
     "oracles:up": "docker compose up -d --wait",
