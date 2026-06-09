@@ -52,6 +52,9 @@ model. For models authored fresh, prefer the typed
 makes your queries [type-safe](../../../README.md#type-safety).
 
 ```sh
-deno add jsr:@zts/dsl      # Deno
-npx jsr add @zts/dsl       # Node / Bun
+deno add jsr:@zts/dsl      # Deno        (once published)
+npx jsr add @zts/dsl       # Node / Bun  (once published)
 ```
+
+> Like `@zts/core`, `@zts/dsl` is **pre-release and not yet on JSR** — use it from a local checkout for now
+> (point your import map at `dsl/mod.ts`).

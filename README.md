@@ -19,9 +19,16 @@ the edge.
 
 ## Install
 
+> **Status: pre-release — not yet published to JSR.** The commands below are the intended install
+> _once it is_. Until then, use it from a local checkout: clone this repo and point your import map
+> at `core/mod.ts`, e.g. in your `deno.json` —
+> `"imports": { "@zts/core": "../zanzibar-ts/core/mod.ts", "@zts/core/model":
+> "../zanzibar-ts/core/model/define.ts" }`.
+> Every example below is run in this repo's CI against exactly that surface.
+
 ```sh
-deno add jsr:@zts/core      # Deno
-npx jsr add @zts/core       # Node / Bun
+deno add jsr:@zts/core      # Deno        (once published)
+npx jsr add @zts/core       # Node / Bun  (once published)
 ```
 
 ## Quickstart
@@ -333,5 +340,16 @@ with how it resolved — freshly computed, a memo hit, or fenced by a cycle.
 
 The quickstart uses the default in-memory store. On Cloudflare Workers, back the engine with the D1
 store (`import { D1Store } from '@zts/core/store/d1'`) for durable, multi-tenant storage with
-consistency tokens. See the [multi-tenant recipe](docs/guide/recipes/multi-tenant-isolation.md) and
+consistency tokens. See the
+[**Deploy to Cloudflare Workers + D1**](docs/guide/deploy/cloudflare-workers.md) guide, the
+[multi-tenant recipe](docs/guide/recipes/multi-tenant-isolation.md), and the
 [consistency concept](docs/guide/concepts/consistency.md).
+
+## Project
+
+- **[Limits & gotchas](docs/guide/concepts/limits-and-gotchas.md)** — what `@zts/core` deliberately
+  does _not_ do, and the behaviours that surprise newcomers.
+- **[Error reference](docs/guide/reference/errors.md)** — every error category and how decisions vs
+  failures are surfaced.
+- **[TRUST.md](TRUST.md)** — how correctness is proven (and its honest limits).
+- **[SECURITY.md](SECURITY.md)** — reporting a vulnerability. **[LICENSE](LICENSE)** — MIT.

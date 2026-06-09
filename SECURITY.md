@@ -1,0 +1,52 @@
+# Security Policy
+
+`@zts/core` is an **authorization** engine: a bug here can be a privilege-escalation or
+information-disclosure vulnerability, not just a defect. Security reports are taken seriously and
+prioritized over feature work.
+
+## Reporting a vulnerability
+
+**Please do not open a public issue, pull request, or discussion for a suspected vulnerability.**
+Public disclosure before a fix puts every user at risk.
+
+Instead, report it privately by email to *****REMOVED***** with:
+
+- a description of the issue and its impact (e.g. an over-grant — a `check` returning `allow` where
+  it should `deny` — or a non-termination / resource-exhaustion vector);
+- a minimal reproduction: the model (JSON or `defineModel` code), the tuples written, the query, the
+  expected result, and the observed result;
+- the version (`@zts/core` `VERSION`) and runtime (Deno / Node / Workers).
+
+A minimal failing case as a differential against OpenFGA or SpiceDB is the single most useful thing
+you can include — it is exactly the shape the test suite consumes.
+
+## What to expect
+
+This project is **pre-1.0** and maintained without a formal SLA, but the goal is to acknowledge a
+credible report within a few days, confirm or reject it with a reproduction, and ship a fix plus a
+regression test that enters the permanent suite. You will be credited in the release notes unless
+you prefer otherwise.
+
+## Scope
+
+In scope — the things this project treats as security bugs:
+
+- **Over-grant:** any `check` / `listObjects` / `listUsers` that grants access the model does not
+  entail (the highest-severity class — see [`TRUST.md`](TRUST.md)).
+- **Evaluation non-termination or unbounded resource use** from a hostile model or tuple graph (a
+  DoS vector).
+- **A condition (CEL) evaluating incorrectly**, or a fail-open where it should fail closed.
+- **Tenant isolation failure:** one `storeId` observing another's tuples or models.
+
+Out of scope:
+
+- Issues in the read-only reference engines used only as test oracles (`../openfga`, `../spicedb`).
+- Behaviour in the **fenced classes** that is documented as intentional divergence (see
+  [`docs/guide/concepts/limits-and-gotchas.md`](docs/guide/concepts/limits-and-gotchas.md) and
+  `TRUST.md`).
+- Denial of service from sending an unbounded request body to your own deployed Worker (rate-limit
+  at your edge); the engine's own resolution is depth-bounded.
+
+## Supported versions
+
+The latest `0.1.x` release line receives fixes. There is no long-term-support branch pre-1.0.
