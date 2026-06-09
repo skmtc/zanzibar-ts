@@ -321,7 +321,8 @@ with how it resolved — freshly computed, a memo hit, or fenced by a cycle.
 - **How-to recipes** — [GitHub-style repo roles](docs/guide/recipes/github-repo-roles.md) ·
   [time-bound access](docs/guide/recipes/time-bound-access.md) ·
   [multi-tenant isolation](docs/guide/recipes/multi-tenant-isolation.md) ·
-  [write tuples on resource create](docs/guide/recipes/write-on-resource-create.md)
+  [write tuples on resource create](docs/guide/recipes/write-on-resource-create.md) ·
+  [migrate an OpenFGA DSL model](docs/guide/recipes/migrate-from-openfga-dsl.md)
 - **Concepts** — [ReBAC & tuples](docs/guide/concepts/rebac-and-tuples.md) ·
   [the consistency model](docs/guide/concepts/consistency.md) ·
   [caveats & ABAC](docs/guide/concepts/caveats-abac.md)

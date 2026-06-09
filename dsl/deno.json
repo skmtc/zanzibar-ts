@@ -1,0 +1,14 @@
+{
+  "name": "@zts/dsl",
+  "version": "0.1.0",
+  "license": "MIT",
+  "exports": {
+    ".": "./mod.ts"
+  },
+  "imports": {
+    "@/": "./"
+  },
+  "publish": {
+    "exclude": ["**/*.test.ts"]
+  }
+}
