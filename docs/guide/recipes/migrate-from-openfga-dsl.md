@@ -52,9 +52,15 @@ model. For models authored fresh, prefer the typed
 makes your queries [type-safe](../../../README.md#type-safety).
 
 ```sh
-deno add jsr:@zts/dsl      # Deno        (once published)
-npx jsr add @zts/dsl       # Node / Bun  (once published)
+# @zts/dsl wraps @openfga/syntax-transformer, which has an UNDECLARED runtime dependency on
+# @openfga/sdk (it `require()`s the SDK internally but lists it in neither dependencies nor
+# peerDependencies — an upstream packaging bug). You must add the SDK yourself, pinned to the
+# version @zts/dsl is verified against:
+deno add jsr:@zts/dsl npm:@openfga/sdk@0.9.6      # Deno        (once published)
+npx jsr add @zts/dsl && npm i @openfga/sdk@0.9.6  # Node / Bun  (once published)
 ```
 
-> Like `@zts/core`, `@zts/dsl` is **pre-release and not yet on JSR** — use it from a local checkout for now
-> (point your import map at `dsl/mod.ts`).
+> Without `@openfga/sdk` present, the first call into `modelFromDsl`/`dslToJson` throws
+> `Cannot find module '@openfga/sdk/dist/utils'`. `@zts/core` and `@zts/model` have **no** such requirement —
+> this is specific to the DSL bridge. Like `@zts/core`, `@zts/dsl` is **pre-release and not yet on public JSR**;
+> use it from a local checkout / private registry for now.
