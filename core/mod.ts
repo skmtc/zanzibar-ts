@@ -9,8 +9,9 @@
  * This module is the curated front door — the one sanctioned barrel (every other path is imported directly,
  * e.g. `@zts/core/store/d1` for the Cloudflare D1 store). The headline symbols are {@link buildModel}
  * (OpenFGA JSON → validated {@link Model}), {@link createEngine} ({@link Model} + store → {@link Engine}), and
- * the {@link MemoryStore} default backend; {@link parseOpenFgaModel} hardens an untrusted-JSON boundary. The
- * model is authored as OpenFGA JSON today; the typed `defineModel` builder arrives in a later slice.
+ * the {@link MemoryStore} default backend; {@link parseOpenFgaModel} hardens an untrusted-JSON boundary. For
+ * a TypeScript-native, type-safe authoring experience use the {@link defineModel} builder (also at
+ * `@zts/core/model`), which makes `createEngine` return a schema-typed {@link TypedEngine}.
  *
  * @example A nested-group grant, end to end (in-memory)
  * ```ts
@@ -74,6 +75,7 @@ export type {
 // The schema-typed query surface (§16.3) — `createEngine(defineModel(...))` returns a `TypedEngine<S>`.
 export type {
   AnyRef,
+  RefToSubject,
   RelationOf,
   TypedCheckRequest,
   TypedEngine,
@@ -82,6 +84,7 @@ export type {
   TypedListUsersRequest,
   TypedRequestContext,
   TypedTuple,
+  TypedWriteTuple,
   TypeName,
 } from '@/engine.ts';
 
@@ -92,9 +95,11 @@ export { parseOpenFgaModel } from '@/model/parse.ts';
 // The typed model builder (§16.2) — also at `@zts/core/model`; author models in TypeScript, no OpenFGA JSON.
 export { condition, defineModel, ModelDefinitionError } from '@/model/define.ts';
 export type {
+  AssignableOf,
   AssignRef,
   ConditionSpec,
   DefineModelOptions,
+  RefString,
   Relations,
   RelationSpec,
   Schema,

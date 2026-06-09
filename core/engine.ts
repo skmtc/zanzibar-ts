@@ -8,7 +8,7 @@ import type { ErrorCategory } from '@zts/model/errors';
 import type { ExpandTree } from '@zts/model/expand-tree';
 import { err, ok, type Result } from '@/result.ts';
 import type { Model } from '@/model/types.ts';
-import type { Schema, TypedModel } from '@/model/define.ts';
+import type { AssignableOf, Schema, TypedModel } from '@/model/define.ts';
 import type { Tuple, TupleCondition } from '@/tuple/types.ts';
 import { parseObjectRef, parseSubject } from '@/tuple/tuple.ts';
 import { MemoryStore } from '@/store/memory.ts';
@@ -152,7 +152,8 @@ export interface TypedRequestContext<S extends Schema> {
 }
 
 /** A relationship tuple typed against `S`: `object` is `<T>:<id>`, `relation` is a relation of `T`, `subject`
- * any known-type ref. Distributive over `T` so the relation is checked against the object's actual type. */
+ * any known-type ref. Distributive over `T` so the relation is checked against the object's actual type.
+ * (The §16.3 floor — used for contextual tuples; written tuples use the stricter {@link TypedWriteTuple}.) */
 export type TypedTuple<S extends Schema> = {
   [T in TypeName<S>]: {
     readonly object: `${T}:${string}`;
@@ -161,6 +162,29 @@ export type TypedTuple<S extends Schema> = {
     /** Optional condition (§15) the tuple is written `with`. */
     readonly condition?: TupleCondition;
   };
+}[TypeName<S>];
+
+/** Map a directly-assignable ref string to the subject form a tuple writes (the §16.3 ceiling): a wildcard
+ * `'user:*'` stays literal, a userset `'group#member'` becomes `group:<id>#member`, and a plain type `'user'`
+ * becomes `user:<id>`. Distributes over a union of refs; `never` (a non-assignable relation) maps to `never`. */
+export type RefToSubject<A extends string> = A extends `${infer Ty}:*` ? `${Ty}:*`
+  : A extends `${infer Ty}#${infer Rel}` ? `${Ty}:${string}#${Rel}`
+  : `${A}:${string}`;
+
+/** A WRITTEN tuple typed against `S` (the §16.3 ceiling): like {@link TypedTuple} but `subject` is constrained
+ * PER RELATION to the subject forms that relation actually declares as directly-assignable. Distributive over
+ * both the object type `T` and its relation `R`, so writing `document:x#editor` only accepts `editor`'s
+ * declared subject types — and a computed/arrow relation (no assignable refs) accepts `never` (not writable). */
+export type TypedWriteTuple<S extends Schema> = {
+  [T in TypeName<S>]: {
+    [R in RelationOf<S, T>]: {
+      readonly object: `${T}:${string}`;
+      readonly relation: R;
+      readonly subject: RefToSubject<AssignableOf<S[T]['relations'][R]>>;
+      /** Optional condition (§15) the tuple is written `with`. */
+      readonly condition?: TupleCondition;
+    };
+  }[RelationOf<S, T>];
 }[TypeName<S>];
 
 /** A `check` query typed against `S` (relation checked against the object's type). */
@@ -204,10 +228,11 @@ export type TypedListUsersRequest<S extends Schema> =
 /** The schema-typed engine surface (§16.3): identical to {@link Engine} at runtime, but every query is
  * constrained by the authored schema `S` so an invalid `(type, relation, subject-type)` is a compile error. */
 export interface TypedEngine<S extends Schema> {
-  /** Persist tuples (each typed against `S`); returns a {@link ConsistencyToken} covering the write. */
-  write(tuples: readonly TypedTuple<S>[]): Promise<ConsistencyToken>;
-  /** Remove tuples (each typed against `S`); returns a {@link ConsistencyToken} covering the delete. */
-  delete(tuples: readonly TypedTuple<S>[]): Promise<ConsistencyToken>;
+  /** Persist tuples (each typed against `S`, with `subject` constrained to the relation's declared assignable
+   * types — the §16.3 ceiling); returns a {@link ConsistencyToken} covering the write. */
+  write(tuples: readonly TypedWriteTuple<S>[]): Promise<ConsistencyToken>;
+  /** Remove tuples (each typed against `S`, subject per relation); returns a {@link ConsistencyToken}. */
+  delete(tuples: readonly TypedWriteTuple<S>[]): Promise<ConsistencyToken>;
   /** Resolve whether `subject` holds `relation` on `object`, all typed against `S`. */
   check(request: TypedCheckRequest<S>, consistency?: Consistency): Promise<Outcome<boolean>>;
   /** Resolve a check AND return a structured {@link Explanation}, typed against `S`. */

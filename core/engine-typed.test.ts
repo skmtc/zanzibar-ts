@@ -16,6 +16,19 @@ const authz = defineModel((t) => ({
   }),
 }));
 
+// §16.3 ceiling — distinct assignable subject types per relation, incl. a wildcard, a userset, and a
+// computed-only (non-writable) relation.
+const acl = defineModel((t) => ({
+  user: t.type(),
+  team: t.type({ member: t.assign('user') }),
+  doc: t.type({
+    owner: t.assign('user'), // accepts user:<id>
+    shared: t.assign('user:*'), // accepts ONLY the wildcard user:*
+    teamGrant: t.assign('team#member'), // accepts ONLY the userset team:<id>#member
+    viewer: t.from('owner'), // computed ⇒ NOT directly writable (subject: never)
+  }),
+}));
+
 Deno.test('§16.3 typed engine — valid queries compile and behave identically', async () => {
   const engine = createEngine(authz); // inferred TypedEngine<S>
 
@@ -43,6 +56,32 @@ Deno.test('§16.3 typed engine — valid queries compile and behave identically'
   );
   const expanded = await engine.expand({ object: 'document:readme', relation: 'editor' });
   assertEquals(expanded.ok, true);
+});
+
+Deno.test('§16.3 ceiling — per-relation subject typing is erased at runtime (wildcard + userset writes)', async () => {
+  const engine = createEngine(acl);
+  await engine.write([
+    { object: 'doc:a', relation: 'owner', subject: 'user:anne' },
+    { object: 'doc:a', relation: 'shared', subject: 'user:*' }, // wildcard-only relation
+    { object: 'team:eng', relation: 'member', subject: 'user:bob' },
+    { object: 'doc:a', relation: 'teamGrant', subject: 'team:eng#member' }, // userset-only relation
+  ]);
+
+  // owner ⇒ viewer (computed) resolves
+  assertEquals(
+    await engine.check({ object: 'doc:a', relation: 'viewer', subject: 'user:anne' }),
+    { ok: true, value: true },
+  );
+  // the wildcard grants any user
+  assertEquals(
+    await engine.check({ object: 'doc:a', relation: 'shared', subject: 'user:zed' }),
+    { ok: true, value: true },
+  );
+  // the team userset grants its members
+  assertEquals(
+    await engine.check({ object: 'doc:a', relation: 'teamGrant', subject: 'user:bob' }),
+    { ok: true, value: true },
+  );
 });
 
 // Compile-time constraints (§16.3). This function is NEVER called — it exists only so `deno check` type-checks
@@ -83,10 +122,46 @@ function _typeConstraints() {
   // @ts-expect-error — 'nope' is not a relation of `document`
   engine.expand({ object: 'document:readme', relation: 'nope' });
 
-  // write — typed tuples
+  // write — typed tuples (floor: object type + relation)
   engine.write([{ object: 'document:readme', relation: 'editor', subject: 'user:bob' }]);
   // @ts-expect-error — 'member' is not a relation of `document`
   engine.write([{ object: 'document:readme', relation: 'member', subject: 'user:bob' }]);
   // @ts-expect-error — 'ghost' is not a declared type
   engine.write([{ object: 'ghost:1', relation: 'editor', subject: 'user:bob' }]);
+
+  // write — §16.3 CEILING: subject constrained to the relation's declared assignable types.
+  // `document.editor` is `[user]` only — a group userset is NOT assignable to it:
+  // @ts-expect-error — editor accepts `user:<id>`, not a `group#member` userset
+  engine.write([{ object: 'document:readme', relation: 'editor', subject: 'group:eng#member' }]);
+  // `document.viewer` is `[user, group#member]` — both forms are accepted:
+  engine.write([{ object: 'document:readme', relation: 'viewer', subject: 'user:anne' }]);
+  engine.write([{ object: 'document:readme', relation: 'viewer', subject: 'group:eng#member' }]);
+  // `group.member` accepts a nested-group userset:
+  engine.write([{ object: 'group:eng', relation: 'member', subject: 'group:staff#member' }]);
+}
+
+// §16.3 ceiling, exercised on the `acl` schema (wildcard / userset / computed relations).
+function _ceilingConstraints() {
+  const engine = createEngine(acl);
+
+  // owner is `[user]`: a plain user id is fine; a userset or a wrong type is not.
+  engine.write([{ object: 'doc:a', relation: 'owner', subject: 'user:anne' }]);
+  // @ts-expect-error — owner accepts `user:<id>`, not a `team#member` userset
+  engine.write([{ object: 'doc:a', relation: 'owner', subject: 'team:eng#member' }]);
+  // @ts-expect-error — owner accepts `user:<id>`, not a `doc` ref
+  engine.write([{ object: 'doc:a', relation: 'owner', subject: 'doc:b' }]);
+
+  // shared is `[user:*]` (wildcard ONLY): the wildcard is accepted, a concrete user is not.
+  engine.write([{ object: 'doc:a', relation: 'shared', subject: 'user:*' }]);
+  // @ts-expect-error — shared accepts only the wildcard `user:*`, not a concrete `user:<id>`
+  engine.write([{ object: 'doc:a', relation: 'shared', subject: 'user:anne' }]);
+
+  // teamGrant is `[team#member]` (userset ONLY): the userset is accepted, a plain user is not.
+  engine.write([{ object: 'doc:a', relation: 'teamGrant', subject: 'team:eng#member' }]);
+  // @ts-expect-error — teamGrant accepts only the `team#member` userset, not a concrete `user:<id>`
+  engine.write([{ object: 'doc:a', relation: 'teamGrant', subject: 'user:anne' }]);
+
+  // viewer is computed (`from('owner')`) ⇒ no assignable types ⇒ NOT directly writable (subject: never).
+  // @ts-expect-error — viewer is a computed relation and accepts no directly-written subject
+  engine.write([{ object: 'doc:a', relation: 'viewer', subject: 'user:anne' }]);
 }

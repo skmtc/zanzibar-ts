@@ -27,13 +27,20 @@ import type { CelType, Model } from '@/model/types.ts';
  * conditioned grant, a {@link WithRef} from `t.with(...)`. */
 export type AssignRef = string | WithRef;
 
-/** A conditioned assignable reference (`[<type> with <condition>]`), produced by `t.with(type, condition)`. */
-export interface WithRef {
+/** A conditioned assignable reference (`[<type> with <condition>]`), produced by `t.with(type, condition)`.
+ * Carries its assignable type string `T` as a type parameter so §16.3 can constrain written subjects. */
+export interface WithRef<T extends string = string> {
   /** The type string being assigned (`'user'` / `'group#member'` / `'user:*'`). */
-  readonly type: string;
+  readonly type: T;
   /** The name of the condition that must hold for a matching tuple to grant. */
   readonly condition: string;
 }
+
+/** The directly-assignable ref string(s) of a toolkit ref — a type string as-is, or the `type` of a
+ * {@link WithRef}. This is what a relation built from the ref accepts as a directly-written subject (§16.3). */
+export type RefString<Ref extends AssignRef> = Ref extends WithRef<infer T> ? T
+  : Ref extends string ? Ref
+  : never;
 
 /** The internal tagged rewrite node a {@link RelationSpec} wraps. */
 type RelNode =
@@ -46,18 +53,29 @@ type RelNode =
 
 /** A relation's definition as produced by the toolkit (`t.assign`/`from`/`arrow`/`or`/`and`/`butNot`).
  * An opaque token — pass it as a relation value to `t.type({ ... })`; do not inspect or build it directly.
- * (The rewrite node it stands for is held in a module-private map, so the public type stays opaque.) */
-export interface RelationSpec {
+ * (The rewrite node it stands for is held in a module-private map, so the public type stays opaque.)
+ *
+ * The type parameter `A` is a PHANTOM (never present at runtime): it carries the relation's
+ * directly-assignable subject refs so §16.3 can type the subject of a written tuple per relation. */
+export interface RelationSpec<A extends string = string> {
   /** Brand only — the actual rewrite node is held out-of-band (keyed by this token). */
   readonly kind: 'relation-spec';
+  /** Phantom only (§16.3) — the directly-assignable subject refs; absent at runtime. */
+  readonly __assignable?: A;
 }
+
+/** Extract the assignable-ref phantom `A` from a {@link RelationSpec} (`never` for a computed/arrow relation,
+ * which accepts no directly-written subject). Distributes over a union of specs. */
+export type AssignableOf<Spec extends RelationSpec> = Spec extends RelationSpec<infer A> ? A
+  : never;
 
 /** The rewrite node behind each opaque {@link RelationSpec}, kept out of the public type to keep it opaque. */
 const NODES = new WeakMap<RelationSpec, RelNode>();
 
-/** Mint an opaque {@link RelationSpec} for a rewrite node. */
-function rel(node: RelNode): RelationSpec {
-  const spec: RelationSpec = { kind: 'relation-spec' };
+/** Mint an opaque {@link RelationSpec} for a rewrite node. The phantom `A` is supplied by the caller's
+ * return-type context (the toolkit combinators); at runtime the token is the same regardless of `A`. */
+function rel<A extends string = string>(node: RelNode): RelationSpec<A> {
+  const spec: RelationSpec<A> = { kind: 'relation-spec' };
   NODES.set(spec, node);
   return spec;
 }
@@ -105,21 +123,31 @@ export interface Toolkit {
   type(): TypeSpec<Record<string, never>>;
   /** Define an object type with the given relations. */
   type<R extends Relations>(relations: R): TypeSpec<R>;
-  /** A directly-assignable relation (`[user]` / `[group#member]` / `[user:*]` / `[user with cond]`). */
-  assign(...refs: readonly AssignRef[]): RelationSpec;
-  /** Reuse another relation on the same object (OpenFGA's computed userset). */
-  from(relation: string): RelationSpec;
+  /** A directly-assignable relation (`[user]` / `[group#member]` / `[user:*]` / `[user with cond]`). The
+   * assignable refs are captured (phantom) so §16.3 can type a written subject against this relation. */
+  assign<const Refs extends readonly AssignRef[]>(
+    ...refs: Refs
+  ): RelationSpec<RefString<Refs[number]>>;
+  /** Reuse another relation on the same object (OpenFGA's computed userset). Not directly writable. */
+  from(relation: string): RelationSpec<never>;
   /** Follow `tupleset` to other objects and check `relation` there (the arrow / tuple-to-userset, C9+). */
-  arrow(tupleset: string, relation: string): RelationSpec;
-  /** Union — granted if any child grants. */
-  or(...children: readonly RelationSpec[]): RelationSpec;
+  arrow(tupleset: string, relation: string): RelationSpec<never>;
+  /** Union — granted if any child grants. Assignable refs are the union of the children's. */
+  or<const C extends readonly RelationSpec[]>(
+    ...children: C
+  ): RelationSpec<AssignableOf<C[number]>>;
   /** Intersection — granted only if every child grants. */
-  and(...children: readonly RelationSpec[]): RelationSpec;
+  and<const C extends readonly RelationSpec[]>(
+    ...children: C
+  ): RelationSpec<AssignableOf<C[number]>>;
   /** Exclusion — granted by `base` unless also granted by `subtract`. */
-  butNot(base: RelationSpec, subtract: RelationSpec): RelationSpec;
+  butNot<B extends RelationSpec, Sub extends RelationSpec>(
+    base: B,
+    subtract: Sub,
+  ): RelationSpec<AssignableOf<B> | AssignableOf<Sub>>;
   /** A conditioned assignable reference: `type` granted only while the named `condition` holds (§15).
    * Declare the condition itself in {@link DefineModelOptions.conditions} (via {@link condition}). */
-  with(type: string, condition: string): WithRef;
+  with<T extends string>(type: T, condition: string): WithRef<T>;
 }
 
 /** {@link Toolkit.type} — return a {@link TypeSpec} for an empty type, or one carrying the given relations.
@@ -130,16 +158,57 @@ function defineType(relations?: Relations): TypeSpec<Relations> {
   return relations === undefined ? { relations: {} } : { relations };
 }
 
+// The toolkit combinators as standalone generic functions: each carries the same generic signature as its
+// {@link Toolkit} method, so the phantom assignable-ref type `A` flows out (§16.3). `rel` infers `A` from the
+// return-type context, so no cast is needed.
+
+/** {@link Toolkit.assign}. */
+function assign<const Refs extends readonly AssignRef[]>(
+  ...refs: Refs
+): RelationSpec<RefString<Refs[number]>> {
+  return rel({ kind: 'assign', refs });
+}
+/** {@link Toolkit.from}. */
+function from(relation: string): RelationSpec<never> {
+  return rel({ kind: 'computed', relation });
+}
+/** {@link Toolkit.arrow}. */
+function arrow(tupleset: string, relation: string): RelationSpec<never> {
+  return rel({ kind: 'arrow', tupleset, relation });
+}
+/** {@link Toolkit.or}. */
+function or<const C extends readonly RelationSpec[]>(
+  ...children: C
+): RelationSpec<AssignableOf<C[number]>> {
+  return rel({ kind: 'union', children: children.map(nodeOf) });
+}
+/** {@link Toolkit.and}. */
+function and<const C extends readonly RelationSpec[]>(
+  ...children: C
+): RelationSpec<AssignableOf<C[number]>> {
+  return rel({ kind: 'intersection', children: children.map(nodeOf) });
+}
+/** {@link Toolkit.butNot}. */
+function butNot<B extends RelationSpec, Sub extends RelationSpec>(
+  base: B,
+  subtract: Sub,
+): RelationSpec<AssignableOf<B> | AssignableOf<Sub>> {
+  return rel({ kind: 'exclusion', base: nodeOf(base), subtract: nodeOf(subtract) });
+}
+/** {@link Toolkit.with} (a function name can't be the `with` keyword; bound to `with` in the toolkit). */
+function withRef<T extends string>(type: T, condition: string): WithRef<T> {
+  return { type, condition };
+}
+
 const TOOLKIT: Toolkit = {
   type: defineType,
-  assign: (...refs) => rel({ kind: 'assign', refs }),
-  from: (relation) => rel({ kind: 'computed', relation }),
-  arrow: (tupleset, relation) => rel({ kind: 'arrow', tupleset, relation }),
-  or: (...children) => rel({ kind: 'union', children: children.map(nodeOf) }),
-  and: (...children) => rel({ kind: 'intersection', children: children.map(nodeOf) }),
-  butNot: (base, subtract) =>
-    rel({ kind: 'exclusion', base: nodeOf(base), subtract: nodeOf(subtract) }),
-  with: (type, condition) => ({ type, condition }),
+  assign,
+  from,
+  arrow,
+  or,
+  and,
+  butNot,
+  with: withRef,
 };
 
 /** Declare a named CEL condition over typed parameters, for {@link DefineModelOptions.conditions}.
