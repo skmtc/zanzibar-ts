@@ -119,6 +119,10 @@ curl -X POST https://<worker>/stores/acme/write -d '{
 A conditioned tuple carries `condition`: `{ "object": "...", "relation": "...", "subject": "...",
 "condition": { "name": "unexpired", "context": { "expiry": "2026-12-31T00:00:00Z" } } }`.
 
+> **`written` counts only what was persisted.** Entries in `tuples` that aren't a valid
+> `{object,relation,subject}` triple are **silently dropped** (not rejected), so `written` can be less than
+> the number you sent — compare it against your batch size to catch a malformed entry.
+
 ### 3. Check
 
 ```sh
@@ -175,11 +179,16 @@ curl -X POST https://<worker>/stores/acme/check -d '{
 ## Response & error codes
 
 - **`200`** with `{ allowed }` / `{ objects }` / `{ users }` / `{ token }` on success.
-- **`422`** `{ "error": "<category>" }` when a query is well-formed but can't be evaluated — most commonly
-  `condition_error` (a missing CEL parameter). The body is an [error category](../reference/errors.md).
+- **`422`** `{ "error": "<category>" }` on a read (`check`/`list`/`list-users`) whose query is well-formed but
+  can't be evaluated. The body is an [error category](../reference/errors.md), and **every** read-error
+  category surfaces as 422 — `condition_error` (a missing CEL parameter), `validation` (a malformed
+  `type:id` ref *inside* the query), `max_depth_exceeded`, etc. The Worker does not split these into 4xx
+  variants.
 - **`422`** `{ "error": "<message>" }` when `POST /models` receives an invalid model.
 - **`409`** `{ "error": "no model — POST /models first" }` — you must store a model before reads/writes.
-- **`400`** for a malformed query body; **`404`** unknown route; **`405`** wrong method.
+- **`400`** only when the request `query` is not a `{object,relation,subject}` triple at all (a shape error,
+  distinct from a well-formed triple carrying an unparseable ref, which is `422 validation`); **`404`** unknown
+  route; **`405`** wrong method.
 
 ## Operating notes
 

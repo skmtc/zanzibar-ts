@@ -27,7 +27,7 @@ Every read error and every `ModelError` / thrown engine error carries one of the
 | `relation_not_found` | a referenced **relation** is not defined on the type (e.g. a dangling computed userset) | `buildModel` / `defineModel` |
 | `invalid_tuple` | a tuple is structurally invalid, or written to a non-assignable relation | **thrown** by `write` / `delete` |
 | `max_depth_exceeded` | resolution exceeded the depth cap (`EngineOptions.maxDepth`) — a guard against pathological models | `check`/`list*` |
-| `cycle_detected` | a model or data cycle the engine cannot resolve to a definite answer | model validation (the evaluator otherwise *fences* a cut cycle to `deny`, not an error) |
+| `cycle_detected` | a model or data cycle that cannot resolve to a definite answer | **reserved** — the evaluator fences a cut cycle to `deny` rather than erroring (the §9.3a soundness rule), so `@zts/core` does not currently emit this category |
 | `unsupported` | a construct outside this engine's common core (the fence signal — e.g. out-of-subset CEL) | `buildModel` |
 | `condition_error` | a CEL condition could not be evaluated: a missing/invalid parameter, a type error, or division by zero (§15) | `check`/`list*` over conditioned tuples |
 | `internal` | an unmapped engine failure — should trend to zero; report it (see `SECURITY.md`) | any |
@@ -163,6 +163,11 @@ if (decision.ok) {
   httpStatusFor(decision.error); // map the failure category
 }
 ```
+
+The `httpStatusFor` mapping above is **illustrative** — your edge layer chooses its own policy. Note that the
+bundled Cloudflare Worker (see the [deploy guide](../deploy/cloudflare-workers.md)) takes a simpler line: it
+returns **`422`** for *every* read-error category (it does not distinguish `validation` as `400`), reserving
+`400` for a request whose `query` isn't a `{object,relation,subject}` triple at all.
 
 See also: [caveats & ABAC](../concepts/caveats-abac.md) for `condition_error`, and the
 [limits & gotchas](../concepts/limits-and-gotchas.md) page for what each fence means in practice.
