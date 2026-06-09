@@ -40,6 +40,12 @@
  */
 
 import * as syntaxTransformer from '@openfga/syntax-transformer';
+// `@openfga/syntax-transformer@0.2.1` has an UNDECLARED runtime dependency on `@openfga/sdk` — it does
+// `require('@openfga/sdk/dist/utils')` internally but lists the SDK in neither its `dependencies` nor its
+// `peerDependencies` (an upstream packaging bug). This side-effect import pulls `@openfga/sdk` into THIS
+// package's dependency closure so `@zts/dsl` installs and runs standalone — without it, a fresh consumer's
+// first `modelFromDsl`/`dslToJson` call throws `Cannot find module '@openfga/sdk/dist/utils'`.
+import '@openfga/sdk';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
 import type { ErrorCategory } from '@zts/model/errors';
 import { buildModel } from '@zts/core/model/build';
