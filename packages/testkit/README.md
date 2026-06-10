@@ -1,14 +1,13 @@
 # `@zanzibar-ts/testkit`
 
-The four [`@std/assert`](https://jsr.io/@std/assert)-style assertion functions, implemented over
-Node's `node:assert/strict`: `assertEquals`, `assert` (a narrowing truthiness assertion),
-`assertThrows`, and `assertRejects`. **Zero dependencies**, runner-agnostic (vitest, node:test,
-anything that runs a function), fully typed.
+Four typed, function-style assertions over Node's `node:assert/strict`: `assertEquals` (deep
+structural equality), `assert` (a **narrowing** truthiness assertion), `assertThrows`, and
+`assertRejects`. **Zero dependencies**, runner-agnostic (vitest, `node:test`, anything that runs a
+function — failures are ordinary `AssertionError`s).
 
-It exists because the [zanzibar-ts](https://github.com/skmtc/zanzibar-ts) test suites were written
-in the `@std/assert` vocabulary, and `node:assert/strict` turned out to be signature-compatible —
-this package pins that mapping. Use it if you like `assertEquals(actual, expected)` over matcher
-chains, or are porting Deno-flavored tests to Node.
+It is the assertion vocabulary of the [zanzibar-ts](https://github.com/skmtc/zanzibar-ts) test
+suites, published standalone. Use it if you prefer plain calls — `assertEquals(actual, expected)` —
+over matcher chains.
 
 ```ts
 import { deepStrictEqual } from 'node:assert/strict';

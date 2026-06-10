@@ -6,8 +6,8 @@ packages:
 # `catalog:` protocol (pnpm replaces it with the real range on publish/pack). The two @openfga/*
 # pins are EXACT on purpose: they form a coherent oracle set with the OpenFGA/SpiceDB server
 # versions in docker-compose.yml (CHECKLIST Issue P3) — bump them together, re-baking goldens.
-# (packages/core's `vitest: >=3` PEER range is intentionally NOT cataloged: it is a compatibility
-# statement to consumers, not a workspace tool version.)
+# (packages/core's `vitest: >=4` PEER range is intentionally NOT cataloged: it is a compatibility
+# statement to consumers — a floor matching what CI exercises — not a workspace tool version.)
 catalog:
   '@arethetypeswrong/cli': ^0.18.3
   '@cloudflare/vitest-pool-workers': ^0.16.14

@@ -1,14 +1,14 @@
-// @zanzibar-ts/testkit — the four assert functions this repo uses, over `node:assert/strict`.
-// Signatures kept `@std/assert`-compatible (the repo's original assert vocabulary) so call sites
-// never had to change.
+// @zanzibar-ts/testkit — four typed, function-style assertions over `node:assert/strict`.
+// Plain calls (`assertEquals(actual, expected)`) rather than matcher chains; failures are ordinary
+// `AssertionError`s, so any test runner reports them.
 import { deepStrictEqual, fail, ok } from 'node:assert/strict';
 
-/** Deep structural equality (mirrors `@std/assert` `assertEquals`). */
+/** Deep structural equality (`deepStrictEqual`), `actual` first. */
 export function assertEquals<T>(actual: T, expected: T, msg?: string): void {
   deepStrictEqual(actual, expected, msg);
 }
 
-/** Truthiness assertion that narrows (mirrors `@std/assert` `assert`). */
+/** Truthiness assertion that NARROWS: after `assert(x !== undefined)`, `x` is typed non-undefined. */
 export function assert(expr: unknown, msg?: string): asserts expr {
   ok(expr, msg);
 }
@@ -35,8 +35,8 @@ function assertError<E extends Error>(
   return caught;
 }
 
-/** Mirrors `@std/assert` `assertThrows`: asserts `fn` throws (optionally a specific class whose
- * message includes `msgIncludes`) and returns the thrown value. */
+/** Asserts `fn` throws (optionally a specific class whose message includes `msgIncludes`) and
+ * returns the thrown value. */
 export function assertThrows(fn: () => unknown, msg?: string): unknown;
 export function assertThrows<E extends Error>(
   fn: () => unknown,
@@ -68,8 +68,8 @@ export function assertThrows<E extends Error>(
   );
 }
 
-/** Mirrors `@std/assert` `assertRejects`: asserts the promise (or async fn) rejects (optionally with a
- * specific class whose message includes `msgIncludes`) and returns the rejection value. */
+/** Asserts the promise (or async fn) rejects (optionally with a specific class whose message
+ * includes `msgIncludes`) and returns the rejection value. */
 export function assertRejects(fn: () => Promise<unknown>, msg?: string): Promise<unknown>;
 export function assertRejects<E extends Error>(
   fn: () => Promise<unknown>,

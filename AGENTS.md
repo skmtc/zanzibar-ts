@@ -93,7 +93,7 @@ packages/model/        @zanzibar-ts/model       — shared vocab (OpenFGA JSON t
 packages/core/         @zanzibar-ts/core        — the engine (mod.ts is the curated front door)
 packages/conformance/  @zanzibar-ts/conformance — honest-oracle harness; MUST NOT import @zanzibar-ts/core
 packages/dsl/          @zanzibar-ts/dsl         — opt-in OpenFGA-DSL → model bridge (never in the core bundle)
-packages/testkit/      @zanzibar-ts/testkit     — @std/assert-style asserts over node:assert (published)
+packages/testkit/      @zanzibar-ts/testkit     — function-style asserts over node:assert (published)
 apps/worker/           Cloudflare Worker (HTTP over the engine + D1); bundled via esbuild;
                        owns the D1 deploy SQL (migrations/)
 apps/fuzz/             Jazzer.js/libFuzzer project (fuzzes the bundled engine artifact)

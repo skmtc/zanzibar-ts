@@ -1,12 +1,11 @@
 {
   "name": "@zanzibar-ts/testkit",
   "version": "0.1.0",
-  "description": "@std/assert-style assertions over node:assert/strict — assertEquals, assert (narrowing), assertThrows, assertRejects. Zero dependencies; works in any test runner",
+  "description": "Four typed, function-style assertions over node:assert/strict — assertEquals, assert (narrowing), assertThrows, assertRejects. Zero dependencies; works in any test runner",
   "keywords": [
     "assert",
     "assertions",
     "node-assert",
-    "std-assert",
     "testing"
   ],
   "homepage": "https://github.com/skmtc/zanzibar-ts#readme",

@@ -198,7 +198,7 @@
     "fast-check": "catalog:"
   },
   "peerDependencies": {
-    "vitest": ">=3"
+    "vitest": ">=4"
   },
   "peerDependenciesMeta": {
     "vitest": {
