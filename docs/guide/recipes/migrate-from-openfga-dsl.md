@@ -40,8 +40,8 @@ assertEquals(
 
 `modelFromDsl` throws a `DslError` if the text doesn't parse (`category: 'syntax'`) or if it parses but is
 semantically invalid (a dangling reference, a bad rewrite — carrying the underlying `buildModel` category), so
-a broken model fails loudly at load. Need just the JSON? `dslToJson(dsl)` returns the OpenFGA JSON model
-without validating.
+a broken model fails loudly at load. Need just the JSON? `dslToJson(dsl)` (imported from `@zanzibar-ts/dsl`,
+same as `modelFromDsl`) returns the OpenFGA JSON model without validating.
 
 ## Why this is a separate package
 

@@ -29,8 +29,8 @@ where assurance rests most on judgement, so it is where a bug report is most val
 - **Cyclic membership data** (a tuple graph with a loop — e.g. `group:a#member @ group:b#member` and back).
 - **Wildcard × exclusion** (`[user:*]` combined with a `butNot`).
 
-The evaluator is *sound* on cycles by construction (a cut cycle resolves to **deny**, never an over-grant — the
-§9.3a soundness rule), so these are correctness-of-the-exact-answer fences, not safety holes.
+The evaluator is *sound* on cycles by construction (a cut cycle resolves to **deny**, never an over-grant —
+the engine's cycle-soundness rule), so these are correctness-of-the-exact-answer fences, not safety holes.
 
 ## Behaviours that surprise people
 
@@ -87,8 +87,8 @@ ignored" behaviour. Pin an explicit `model_id` if you need a check evaluated aga
 
 A relation declared `[user:*]` (wildcard) accepts **only** the wildcard subject `user:*` — not a concrete
 `user:anne`; one declared `[group#member]` accepts **only** the `group:…#member` userset — not a plain user.
-The typed builder enforces this at compile time (the §16.3 write typing); at the string boundary a mismatch is
-an `invalid_tuple` throw.
+The typed builder enforces this at compile time; at the string boundary a mismatch is an `invalid_tuple`
+throw.
 
 ### Writes throw; reads return a value
 

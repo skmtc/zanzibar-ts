@@ -1,13 +1,19 @@
 # `@zanzibar-ts/core`
 
-A TypeScript-native, Zanzibar-style **relationship-based authorization** (ReBAC) engine.
+[![ci](https://github.com/skmtc/zanzibar-ts/actions/workflows/ci.yml/badge.svg)](https://github.com/skmtc/zanzibar-ts/actions/workflows/ci.yml)
+[![codeql](https://github.com/skmtc/zanzibar-ts/actions/workflows/codeql.yml/badge.svg)](https://github.com/skmtc/zanzibar-ts/actions/workflows/codeql.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A TypeScript-native, Zanzibar-style **relationship-based authorization** (ReBAC) engine — every
+release gated by a live differential against OpenFGA and SpiceDB.
 
 You describe a permission **model**, store **relationships** (tuples) — _who_ relates _how_ to
 _what_ — and ask **check** / **list** questions. It runs **in-process**: a check is a ~microsecond
-function call, not a network round-trip, and the engine bundles to ~23KB minified (~8KB gzip) for
-Cloudflare Workers and the edge.
+function call, not a network round-trip, and the engine bundles to ~28KB minified (~8KB gzip) for
+Cloudflare Workers and the edge ([measured](docs/guide/reference/benchmarks.md)).
 
-- **In-process / edge.** No server, no network hop — a check is a local function call (~µs).
+- **In-process / edge.** No server, no network hop — a check is a local function call
+  ([~3µs direct, ~17µs for a wide fan-out](docs/guide/reference/benchmarks.md)).
 - **TypeScript-native.** The model is code, authored with a typed builder; queries are type-checked
   against it.
 - **Trustworthy by construction.** Every release is proven by a five-way differential against
@@ -24,6 +30,24 @@ Cloudflare Workers and the edge.
 > New to relationship-based authorization? Read
 > **[ReBAC & tuples](docs/guide/concepts/rebac-and-tuples.md)** first. Otherwise, start here.
 
+## Is this the right tool?
+
+The same honesty that governs [correctness](TRUST.md) applies to fit. **Choose `@zanzibar-ts/core`
+when** your checks happen inside one app or Worker (in-process, function-call latency, zero extra
+infrastructure), you deploy to the edge (Workers + D1), and you want the model in TypeScript —
+type-checked against your queries and versioned with your code.
+
+**Prefer a hosted/standalone engine** ([OpenFGA](https://openfga.dev),
+[SpiceDB](https://authzed.com/spicedb), and friends) **when** many services in several languages
+need one authorization source of truth over the network, you need a **Watch/changefeed** stream
+(deliberately [not offered](docs/guide/concepts/limits-and-gotchas.md)), or your tuple data needs
+horizontally-scaled dedicated storage beyond what your process or a D1 database holds.
+
+The two paths stay connected: the model IR **is** OpenFGA's JSON, and
+[`@zanzibar-ts/dsl`](docs/guide/recipes/migrate-from-openfga-dsl.md) lowers OpenFGA DSL text
+directly — so you can start in-process and migrate to a hosted engine later (or arrive from one)
+without remodeling.
+
 ## Install
 
 > **Status: pre-release — not yet published to npm.** The command below is the intended install
@@ -31,6 +55,10 @@ Cloudflare Workers and the edge.
 > `pnpm build`, then `pnpm pack` inside `packages/core/` (and `packages/dsl/` if you use the DSL) and
 > `npm install <tarball>` in your app. Every example below is run in this repo's CI against exactly
 > that surface.
+>
+> Just experimenting? You don't need the tarball dance: `apps/examples/` already has the packages
+> wired up — drop a `my-experiment.test.ts` there (any docs example pastes straight in) and run
+> `npx vitest run --project playground` from the repo root.
 
 ```sh
 npm install @zanzibar-ts/core       # Node / Bun  (once published)
@@ -210,6 +238,53 @@ assertEquals(
 );
 ```
 
+## Expand — the structure of a relation
+
+Where `listUsers` gives you the flattened _set_ of users, `expand` gives you the _structure_: how
+`object#relation` is composed, one level deep — the natural shape for a permissions panel ("shared
+with anne, and everyone in eng; editors can also view"). The tree mirrors OpenFGA's `Expand`: direct
+subjects appear as a `leaf-users` node, and computed/arrow branches appear as **pointers**
+(`leaf-computed` / `leaf-ttu`) you can expand further on demand:
+
+```ts
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
+import { defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
+
+const engine = createEngine(
+  defineModel((t) => ({
+    user: t.type(),
+    group: t.type({ member: t.assign('user', 'group#member') }),
+    document: t.type({
+      editor: t.assign('user'),
+      viewer: t.or(t.assign('user', 'group#member'), t.from('editor')),
+    }),
+  })),
+);
+
+await engine.write([
+  { object: 'document:readme', relation: 'viewer', subject: 'user:anne' },
+  { object: 'document:readme', relation: 'viewer', subject: 'group:eng#member' },
+  { object: 'document:readme', relation: 'editor', subject: 'user:bob' },
+]);
+
+assertEquals(await engine.expand({ object: 'document:readme', relation: 'viewer' }), {
+  ok: true,
+  value: {
+    kind: 'union',
+    children: [
+      // the direct grants — a whole userset and a concrete user (sorted):
+      { kind: 'leaf-users', users: ['group:eng#member', 'user:anne'] },
+      // a POINTER to the editor branch — expand `document:readme#editor` to resolve it:
+      { kind: 'leaf-computed', userset: 'document:readme#editor' },
+    ],
+  },
+});
+```
+
+The tree is deliberately **shallow** (OpenFGA-shaped): pointers are not auto-resolved, so one call
+stays cheap on a deep model and _you_ choose how far to walk.
+
 ## Conditions (ABAC) — grants that depend on request data
 
 A relationship can carry a **condition**: a [CEL](https://github.com/google/cel-spec) expression
@@ -341,16 +416,19 @@ with how it resolved — freshly computed, a memo hit, or fenced by a cycle.
 
 ## Where to next
 
-- **How-to recipes** — [GitHub-style repo roles](docs/guide/recipes/github-repo-roles.md) ·
+- **How-to recipes** — [protect an HTTP route](docs/guide/recipes/protect-an-http-route.md) ·
+  [GitHub-style repo roles](docs/guide/recipes/github-repo-roles.md) ·
   [time-bound access](docs/guide/recipes/time-bound-access.md) ·
   [multi-tenant isolation](docs/guide/recipes/multi-tenant-isolation.md) ·
   [write tuples on resource create](docs/guide/recipes/write-on-resource-create.md) ·
   [migrate an OpenFGA DSL model](docs/guide/recipes/migrate-from-openfga-dsl.md)
 - **Concepts** — [ReBAC & tuples](docs/guide/concepts/rebac-and-tuples.md) ·
+  [coming from OpenFGA / SpiceDB](docs/guide/concepts/coming-from-openfga-spicedb.md) ·
   [the consistency model](docs/guide/concepts/consistency.md) ·
   [caveats & ABAC](docs/guide/concepts/caveats-abac.md)
-- **API reference** — the JSDoc on the curated `core/mod.ts` surface (every symbol is documented;
-  your editor shows it on hover).
+- **Reference** — [errors](docs/guide/reference/errors.md) ·
+  [benchmarks & bundle size](docs/guide/reference/benchmarks.md) · the API itself is documented as
+  JSDoc on the curated `core/mod.ts` surface (your editor shows it on hover).
 
 ## Persistence, consistency, multi-tenancy
 
@@ -369,5 +447,7 @@ consistency tokens. See the
   failures are surfaced.
 - **[TRUST.md](TRUST.md)** — provenance (AI-authored, verification-first), how correctness is proven, and its honest limits.
 - **[SECURITY.md](SECURITY.md)** — reporting a vulnerability. **[LICENSE](LICENSE)** — MIT.
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** — setup, the gate, and what makes a great correctness
+  report. **[CHANGELOG.md](CHANGELOG.md)** — release history.
 - **[AGENTS.md](AGENTS.md)** — orientation for AI agents (using the library, or working on the
   repo); **[llms.txt](llms.txt)** — a single-load doc index for LLMs.

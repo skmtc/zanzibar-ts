@@ -1,7 +1,24 @@
 {
   "name": "@zanzibar-ts/model",
   "version": "0.1.0",
+  "description": "Shared vocabulary for the zanzibar-ts packages — OpenFGA JSON model types, the expand-tree shape, and the error categories",
+  "keywords": [
+    "authorization",
+    "openfga",
+    "rebac",
+    "types",
+    "zanzibar"
+  ],
+  "homepage": "https://github.com/skmtc/zanzibar-ts#readme",
+  "bugs": {
+    "url": "https://github.com/skmtc/zanzibar-ts/issues"
+  },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/skmtc/zanzibar-ts.git",
+    "directory": "packages/model"
+  },
   "files": [
     "dist"
   ],

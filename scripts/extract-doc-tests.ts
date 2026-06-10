@@ -11,6 +11,9 @@ const OUT_DIR = 'apps/examples/doc-tests';
 
 const MARKDOWN = [
   'README.md',
+  'packages/core/README.md',
+  'packages/dsl/README.md',
+  'packages/model/README.md',
   ...globSync('docs/guide/concepts/*.md'),
   ...globSync('docs/guide/recipes/*.md'),
   ...globSync('docs/guide/reference/*.md'),

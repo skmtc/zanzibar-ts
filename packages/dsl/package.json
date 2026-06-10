@@ -1,7 +1,25 @@
 {
   "name": "@zanzibar-ts/dsl",
   "version": "0.1.1",
+  "description": "OpenFGA DSL → @zanzibar-ts/core model bridge — lower existing OpenFGA DSL text to a validated zanzibar-ts model (a build-time / migration tool, never in the core bundle)",
+  "keywords": [
+    "authorization",
+    "dsl",
+    "migration",
+    "openfga",
+    "rebac",
+    "zanzibar"
+  ],
+  "homepage": "https://github.com/skmtc/zanzibar-ts#readme",
+  "bugs": {
+    "url": "https://github.com/skmtc/zanzibar-ts/issues"
+  },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/skmtc/zanzibar-ts.git",
+    "directory": "packages/dsl"
+  },
   "files": [
     "dist"
   ],

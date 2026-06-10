@@ -66,9 +66,10 @@ const globex = engineForTenant(env, 'globex');
 ```
 
 > The `D1Store` block above needs a live D1 binding, so it is illustrative rather than executed here.
-> Cross-`storeId` isolation against a real D1 is proven by the Worker smoke test (`worker/d1-smoke.test.mjs`,
-> §13): a tuple written under one `storeId` is not visible to a check under another, and per-store model
-> version sequences are independent. The Worker exposes this as `/stores/:storeId/{models,write,check,list}`.
+> Cross-`storeId` isolation against a real D1 is proven by the Worker smoke test
+> (`apps/worker/d1-smoke.test.mjs`): a tuple written under one `storeId` is not visible to a check under
+> another, and per-store model version sequences are independent. The Worker exposes this as
+> `/stores/:storeId/{models,write,check,list}`.
 
 ## Choosing a layer
 

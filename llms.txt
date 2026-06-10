@@ -24,10 +24,12 @@ Key facts an agent should hold while using this library:
 - [ReBAC & tuples](docs/guide/concepts/rebac-and-tuples.md): the mental model — graph reachability, tuples, usersets, how a check resolves.
 - [Caveats & ABAC](docs/guide/concepts/caveats-abac.md): conditions (the CEL subset), missing-param semantics, the trust story.
 - [Consistency model](docs/guide/concepts/consistency.md): tokens, the three read modes, the freshness-floor (not snapshot) non-goal.
+- [Coming from OpenFGA / SpiceDB](docs/guide/concepts/coming-from-openfga-spicedb.md): vocabulary map + the behavioral differences for migrants.
 - [Limits & gotchas](docs/guide/concepts/limits-and-gotchas.md): the things an agent gets wrong — read this.
 
 ## How-to recipes
 
+- [Protect an HTTP route](docs/guide/recipes/protect-an-http-route.md): authn → check → the 401/403/5xx mapping of a `Result`; framework-agnostic.
 - [GitHub-style repo roles](docs/guide/recipes/github-repo-roles.md): role hierarchy via union, org inheritance via arrow, team grants via usersets.
 - [Time-bound access](docs/guide/recipes/time-bound-access.md): expiring grants with a CEL condition; the `condition_error` case.
 - [Write tuples on resource create](docs/guide/recipes/write-on-resource-create.md): keep the authz graph in sync with your domain.
@@ -37,6 +39,7 @@ Key facts an agent should hold while using this library:
 ## Reference
 
 - [Error reference](docs/guide/reference/errors.md): all nine `ErrorCategory` values and the reads-return-value vs writes-throw contract.
+- [Benchmarks & bundle size](docs/guide/reference/benchmarks.md): measured check/list latency and edge bundle sizes, with the reproduce commands.
 - [Deploy to Cloudflare Workers + D1](docs/guide/deploy/cloudflare-workers.md): wrangler/D1 setup, the Worker HTTP API, model versioning, consistency tokens.
 - API reference: the JSDoc on the curated `packages/core/mod.ts` surface (shown on hover in your editor).
 

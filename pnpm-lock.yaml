@@ -61,6 +61,9 @@ importers:
       '@zanzibar-ts/dsl':
         specifier: workspace:*
         version: link:../../packages/dsl
+      '@zanzibar-ts/model':
+        specifier: workspace:*
+        version: link:../../packages/model
       '@zanzibar-ts/testkit':
         specifier: workspace:*
         version: link:../../packages/testkit

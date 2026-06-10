@@ -49,7 +49,11 @@ Out of scope:
   `TRUST.md`).
 - Denial of service from sending an unbounded request body to your own deployed Worker (rate-limit
   at your edge); the engine's own resolution is depth-bounded.
+- Exposure of an **unauthenticated deployment** of the reference Worker. It ships without auth by
+  design; securing it is a required deployment step — see
+  [the deploy guide](docs/guide/deploy/cloudflare-workers.md#5-secure-the-worker--required-before-real-use).
 
 ## Supported versions
 
-The latest `0.1.x` release line receives fixes. There is no long-term-support branch pre-1.0.
+The project is **pre-release** (not yet published to npm); fixes land on `main`. Once published, the
+latest release line receives fixes — there will be no long-term-support branch pre-1.0.

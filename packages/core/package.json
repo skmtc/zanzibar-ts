@@ -1,7 +1,29 @@
 {
   "name": "@zanzibar-ts/core",
   "version": "0.1.0",
+  "description": "TypeScript-native, Zanzibar-style ReBAC authorization engine — in-process ~µs checks, a typed model builder, conditions (CEL/ABAC), and a D1 store for Cloudflare Workers",
+  "keywords": [
+    "abac",
+    "access-control",
+    "authorization",
+    "cloudflare-workers",
+    "edge",
+    "fine-grained-authorization",
+    "openfga",
+    "permissions",
+    "rebac",
+    "zanzibar"
+  ],
+  "homepage": "https://github.com/skmtc/zanzibar-ts#readme",
+  "bugs": {
+    "url": "https://github.com/skmtc/zanzibar-ts/issues"
+  },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/skmtc/zanzibar-ts.git",
+    "directory": "packages/core"
+  },
   "files": [
     "dist"
   ],

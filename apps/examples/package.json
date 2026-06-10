@@ -10,6 +10,7 @@
   "dependencies": {
     "@zanzibar-ts/core": "workspace:*",
     "@zanzibar-ts/dsl": "workspace:*",
+    "@zanzibar-ts/model": "workspace:*",
     "@zanzibar-ts/testkit": "workspace:*"
   }
 }

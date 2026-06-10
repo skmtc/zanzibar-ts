@@ -1,0 +1,7 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability (over-grant, non-termination, tenant leak)
+    url: https://github.com/skmtc/zanzibar-ts/security/advisories/new
+    about: >-
+      Please do NOT open a public issue for a suspected vulnerability — report it privately here
+      (see SECURITY.md). An over-grant is a security issue, not a bug report.
