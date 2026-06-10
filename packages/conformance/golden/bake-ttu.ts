@@ -1,6 +1,6 @@
 // Script: bake the C9–C11 (TTU) fixtures' goldens from live OpenFGA into ttu.golden.json.
-// Run with the oracle up:
-//   deno run --allow-net --allow-env --allow-write conformance/golden/bake-ttu.ts
+// Run from the repo root with the oracle up:
+//   node packages/conformance/golden/bake-ttu.ts
 // Commit the resulting JSON; the offline replay test then grounds the reference + ours in OpenFGA's
 // own TTU answers (no Docker on the fast lane).
 

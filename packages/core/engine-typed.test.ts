@@ -1,7 +1,7 @@
 // §16.3 — the schema authored via `defineModel` flows through `createEngine` so every query is type-checked
 // against it. Two halves: (1) a RUNTIME test that valid typed calls behave identically to the string surface
 // (typing is erased), and (2) a compile-time `_typeConstraints` function — never executed — whose
-// `// @ts-expect-error` lines fail `deno check` if an invalid `(type, relation, subject-type)` ever compiles.
+// `// @ts-expect-error` lines fail `tsc` if an invalid `(type, relation, subject-type)` ever compiles.
 
 import { test } from 'vitest';
 import { assertEquals } from '@zanzibar-ts/testkit';
@@ -85,7 +85,7 @@ test('§16.3 ceiling — per-relation subject typing is erased at runtime (wildc
   );
 });
 
-// Compile-time constraints (§16.3). This function is NEVER called — it exists only so `deno check` type-checks
+// Compile-time constraints (§16.3). This function is NEVER called — it exists only so `tsc` type-checks
 // its body. Each `// @ts-expect-error` asserts that the following invalid call does NOT type-check; if the
 // typing ever loosened enough to let one compile, the unused directive would itself become an error.
 // (Named with a leading underscore so it is intentionally never called — only type-checked.)

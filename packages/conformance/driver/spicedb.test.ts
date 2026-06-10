@@ -89,7 +89,7 @@ if (oraclesEnabled()) {
 }
 
 // Offline fast lane: register an explicit skip so the file is not empty (vitest rejects
-// test files that register nothing; Deno reported these as ignored).
+// test files that register nothing).
 if (!oraclesEnabled()) {
   test.skip('requires live oracles (ORACLES=1)', () => {});
 }

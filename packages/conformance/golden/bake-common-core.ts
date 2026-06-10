@@ -1,6 +1,6 @@
 // Script: bake the C1–C8 fixtures' goldens from live OpenFGA into common-core.golden.json.
-// Run with the oracle up:
-//   deno run --allow-net --allow-env --allow-write conformance/golden/bake-common-core.ts
+// Run from the repo root with the oracle up:
+//   node packages/conformance/golden/bake-common-core.ts
 // Commit the resulting JSON; the offline replay test then checks the reference against it.
 
 import { writeFile } from 'node:fs/promises';

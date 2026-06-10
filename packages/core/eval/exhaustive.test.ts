@@ -6,9 +6,8 @@
 //
 // `core → conformance` import IN A TEST (reference + the deterministic model builder) — allowed; the
 // honest-oracle boundary forbids the engine RUNTIME from importing conformance, not the test suite.
-// Offline, no Docker; sized to run in the fast lane (`deno task test`). The default scope keeps the
-// sweep well under a second; a wider scope is available via `EXHAUSTIVE=1` (heavy lane) — read through a
-// permission QUERY so the fast lane needs no `--allow-env`.
+// Offline, no Docker; sized to run in the fast lane (`pnpm test`). The default scope keeps the
+// sweep well under a second; a wider scope is available via `EXHAUSTIVE=1` (heavy lane).
 
 import { test } from 'vitest';
 import { assert, assertEquals } from '@zanzibar-ts/testkit';

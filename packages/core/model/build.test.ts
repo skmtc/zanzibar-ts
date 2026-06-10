@@ -139,7 +139,7 @@ function nestedUnion(depth: number): OpenFgaJsonModel {
       { type: 'user' },
       {
         type: 'doc',
-        // deno-lint-ignore no-explicit-any -- intentionally a deeply-nested rewrite for the overflow guard
+        // intentionally a deeply-nested untyped rewrite for the overflow guard (tests may use `as`)
         relations: { x: rewrite as any },
         metadata: { relations: { x: { directly_related_user_types: [{ type: 'user' }] } } },
       },

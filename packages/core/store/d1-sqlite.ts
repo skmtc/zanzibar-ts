@@ -1,6 +1,6 @@
 // A `node:sqlite`-backed `D1Database` shim for testing `D1Store` (CHECKLIST §3.3 D1 step). Cloudflare D1 IS
 // SQLite, so an in-process `node:sqlite` `:memory:` database faithfully exercises the same SQL — letting the
-// existing parameterized contract suite + the store differential run against `D1Store` OFFLINE in Deno, with
+// existing parameterized contract suite + the store differential run against `D1Store` OFFLINE, with
 // no Workers deploy / Miniflare. Production uses the real Workers `D1Database` binding with the same
 // `D1Store` class. Test-support only — never imported by production code or the engine bundle.
 

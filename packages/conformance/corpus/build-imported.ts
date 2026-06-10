@@ -1,6 +1,6 @@
 // Script: import the consolidated corpus, lower DSL→JSON, filter to in-scope C1–C8 + valid cases,
 // write conformance/corpus/imported.json (committed). Run from the repo root:
-//   deno run --allow-read --allow-write --allow-env conformance/corpus/build-imported.ts
+//   node packages/conformance/corpus/build-imported.ts
 // (Reads the read-only clone ../openfga; never writes to it.)
 
 import { readFile, writeFile } from 'node:fs/promises';

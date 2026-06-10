@@ -2,7 +2,7 @@
 // real D1 binding and drives it over HTTP: migrate → POST model → write → check/list, all under tenant-scoped
 // /stores/:storeId/... routes. Validates the whole stack end-to-end (Worker → engine → D1 stores → workerd D1)
 // and the fidelity of the node:sqlite shim (used by the offline contract/differential tests) against the REAL
-// D1 engine. Run: `deno task bundle:worker` then `npm run smoke` (from worker/).
+// D1 engine. Run from the repo root: `pnpm bundle:worker` then `pnpm smoke`.
 import { Miniflare } from 'miniflare';
 import { strict as assert } from 'node:assert';
 import { fileURLToPath } from 'node:url';

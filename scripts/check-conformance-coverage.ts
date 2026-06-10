@@ -14,7 +14,8 @@
 import { readFileSync } from 'node:fs';
 
 // Floor recalibrated for the Node migration (§17.4, 2026-06-10): vitest's v8/AST-aware branch
-// counting is stricter than `deno coverage` (same suite measured 86.6% under Deno, 77.3% under v8).
+// counting is stricter than the previous toolchain's counter (the same suite measured 86.6%
+// before, 77.3% under v8).
 const THRESHOLD = 75;
 const SUMMARY = 'cov-conf/coverage-summary.json';
 

@@ -3,7 +3,7 @@
 // or missing sub-resolution) while preserving the answer slips through. The engine records a resolution
 // trace (`Tracer`); this pins that path for canonical cases against a committed golden (imported as JSON, so
 // the fast lane needs no runtime perms — matching the corpus goldens). A diff — even with the answer
-// unchanged — flags the behavioural drift. Regenerate intentionally with `deno task bake:trace`.
+// unchanged — flags the behavioural drift. Regenerate intentionally with `pnpm bake:trace`.
 
 import { test } from 'vitest';
 import { assertEquals } from '@zanzibar-ts/testkit';
@@ -18,7 +18,7 @@ for (const c of CASES) {
     assertEquals(
       snap,
       golden[c.name],
-      `resolution path drifted for "${c.name}" — review, then regenerate with \`deno task bake:trace\` if intended`,
+      `resolution path drifted for "${c.name}" — review, then regenerate with \`pnpm bake:trace\` if intended`,
     );
   });
 }

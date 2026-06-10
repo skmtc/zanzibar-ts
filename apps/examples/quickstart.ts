@@ -3,9 +3,9 @@
  *
  * Run it from the repo root with:
  *
- *   deno task example
+ *   pnpm example
  *   # or directly:
- *   deno run examples/quickstart.ts
+ *   npx tsx apps/examples/quickstart.ts
  *
  * It defines a model, creates an in-memory engine, writes relationships, and runs check / list / conditioned
  * queries — asserting each result, so this file doubles as a smoke test of the public API surface.

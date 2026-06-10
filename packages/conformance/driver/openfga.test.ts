@@ -8,7 +8,7 @@ import { commonCoreFixtures } from '#fixtures/common-core.ts';
 import { runDifferential, runGolden } from '#run/runner.ts';
 import { oraclesEnabled } from '#run/oracles-enabled.ts';
 
-// All gated: registered only with ORACLES=1 (deno task test:differential) against live OpenFGA.
+// All gated: registered only with ORACLES=1 (`pnpm test:differential`) against live OpenFGA.
 if (oraclesEnabled()) {
   const fixtureSuite: TestSuite = { tests: commonCoreFixtures.map((f) => f.case) };
 
@@ -36,7 +36,7 @@ if (oraclesEnabled()) {
 }
 
 // Offline fast lane: register an explicit skip so the file is not empty (vitest rejects
-// test files that register nothing; Deno reported these as ignored).
+// test files that register nothing).
 if (!oraclesEnabled()) {
   test.skip('requires live oracles (ORACLES=1)', () => {});
 }

@@ -1,10 +1,10 @@
 # Differential-mode oracles (CHECKLIST §1.1, §5.1). OpenFGA (canonical) + SpiceDB (Phase 5 corroboration).
-# Brought up via `deno task oracles:up` (waits for healthy), down via `deno task oracles:down`.
+# Brought up via `pnpm oracles:up` (waits for healthy), down via `pnpm oracles:down`.
 # Versions pinned for reproducibility — part of the reference-engine version matrix (Issues P3).
 services:
   openfga:
     # Pinned default; overridable for the version matrix (CHECKLIST §8.7 / Issue P3):
-    #   OPENFGA_VERSION=v1.16.1 deno task oracles:up && deno task test:differential
+    #   OPENFGA_VERSION=v1.16.1 pnpm oracles:up && pnpm test:differential
     image: openfga/openfga:${OPENFGA_VERSION:-v1.17.0}
     command: run # in-memory datastore (default) — fresh-store-per-case isolation lives in the driver
     ports:
@@ -18,7 +18,7 @@ services:
 
   spicedb:
     image: authzed/spicedb:v1.40.0
-    # In-memory datastore; HTTP gateway enabled so the driver talks REST/fetch (no gRPC SDK in Deno,
+    # In-memory datastore; HTTP gateway enabled so the driver talks REST/fetch (no gRPC SDK needed,
     # consistent with the no-SDK OpenFGA driver). Per-case isolation = schema write + delete-all in the driver.
     command: serve --grpc-preshared-key "zts-dev-key" --http-enabled
     ports:

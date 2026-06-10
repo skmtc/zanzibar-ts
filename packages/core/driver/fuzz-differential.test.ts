@@ -5,9 +5,9 @@
 // differential, so a divergence anyone of the five disagrees on is caught and fast-check shrinks it to a
 // minimal model + tuples + query.
 //
-// HEAVY lane only: gated on `oraclesEnabled()` (ORACLES=1 + --allow-env, the `deno task test:differential`
-// lane). Inert in the offline fast lane — no Docker, no network. Bring up oracles first:
-//   deno task oracles:up && deno task test:differential   (then deno task oracles:down)
+// HEAVY lane only: gated on `oraclesEnabled()` (ORACLES=1, the `pnpm test:differential` lane).
+// Inert in the offline fast lane — no Docker, no network. Bring up oracles first:
+//   pnpm oracles:up && pnpm test:differential   (then pnpm oracles:down)
 // Seed floor via FUZZ_RUNS (default 300; the nightly lane cranks it to several thousand).
 //
 // `core → conformance` import IN A TEST (drivers + generators) — allowed; the honest-oracle boundary
@@ -177,7 +177,7 @@ if (oraclesEnabled()) {
 }
 
 // Offline fast lane: register an explicit skip so the file is not empty (vitest rejects
-// test files that register nothing; Deno reported these as ignored).
+// test files that register nothing).
 if (!oraclesEnabled()) {
   test.skip('requires live oracles (ORACLES=1)', () => {});
 }

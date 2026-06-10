@@ -6,17 +6,18 @@ sample the input space randomly; libFuzzer **evolves inputs from coverage feedba
 builder / evaluator states random generation rarely hits — and it hunts a different bug class (**crashes,
 hangs, stack overflow, OOM** — i.e. robustness / DoS) rather than correctness divergences.
 
-This is an **isolated Node project** — deliberately NOT part of the Deno workspace (`fuzz/` is excluded in the
-root `deno.json`). It fuzzes `engine.mjs`, the same code that ships, bundled from `fuzz/engine-entry.ts`.
+It fuzzes `engine.mjs` — the same code that ships — bundled from `apps/fuzz/engine-entry.ts`. The
+`@jazzer.js/fuzzer` native binding builds during `pnpm install` (it is allowlisted in the root
+`package.json` `onlyBuiltDependencies`); the `corpus/` dirs are gitignored and each target creates
+its own.
 
-## Run
+## Run (from the repo root)
 
 ```sh
-deno task bundle:fuzz          # from zanzibar-ts/ — (re)build fuzz/engine.mjs from @zanzibar-ts/core
-cd fuzz && npm install         # once — pulls Jazzer.js + its libFuzzer binary
-npm run fuzz:build-model       # validation: deep-nesting / stack safety
-npm run fuzz:parse             # tuple/subject parsers on arbitrary strings
-npm run fuzz:evaluator         # check/listObjects on adversarial tuples + queries
+pnpm bundle:fuzz                                          # (re)build apps/fuzz/engine.mjs from @zanzibar-ts/core
+pnpm --filter @zanzibar-ts/fuzz run fuzz:build-model      # validation: deep-nesting / stack safety
+pnpm --filter @zanzibar-ts/fuzz run fuzz:parse            # tuple/subject parsers on arbitrary strings
+pnpm --filter @zanzibar-ts/fuzz run fuzz:evaluator        # check/listObjects on adversarial tuples + queries
 ```
 
 Each target runs `-max_total_time=30`s by default; raise it (or drop `corpus/<target>/`) for a deeper run. A

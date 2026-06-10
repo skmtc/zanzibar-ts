@@ -59,7 +59,8 @@ the docs fall out naturally.
 ### 3. Derive the reference; never hand-write it
 - Put a JSDoc doc-comment on **every public symbol** (the curated `mod.ts` surface). One sentence of intent +
   `@param`/`@returns` + an `@example`.
-- (Deno-era `deno doc --lint` is retired; packaging correctness is gated by publint + attw instead.)
+- (There is no automated doc-lint gate; JSDoc completeness is reviewed on PR. Packaging correctness
+  is gated by publint + attw.)
 - npm consumers see this JSDoc on hover in their editor, and typedoc can produce local
   reference. The reference is then exhaustive-by-construction and can't desync. Hand-maintained API tables are
   forbidden — they rot.

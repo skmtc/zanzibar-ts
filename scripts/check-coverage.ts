@@ -6,8 +6,8 @@
 import { readFileSync } from 'node:fs';
 
 // Floor recalibrated for the Node migration (§17.4, 2026-06-10): vitest's v8/AST-aware branch
-// counting is stricter than `deno coverage` (same suite measured 94.1% under Deno, 87.5% under v8).
-// The gate's job is regression detection against the CURRENT tool's baseline.
+// counting is stricter than the previous toolchain's counter (the same suite measured 94.1%
+// before, 87.5% under v8). The gate's job is regression detection against the CURRENT tool's baseline.
 const THRESHOLD = 85;
 const SUMMARY = 'coverage/coverage-summary.json';
 

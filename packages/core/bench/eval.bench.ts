@@ -1,14 +1,15 @@
-// Microbenchmark harness (CHECKLIST §6.2). Run with: `deno task bench` (or `deno bench core/`).
+// Microbenchmark harness (CHECKLIST §6.2). Run with: `pnpm bench`.
 // Measures `check` / `listObjects` latency over representative models. The deploy thesis is
 // edge/in-process (Cloudflare Workers, capped CPU), so these numbers are a baseline to watch for
 // regressions — not a pass/fail gate (the budget GATE is `core/eval/trace.test.ts`).
 //
-// Baseline (Apple M1 Max, Deno 2.7, 2026-06-04) — indicative, not asserted:
-//   check: direct grant (true)        ~1.6 µs/iter   (~610k/s)
-//   check: direct miss (false)        ~1.9 µs/iter
-//   check: 5-deep computed cascade    ~6.1 µs/iter   (~165k/s)
-//   check: union-of-8 fan-out         ~12.9 µs/iter  (~77k/s)
-//   listObjects: 50 objects           ~84 µs/iter    (~12k/s)
+// Baseline (Apple M1 Max, Node 24, 2026-06-10) — indicative, not asserted; the published numbers
+// live in docs/guide/reference/benchmarks.md:
+//   check: direct grant (true)        ~2.7 µs/iter   (~372k/s)
+//   check: direct miss (false)        ~2.9 µs/iter
+//   check: 5-deep computed cascade    ~7.8 µs/iter   (~129k/s)
+//   check: union-of-8 fan-out         ~17 µs/iter    (~58k/s)
+//   listObjects: 50 objects           ~125 µs/iter   (~8k/s)
 // Single-digit-µs in-process checks leave ample headroom under a Workers CPU budget.
 // Re-record when the evaluator changes materially.
 

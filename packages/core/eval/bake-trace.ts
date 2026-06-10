@@ -1,5 +1,5 @@
 // §9.8 golden baker — regenerates `trace.golden.json` from the current engine behaviour. Run DELIBERATELY
-// after a reviewed change to the resolution path: `deno task bake:trace`. Imported by no test, so it never
+// after a reviewed change to the resolution path: `pnpm bake:trace`. Imported by no test, so it never
 // enters the bundle or the coverage report.
 
 import { writeFile } from 'node:fs/promises';
