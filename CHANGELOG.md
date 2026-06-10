@@ -6,6 +6,15 @@ All notable changes to the `@zanzibar-ts/*` packages. The format follows
 
 ## [Unreleased]
 
+## @zanzibar-ts/core 0.1.1 — 2026-06-10
+
+### Changed
+
+- npm-page refresh: the packaged README no longer shows the pre-release install banner (the
+  `0.1.0` tarball shipped hours before publication status landed in the docs). No engine changes.
+- First release cut by the automated pipeline (version-bump-on-main → full gate incl. the live
+  five-way differential → trusted publishing).
+
 ## 0.1.x — 2026-06-10
 
 The initial public release: `@zanzibar-ts/core@0.1.0` · `@zanzibar-ts/model@0.1.0` ·
