@@ -74,8 +74,7 @@ export interface Explanation {
  */
 export function formatExplanation(explanation: Explanation): string {
   const verdict = explanation.decision ? 'ALLOW' : 'DENY';
-  const header =
-    `${verdict} ${explanation.object}#${explanation.relation} @ ${explanation.subject}`;
+  const header = `${verdict} ${explanation.object}#${explanation.relation} @ ${explanation.subject}`;
   const lines = explanation.path.map((e) => {
     const mark = e.kind === 'resolve' ? '·' : e.kind === 'memo-hit' ? '⟳' : '⊘';
     const indent = '  '.repeat(e.depth + 1);

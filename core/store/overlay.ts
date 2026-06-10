@@ -36,9 +36,11 @@ export class OverlayStore implements TupleStore {
     relation: string,
     subject: Subject,
   ): Promise<TupleCondition | undefined> {
-    const hit = this.#extra.find((t) =>
-      objectRefEqual(t.object, object) && t.relation === relation &&
-      subjectsEqual(t.subject, subject)
+    const hit = this.#extra.find(
+      (t) =>
+        objectRefEqual(t.object, object) &&
+        t.relation === relation &&
+        subjectsEqual(t.subject, subject),
     );
     if (hit !== undefined) return Promise.resolve(hit.condition); // request-supplied edge wins
     return this.#base.conditionFor(object, relation, subject);

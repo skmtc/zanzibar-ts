@@ -41,163 +41,172 @@ const folderViewer = directType('folder', { viewer: [{ type: 'user' }] });
 const c9: TestCase = {
   name: 'c9-ttu-arrow',
   scope: ['C9'],
-  stages: [{
-    model: {
-      json: {
-        schema_version: '1.1',
-        type_definitions: [
-          userType,
-          folderViewer,
-          {
-            type: 'document',
-            relations: { parent: THIS, viewer: arrow('parent', 'viewer') },
-            metadata: {
-              relations: { parent: { directly_related_user_types: [{ type: 'folder' }] } },
+  stages: [
+    {
+      model: {
+        json: {
+          schema_version: '1.1',
+          type_definitions: [
+            userType,
+            folderViewer,
+            {
+              type: 'document',
+              relations: { parent: THIS, viewer: arrow('parent', 'viewer') },
+              metadata: {
+                relations: { parent: { directly_related_user_types: [{ type: 'folder' }] } },
+              },
             },
-          },
-        ],
+          ],
+        },
       },
+      tuples: [
+        { object: 'folder:f1', relation: 'viewer', user: 'user:anne' },
+        { object: 'document:d1', relation: 'parent', user: 'folder:f1' },
+      ],
+      checkAssertions: [
+        {
+          tuple: { object: 'document:d1', relation: 'viewer', user: 'user:anne' },
+          expectation: 'true',
+        }, // via parent folder:f1
+        {
+          tuple: { object: 'document:d1', relation: 'viewer', user: 'user:bob' },
+          expectation: 'false',
+        }, // not a folder viewer
+        {
+          tuple: { object: 'document:d2', relation: 'viewer', user: 'user:anne' },
+          expectation: 'false',
+        }, // no parent tuple
+      ],
+      listObjectsAssertions: [
+        {
+          request: { user: 'user:anne', type: 'document', relation: 'viewer' },
+          expectation: ['document:d1'],
+        },
+      ],
     },
-    tuples: [
-      { object: 'folder:f1', relation: 'viewer', user: 'user:anne' },
-      { object: 'document:d1', relation: 'parent', user: 'folder:f1' },
-    ],
-    checkAssertions: [
-      {
-        tuple: { object: 'document:d1', relation: 'viewer', user: 'user:anne' },
-        expectation: 'true',
-      }, // via parent folder:f1
-      {
-        tuple: { object: 'document:d1', relation: 'viewer', user: 'user:bob' },
-        expectation: 'false',
-      }, // not a folder viewer
-      {
-        tuple: { object: 'document:d2', relation: 'viewer', user: 'user:anne' },
-        expectation: 'false',
-      }, // no parent tuple
-    ],
-    listObjectsAssertions: [
-      {
-        request: { user: 'user:anne', type: 'document', relation: 'viewer' },
-        expectation: ['document:d1'],
-      },
-    ],
-  }],
+  ],
 };
 
 // C10 — direct OR arrow: `define viewer: [user] or viewer from parent`.
 const c10: TestCase = {
   name: 'c10-ttu-union',
   scope: ['C10'],
-  stages: [{
-    model: {
-      json: {
-        schema_version: '1.1',
-        type_definitions: [
-          userType,
-          folderViewer,
-          {
-            type: 'document',
-            relations: {
-              parent: THIS,
-              viewer: { union: { child: [THIS, arrow('parent', 'viewer')] } },
-            },
-            metadata: {
+  stages: [
+    {
+      model: {
+        json: {
+          schema_version: '1.1',
+          type_definitions: [
+            userType,
+            folderViewer,
+            {
+              type: 'document',
               relations: {
-                parent: { directly_related_user_types: [{ type: 'folder' }] },
-                viewer: { directly_related_user_types: [{ type: 'user' }] },
+                parent: THIS,
+                viewer: { union: { child: [THIS, arrow('parent', 'viewer')] } },
+              },
+              metadata: {
+                relations: {
+                  parent: { directly_related_user_types: [{ type: 'folder' }] },
+                  viewer: { directly_related_user_types: [{ type: 'user' }] },
+                },
               },
             },
-          },
-        ],
+          ],
+        },
       },
+      tuples: [
+        { object: 'document:d1', relation: 'viewer', user: 'user:direct' },
+        { object: 'document:d1', relation: 'parent', user: 'folder:f1' },
+        { object: 'folder:f1', relation: 'viewer', user: 'user:cascade' },
+      ],
+      checkAssertions: [
+        {
+          tuple: { object: 'document:d1', relation: 'viewer', user: 'user:direct' },
+          expectation: 'true',
+        }, // direct branch
+        {
+          tuple: { object: 'document:d1', relation: 'viewer', user: 'user:cascade' },
+          expectation: 'true',
+        }, // TTU branch
+        {
+          tuple: { object: 'document:d1', relation: 'viewer', user: 'user:nobody' },
+          expectation: 'false',
+        }, // neither
+      ],
+      listObjectsAssertions: [
+        {
+          request: { user: 'user:cascade', type: 'document', relation: 'viewer' },
+          expectation: ['document:d1'],
+        },
+      ],
     },
-    tuples: [
-      { object: 'document:d1', relation: 'viewer', user: 'user:direct' },
-      { object: 'document:d1', relation: 'parent', user: 'folder:f1' },
-      { object: 'folder:f1', relation: 'viewer', user: 'user:cascade' },
-    ],
-    checkAssertions: [
-      {
-        tuple: { object: 'document:d1', relation: 'viewer', user: 'user:direct' },
-        expectation: 'true',
-      }, // direct branch
-      {
-        tuple: { object: 'document:d1', relation: 'viewer', user: 'user:cascade' },
-        expectation: 'true',
-      }, // TTU branch
-      {
-        tuple: { object: 'document:d1', relation: 'viewer', user: 'user:nobody' },
-        expectation: 'false',
-      }, // neither
-    ],
-    listObjectsAssertions: [
-      {
-        request: { user: 'user:cascade', type: 'document', relation: 'viewer' },
-        expectation: ['document:d1'],
-      },
-    ],
-  }],
+  ],
 };
 
 // C11 — nested set ops `(a or b) and c` (no TTU; precedence).
 const c11: TestCase = {
   name: 'c11-nested-set-ops',
   scope: ['C11'],
-  stages: [{
-    model: {
-      json: {
-        schema_version: '1.1',
-        type_definitions: [
-          userType,
-          {
-            type: 'document',
-            relations: {
-              a: THIS,
-              b: THIS,
-              c: THIS,
-              x: {
-                intersection: {
-                  child: [{ union: { child: [computed('a'), computed('b')] } }, computed('c')],
+  stages: [
+    {
+      model: {
+        json: {
+          schema_version: '1.1',
+          type_definitions: [
+            userType,
+            {
+              type: 'document',
+              relations: {
+                a: THIS,
+                b: THIS,
+                c: THIS,
+                x: {
+                  intersection: {
+                    child: [{ union: { child: [computed('a'), computed('b')] } }, computed('c')],
+                  },
+                },
+              },
+              metadata: {
+                relations: {
+                  a: { directly_related_user_types: [{ type: 'user' }] },
+                  b: { directly_related_user_types: [{ type: 'user' }] },
+                  c: { directly_related_user_types: [{ type: 'user' }] },
                 },
               },
             },
-            metadata: {
-              relations: {
-                a: { directly_related_user_types: [{ type: 'user' }] },
-                b: { directly_related_user_types: [{ type: 'user' }] },
-                c: { directly_related_user_types: [{ type: 'user' }] },
-              },
-            },
-          },
-        ],
+          ],
+        },
       },
+      tuples: [
+        { object: 'document:d1', relation: 'a', user: 'user:anne' },
+        { object: 'document:d1', relation: 'c', user: 'user:anne' }, // (a or b) and c → true
+        { object: 'document:d1', relation: 'b', user: 'user:dave' },
+        { object: 'document:d1', relation: 'c', user: 'user:dave' }, // (a or b) and c → true
+        { object: 'document:d1', relation: 'a', user: 'user:bob' }, // a but no c → false
+        { object: 'document:d1', relation: 'c', user: 'user:carol' }, // c but no a/b → false
+      ],
+      checkAssertions: [
+        { tuple: { object: 'document:d1', relation: 'x', user: 'user:anne' }, expectation: 'true' },
+        { tuple: { object: 'document:d1', relation: 'x', user: 'user:dave' }, expectation: 'true' },
+        { tuple: { object: 'document:d1', relation: 'x', user: 'user:bob' }, expectation: 'false' },
+        {
+          tuple: { object: 'document:d1', relation: 'x', user: 'user:carol' },
+          expectation: 'false',
+        },
+      ],
+      listObjectsAssertions: [
+        {
+          request: { user: 'user:anne', type: 'document', relation: 'x' },
+          expectation: ['document:d1'],
+        },
+        {
+          request: { user: 'user:bob', type: 'document', relation: 'x' },
+          expectation: [],
+        },
+      ],
     },
-    tuples: [
-      { object: 'document:d1', relation: 'a', user: 'user:anne' },
-      { object: 'document:d1', relation: 'c', user: 'user:anne' }, // (a or b) and c → true
-      { object: 'document:d1', relation: 'b', user: 'user:dave' },
-      { object: 'document:d1', relation: 'c', user: 'user:dave' }, // (a or b) and c → true
-      { object: 'document:d1', relation: 'a', user: 'user:bob' }, // a but no c → false
-      { object: 'document:d1', relation: 'c', user: 'user:carol' }, // c but no a/b → false
-    ],
-    checkAssertions: [
-      { tuple: { object: 'document:d1', relation: 'x', user: 'user:anne' }, expectation: 'true' },
-      { tuple: { object: 'document:d1', relation: 'x', user: 'user:dave' }, expectation: 'true' },
-      { tuple: { object: 'document:d1', relation: 'x', user: 'user:bob' }, expectation: 'false' },
-      { tuple: { object: 'document:d1', relation: 'x', user: 'user:carol' }, expectation: 'false' },
-    ],
-    listObjectsAssertions: [
-      {
-        request: { user: 'user:anne', type: 'document', relation: 'x' },
-        expectation: ['document:d1'],
-      },
-      {
-        request: { user: 'user:bob', type: 'document', relation: 'x' },
-        expectation: [],
-      },
-    ],
-  }],
+  ],
 };
 
 export const ttuFixtures: readonly {

@@ -20,11 +20,14 @@ export function canonicalizeExpandTree(tree: ExpandTree): ExpandTree {
       { kind: 'leaf-computed' },
       (t): ExpandTree => ({ kind: 'leaf-computed', userset: t.userset }),
     )
-    .with({ kind: 'leaf-ttu' }, (t): ExpandTree => ({
-      kind: 'leaf-ttu',
-      tupleset: t.tupleset,
-      computed: t.computed,
-    }))
+    .with(
+      { kind: 'leaf-ttu' },
+      (t): ExpandTree => ({
+        kind: 'leaf-ttu',
+        tupleset: t.tupleset,
+        computed: t.computed,
+      }),
+    )
     .with(
       { kind: 'union' },
       (t): ExpandTree => ({ kind: 'union', children: sortChildren(t.children) }),
@@ -33,11 +36,14 @@ export function canonicalizeExpandTree(tree: ExpandTree): ExpandTree {
       { kind: 'intersection' },
       (t): ExpandTree => ({ kind: 'intersection', children: sortChildren(t.children) }),
     )
-    .with({ kind: 'exclusion' }, (t): ExpandTree => ({
-      kind: 'exclusion',
-      base: canonicalizeExpandTree(t.base),
-      subtract: canonicalizeExpandTree(t.subtract),
-    }))
+    .with(
+      { kind: 'exclusion' },
+      (t): ExpandTree => ({
+        kind: 'exclusion',
+        base: canonicalizeExpandTree(t.base),
+        subtract: canonicalizeExpandTree(t.subtract),
+      }),
+    )
     .exhaustive();
 }
 

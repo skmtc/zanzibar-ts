@@ -63,9 +63,8 @@ function rewriteTooDeep(node: OpenFgaUserset, remaining: number): boolean {
     .with({ computedUserset: P._ }, () => false)
     .with({ tupleToUserset: P._ }, () => false)
     .with({ union: P.select() }, (u) => u.child.some((c) => rewriteTooDeep(c, remaining - 1)))
-    .with(
-      { intersection: P.select() },
-      (i) => i.child.some((c) => rewriteTooDeep(c, remaining - 1)),
+    .with({ intersection: P.select() }, (i) =>
+      i.child.some((c) => rewriteTooDeep(c, remaining - 1)),
     )
     .with(
       { difference: P.select() },
@@ -82,24 +81,36 @@ function lowerRewrite(node: OpenFgaUserset): RewriteExpr {
       { computedUserset: P.select() },
       (cu): RewriteExpr => ({ kind: 'computed', relation: cu.relation }),
     )
-    .with({ tupleToUserset: P.select() }, (ttu): RewriteExpr => ({
-      kind: 'tupleToUserset',
-      tupleset: ttu.tupleset.relation,
-      computedRelation: ttu.computedUserset.relation,
-    }))
-    .with({ union: P.select() }, (u): RewriteExpr => ({
-      kind: 'union',
-      children: u.child.map(lowerRewrite),
-    }))
-    .with({ intersection: P.select() }, (i): RewriteExpr => ({
-      kind: 'intersection',
-      children: i.child.map(lowerRewrite),
-    }))
-    .with({ difference: P.select() }, (d): RewriteExpr => ({
-      kind: 'exclusion',
-      base: lowerRewrite(d.base),
-      subtract: lowerRewrite(d.subtract),
-    }))
+    .with(
+      { tupleToUserset: P.select() },
+      (ttu): RewriteExpr => ({
+        kind: 'tupleToUserset',
+        tupleset: ttu.tupleset.relation,
+        computedRelation: ttu.computedUserset.relation,
+      }),
+    )
+    .with(
+      { union: P.select() },
+      (u): RewriteExpr => ({
+        kind: 'union',
+        children: u.child.map(lowerRewrite),
+      }),
+    )
+    .with(
+      { intersection: P.select() },
+      (i): RewriteExpr => ({
+        kind: 'intersection',
+        children: i.child.map(lowerRewrite),
+      }),
+    )
+    .with(
+      { difference: P.select() },
+      (d): RewriteExpr => ({
+        kind: 'exclusion',
+        base: lowerRewrite(d.base),
+        subtract: lowerRewrite(d.subtract),
+      }),
+    )
     .exhaustive();
 }
 
@@ -124,28 +135,31 @@ function lowerCondition(cond: OpenFgaCondition): Result<ConditionDef, ModelError
   for (const [param, ptype] of Object.entries(cond.parameters ?? {})) {
     const celType = CEL_TYPES.get(ptype.type_name);
     if (celType === undefined) {
-      return err(modelErr(
-        'unsupported',
-        `condition "${cond.name}" parameter "${param}" has out-of-scope CEL type "${ptype.type_name}" ` +
-          `(in-scope: int·uint·double·bool·string·timestamp·duration)`,
-      ));
+      return err(
+        modelErr(
+          'unsupported',
+          `condition "${cond.name}" parameter "${param}" has out-of-scope CEL type "${ptype.type_name}" ` +
+            `(in-scope: int·uint·double·bool·string·timestamp·duration)`,
+        ),
+      );
     }
     parameters.set(param, celType);
   }
 
   const parsed = parseCel(cond.expression);
   if (!parsed.ok) {
-    const category: ErrorCategory = parsed.error.kind === 'unsupported'
-      ? 'unsupported'
-      : 'validation';
+    const category: ErrorCategory =
+      parsed.error.kind === 'unsupported' ? 'unsupported' : 'validation';
     return err(modelErr(category, `condition "${cond.name}": ${parsed.error.message}`));
   }
   for (const variable of freeVariables(parsed.value)) {
     if (!parameters.has(variable)) {
-      return err(modelErr(
-        'validation',
-        `condition "${cond.name}" references undeclared parameter "${variable}"`,
-      ));
+      return err(
+        modelErr(
+          'validation',
+          `condition "${cond.name}" references undeclared parameter "${variable}"`,
+        ),
+      );
     }
   }
 
@@ -185,32 +199,30 @@ function lowerType(def: OpenFgaTypeDefinition): TypeDef {
 }
 
 /** Validate that every `computed`/TTU reference resolves to a relation defined on `ownerType`. */
-function validateRewriteRefs(
-  expr: RewriteExpr,
-  ownerType: TypeDef,
-): ModelError | undefined {
+function validateRewriteRefs(expr: RewriteExpr, ownerType: TypeDef): ModelError | undefined {
   return match(expr)
     .with({ kind: 'this' }, () => undefined)
     .with({ kind: 'computed' }, (c) =>
-      ownerType.relations.has(c.relation) ? undefined : modelErr(
-        'relation_not_found',
-        `dangling computed userset: relation "${c.relation}" not defined on type "${ownerType.type}"`,
-      ))
-    .with(
-      { kind: 'tupleToUserset' },
-      (t) =>
-        ownerType.relations.has(t.tupleset) ? undefined : modelErr(
-          'relation_not_found',
-          `dangling tupleset: relation "${t.tupleset}" not defined on type "${ownerType.type}"`,
-        ),
+      ownerType.relations.has(c.relation)
+        ? undefined
+        : modelErr(
+            'relation_not_found',
+            `dangling computed userset: relation "${c.relation}" not defined on type "${ownerType.type}"`,
+          ),
     )
-    .with(
-      { kind: 'union' },
-      (u) => firstError(u.children, (c) => validateRewriteRefs(c, ownerType)),
+    .with({ kind: 'tupleToUserset' }, (t) =>
+      ownerType.relations.has(t.tupleset)
+        ? undefined
+        : modelErr(
+            'relation_not_found',
+            `dangling tupleset: relation "${t.tupleset}" not defined on type "${ownerType.type}"`,
+          ),
     )
-    .with(
-      { kind: 'intersection' },
-      (i) => firstError(i.children, (c) => validateRewriteRefs(c, ownerType)),
+    .with({ kind: 'union' }, (u) =>
+      firstError(u.children, (c) => validateRewriteRefs(c, ownerType)),
+    )
+    .with({ kind: 'intersection' }, (i) =>
+      firstError(i.children, (c) => validateRewriteRefs(c, ownerType)),
     )
     .with(
       { kind: 'exclusion' },
@@ -241,15 +253,18 @@ function validateRestriction(r: TypeRestriction, model: Model): ModelError | und
   }
   return match(r)
     .with({ kind: 'type' }, (t) =>
-      model.types.has(t.type) ? undefined : modelErr(
-        'type_not_found',
-        `dangling type restriction: type "${t.type}" is not defined`,
-      ))
+      model.types.has(t.type)
+        ? undefined
+        : modelErr('type_not_found', `dangling type restriction: type "${t.type}" is not defined`),
+    )
     .with({ kind: 'wildcard' }, (w) =>
-      model.types.has(w.type) ? undefined : modelErr(
-        'type_not_found',
-        `dangling wildcard restriction: type "${w.type}" is not defined`,
-      ))
+      model.types.has(w.type)
+        ? undefined
+        : modelErr(
+            'type_not_found',
+            `dangling wildcard restriction: type "${w.type}" is not defined`,
+          ),
+    )
     .with({ kind: 'userset' }, (u) => {
       const target = model.types.get(u.type);
       if (target === undefined) {
@@ -258,10 +273,12 @@ function validateRestriction(r: TypeRestriction, model: Model): ModelError | und
           `dangling userset restriction: type "${u.type}" undefined`,
         );
       }
-      return target.relations.has(u.relation) ? undefined : modelErr(
-        'relation_not_found',
-        `dangling userset restriction: relation "${u.relation}" not on type "${u.type}"`,
-      );
+      return target.relations.has(u.relation)
+        ? undefined
+        : modelErr(
+            'relation_not_found',
+            `dangling userset restriction: relation "${u.relation}" not on type "${u.type}"`,
+          );
     })
     .exhaustive();
 }
@@ -306,10 +323,12 @@ export function buildModel(json: OpenFgaJsonModel): Result<Model, ModelError> {
   for (const def of json.type_definitions) {
     for (const [name, userset] of Object.entries(def.relations ?? {})) {
       if (rewriteTooDeep(userset, MAX_REWRITE_DEPTH)) {
-        return err(modelErr(
-          'validation',
-          `relation "${def.type}#${name}" rewrite nests deeper than ${MAX_REWRITE_DEPTH}`,
-        ));
+        return err(
+          modelErr(
+            'validation',
+            `relation "${def.type}#${name}" rewrite nests deeper than ${MAX_REWRITE_DEPTH}`,
+          ),
+        );
       }
     }
   }

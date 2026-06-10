@@ -6,8 +6,8 @@
 // INVARIANT: buildModel is contractually total — it returns a Result (ok|err) for ANY structurally-shaped
 // model and must NEVER throw, overflow the stack (RangeError), hang, or OOM. An uncaught throw here is a
 // robustness bug (a denial-of-service vector at model load). Jazzer reports any of these as a crash.
-import { FuzzedDataProvider } from "@jazzer.js/core";
-import { buildModel } from "../engine.mjs";
+import { FuzzedDataProvider } from '@jazzer.js/core';
+import { buildModel } from '../engine.mjs';
 
 function grammar(fdp, depth) {
   if (depth <= 0 || fdp.remainingBytes < 1) return { this: {} };
@@ -16,7 +16,7 @@ function grammar(fdp, depth) {
     case 1:
       return { this: {} };
     case 2:
-      return { computedUserset: { relation: "r0" } };
+      return { computedUserset: { relation: 'r0' } };
     case 3:
       return { union: { child: [grammar(fdp, depth - 1), grammar(fdp, depth - 1)] } };
     case 4:
@@ -24,7 +24,9 @@ function grammar(fdp, depth) {
     case 5:
       return { difference: { base: grammar(fdp, depth - 1), subtract: grammar(fdp, depth - 1) } };
     default:
-      return { tupleToUserset: { tupleset: { relation: "r0" }, computedUserset: { relation: "r0" } } };
+      return {
+        tupleToUserset: { tupleset: { relation: 'r0' }, computedUserset: { relation: 'r0' } },
+      };
   }
 }
 
@@ -41,16 +43,16 @@ export function fuzz(data) {
     ? grammar(fdp, 14)
     : deepNest(fdp.consumeIntegralInRange(0, 100000));
   const model = {
-    schema_version: "1.1",
+    schema_version: '1.1',
     type_definitions: [
-      { type: "user" },
+      { type: 'user' },
       {
-        type: "doc",
+        type: 'doc',
         relations: { r0: { this: {} }, x: rewrite },
         metadata: {
           relations: {
-            r0: { directly_related_user_types: [{ type: "user" }] },
-            x: { directly_related_user_types: [{ type: "user" }] },
+            r0: { directly_related_user_types: [{ type: 'user' }] },
+            x: { directly_related_user_types: [{ type: 'user' }] },
           },
         },
       },

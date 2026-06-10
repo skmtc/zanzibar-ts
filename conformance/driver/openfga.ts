@@ -50,7 +50,9 @@ function readModelId(data: unknown): string {
 }
 
 function readAllowed(data: unknown): boolean {
-  return match(data).with({ allowed: true }, () => true).otherwise(() => false);
+  return match(data)
+    .with({ allowed: true }, () => true)
+    .otherwise(() => false);
 }
 
 function readStringArray(value: unknown): string[] {
@@ -73,7 +75,9 @@ function splitObject(object: string): { type: string; id: string } {
  * Userset (`{userset}`) and wildcard (`{wildcard}`) results are ignored — out of listUsers' v1 scope (§14,
  * docs/12); the differential fences models that would produce them. */
 function readUsers(data: unknown): string[] {
-  const users = match(data).with({ users: P.array(P._) }, ({ users }) => users).otherwise(() => []);
+  const users = match(data)
+    .with({ users: P.array(P._) }, ({ users }) => users)
+    .otherwise(() => []);
   const out: string[] = [];
   for (const u of users) {
     const concrete = match(u)
@@ -89,22 +93,43 @@ function readUsers(data: unknown): string[] {
 
 function readError(data: unknown): { code: string; message: string } {
   return {
-    code: match(data).with({ code: P.string }, ({ code }) => code).otherwise(() => ''),
-    message: match(data).with({ message: P.string }, ({ message }) => message).otherwise(() => ''),
+    code: match(data)
+      .with({ code: P.string }, ({ code }) => code)
+      .otherwise(() => ''),
+    message: match(data)
+      .with({ message: P.string }, ({ message }) => message)
+      .otherwise(() => ''),
   };
 }
 
 function categorize(code: string, message: string): ErrorCategory {
   const text = `${code} ${message}`.toLowerCase();
-  return match(text)
-    // §15: a failed condition evaluation (missing param / type error). MUST precede the rules below — OpenFGA
-    // returns code `validation_error` and a message mentioning "relationship"/"tuple", so 'condition' must win.
-    .with(P.when((t: string) => t.includes('condition')), (): ErrorCategory => 'condition_error')
-    .with(P.when((t: string) => t.includes('relation')), (): ErrorCategory => 'relation_not_found')
-    .with(P.when((t: string) => t.includes('type')), (): ErrorCategory => 'type_not_found')
-    .with(P.when((t: string) => t.includes('tuple')), (): ErrorCategory => 'invalid_tuple')
-    .with(P.when((t: string) => t.includes('valid')), (): ErrorCategory => 'validation')
-    .otherwise((): ErrorCategory => 'internal');
+  return (
+    match(text)
+      // §15: a failed condition evaluation (missing param / type error). MUST precede the rules below — OpenFGA
+      // returns code `validation_error` and a message mentioning "relationship"/"tuple", so 'condition' must win.
+      .with(
+        P.when((t: string) => t.includes('condition')),
+        (): ErrorCategory => 'condition_error',
+      )
+      .with(
+        P.when((t: string) => t.includes('relation')),
+        (): ErrorCategory => 'relation_not_found',
+      )
+      .with(
+        P.when((t: string) => t.includes('type')),
+        (): ErrorCategory => 'type_not_found',
+      )
+      .with(
+        P.when((t: string) => t.includes('tuple')),
+        (): ErrorCategory => 'invalid_tuple',
+      )
+      .with(
+        P.when((t: string) => t.includes('valid')),
+        (): ErrorCategory => 'validation',
+      )
+      .otherwise((): ErrorCategory => 'internal')
+  );
 }
 
 /** A write/check tuple key, carrying its condition (§15) when present — OpenFGA's `condition: {name, context}`. */
@@ -140,19 +165,28 @@ function mapExpandTree(response: unknown): ExpandTree {
 
 function mapNode(node: unknown): ExpandTree {
   return match(node)
-    .with({ union: P.select() }, (union): ExpandTree => ({
-      kind: 'union',
-      children: mapNodes(prop(union, 'nodes')),
-    }))
-    .with({ intersection: P.select() }, (inter): ExpandTree => ({
-      kind: 'intersection',
-      children: mapNodes(prop(inter, 'nodes')),
-    }))
-    .with({ difference: P.select() }, (diff): ExpandTree => ({
-      kind: 'exclusion',
-      base: mapNode(prop(diff, 'base')),
-      subtract: mapNode(prop(diff, 'subtract')),
-    }))
+    .with(
+      { union: P.select() },
+      (union): ExpandTree => ({
+        kind: 'union',
+        children: mapNodes(prop(union, 'nodes')),
+      }),
+    )
+    .with(
+      { intersection: P.select() },
+      (inter): ExpandTree => ({
+        kind: 'intersection',
+        children: mapNodes(prop(inter, 'nodes')),
+      }),
+    )
+    .with(
+      { difference: P.select() },
+      (diff): ExpandTree => ({
+        kind: 'exclusion',
+        base: mapNode(prop(diff, 'base')),
+        subtract: mapNode(prop(diff, 'subtract')),
+      }),
+    )
     .with({ leaf: P.select() }, (leaf): ExpandTree => mapLeaf(leaf))
     .otherwise((): ExpandTree => {
       throw new OpenFgaError('internal', 'unrecognized expand node');
@@ -165,19 +199,28 @@ function mapNodes(value: unknown): ExpandTree[] {
 
 function mapLeaf(leaf: unknown): ExpandTree {
   return match(leaf)
-    .with({ users: P.select() }, (users): ExpandTree => ({
-      kind: 'leaf-users',
-      users: readStringArray(prop(users, 'users')),
-    }))
-    .with({ computed: P.select() }, (computed): ExpandTree => ({
-      kind: 'leaf-computed',
-      userset: asString(prop(computed, 'userset')),
-    }))
-    .with({ tupleToUserset: P.select() }, (ttu): ExpandTree => ({
-      kind: 'leaf-ttu',
-      tupleset: asString(prop(ttu, 'tupleset')),
-      computed: asString(prop(ttu, 'computed')),
-    }))
+    .with(
+      { users: P.select() },
+      (users): ExpandTree => ({
+        kind: 'leaf-users',
+        users: readStringArray(prop(users, 'users')),
+      }),
+    )
+    .with(
+      { computed: P.select() },
+      (computed): ExpandTree => ({
+        kind: 'leaf-computed',
+        userset: asString(prop(computed, 'userset')),
+      }),
+    )
+    .with(
+      { tupleToUserset: P.select() },
+      (ttu): ExpandTree => ({
+        kind: 'leaf-ttu',
+        tupleset: asString(prop(ttu, 'tupleset')),
+        computed: asString(prop(ttu, 'computed')),
+      }),
+    )
     .otherwise((): ExpandTree => ({ kind: 'leaf-users', users: [] }));
 }
 

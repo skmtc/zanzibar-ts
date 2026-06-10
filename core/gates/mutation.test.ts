@@ -61,58 +61,94 @@ function transformModel(json: OpenFgaJsonModel, t: UsersetTransform): OpenFgaJso
 /** Recursively flip union ↔ intersection. */
 const flipSetOps: UsersetTransform = (node) =>
   match(node)
-    .with({ union: P.select() }, (u): OpenFgaUserset => ({
-      intersection: { child: u.child.map(flipSetOps) },
-    }))
-    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
-      union: { child: i.child.map(flipSetOps) },
-    }))
-    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
-      difference: { base: flipSetOps(d.base), subtract: flipSetOps(d.subtract) },
-    }))
+    .with(
+      { union: P.select() },
+      (u): OpenFgaUserset => ({
+        intersection: { child: u.child.map(flipSetOps) },
+      }),
+    )
+    .with(
+      { intersection: P.select() },
+      (i): OpenFgaUserset => ({
+        union: { child: i.child.map(flipSetOps) },
+      }),
+    )
+    .with(
+      { difference: P.select() },
+      (d): OpenFgaUserset => ({
+        difference: { base: flipSetOps(d.base), subtract: flipSetOps(d.subtract) },
+      }),
+    )
     .otherwise((n) => n);
 
 /** Recursively drop the `subtract` of an exclusion (becomes the base only). */
 const dropExclusionSubtract: UsersetTransform = (node) =>
   match(node)
     .with({ difference: P.select() }, (d): OpenFgaUserset => dropExclusionSubtract(d.base))
-    .with({ union: P.select() }, (u): OpenFgaUserset => ({
-      union: { child: u.child.map(dropExclusionSubtract) },
-    }))
-    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
-      intersection: { child: i.child.map(dropExclusionSubtract) },
-    }))
+    .with(
+      { union: P.select() },
+      (u): OpenFgaUserset => ({
+        union: { child: u.child.map(dropExclusionSubtract) },
+      }),
+    )
+    .with(
+      { intersection: P.select() },
+      (i): OpenFgaUserset => ({
+        intersection: { child: i.child.map(dropExclusionSubtract) },
+      }),
+    )
     .otherwise((n) => n);
 
 /** Recursively swap an exclusion's base and subtract. */
 const swapExclusion: UsersetTransform = (node) =>
   match(node)
-    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
-      difference: { base: swapExclusion(d.subtract), subtract: swapExclusion(d.base) },
-    }))
-    .with({ union: P.select() }, (u): OpenFgaUserset => ({
-      union: { child: u.child.map(swapExclusion) },
-    }))
-    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
-      intersection: { child: i.child.map(swapExclusion) },
-    }))
+    .with(
+      { difference: P.select() },
+      (d): OpenFgaUserset => ({
+        difference: { base: swapExclusion(d.subtract), subtract: swapExclusion(d.base) },
+      }),
+    )
+    .with(
+      { union: P.select() },
+      (u): OpenFgaUserset => ({
+        union: { child: u.child.map(swapExclusion) },
+      }),
+    )
+    .with(
+      { intersection: P.select() },
+      (i): OpenFgaUserset => ({
+        intersection: { child: i.child.map(swapExclusion) },
+      }),
+    )
     .otherwise((n) => n);
 
 /** Append a marker to every computed-userset relation name (points it at a non-existent relation). */
 const repointComputed: UsersetTransform = (node) =>
   match(node)
-    .with({ computedUserset: P.select() }, (cu): OpenFgaUserset => ({
-      computedUserset: { ...cu, relation: `${cu.relation}__mut` },
-    }))
-    .with({ union: P.select() }, (u): OpenFgaUserset => ({
-      union: { child: u.child.map(repointComputed) },
-    }))
-    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
-      intersection: { child: i.child.map(repointComputed) },
-    }))
-    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
-      difference: { base: repointComputed(d.base), subtract: repointComputed(d.subtract) },
-    }))
+    .with(
+      { computedUserset: P.select() },
+      (cu): OpenFgaUserset => ({
+        computedUserset: { ...cu, relation: `${cu.relation}__mut` },
+      }),
+    )
+    .with(
+      { union: P.select() },
+      (u): OpenFgaUserset => ({
+        union: { child: u.child.map(repointComputed) },
+      }),
+    )
+    .with(
+      { intersection: P.select() },
+      (i): OpenFgaUserset => ({
+        intersection: { child: i.child.map(repointComputed) },
+      }),
+    )
+    .with(
+      { difference: P.select() },
+      (d): OpenFgaUserset => ({
+        difference: { base: repointComputed(d.base), subtract: repointComputed(d.subtract) },
+      }),
+    )
     .otherwise((n) => n);
 
 function mutateStage(stage: Stage, t: UsersetTransform): Stage {
@@ -132,55 +168,88 @@ function mutateSuite(suite: TestSuite, t: UsersetTransform): TestSuite {
 /** Recursively flip a TTU arrow's direction (swap tupleset ↔ computed relation). */
 const flipArrow: UsersetTransform = (node) =>
   match(node)
-    .with({ tupleToUserset: P.select() }, (t): OpenFgaUserset => ({
-      tupleToUserset: {
-        tupleset: { relation: t.computedUserset.relation },
-        computedUserset: { relation: t.tupleset.relation },
-      },
-    }))
-    .with({ union: P.select() }, (u): OpenFgaUserset => ({
-      union: { child: u.child.map(flipArrow) },
-    }))
-    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
-      intersection: { child: i.child.map(flipArrow) },
-    }))
-    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
-      difference: { base: flipArrow(d.base), subtract: flipArrow(d.subtract) },
-    }))
+    .with(
+      { tupleToUserset: P.select() },
+      (t): OpenFgaUserset => ({
+        tupleToUserset: {
+          tupleset: { relation: t.computedUserset.relation },
+          computedUserset: { relation: t.tupleset.relation },
+        },
+      }),
+    )
+    .with(
+      { union: P.select() },
+      (u): OpenFgaUserset => ({
+        union: { child: u.child.map(flipArrow) },
+      }),
+    )
+    .with(
+      { intersection: P.select() },
+      (i): OpenFgaUserset => ({
+        intersection: { child: i.child.map(flipArrow) },
+      }),
+    )
+    .with(
+      { difference: P.select() },
+      (d): OpenFgaUserset => ({
+        difference: { base: flipArrow(d.base), subtract: flipArrow(d.subtract) },
+      }),
+    )
     .otherwise((n) => n);
 
 /** Recursively point a TTU arrow's tupleset at a non-existent relation. */
 const breakTupleset: UsersetTransform = (node) =>
   match(node)
-    .with({ tupleToUserset: P.select() }, (t): OpenFgaUserset => ({
-      tupleToUserset: {
-        tupleset: { relation: `${t.tupleset.relation}__mut` },
-        computedUserset: t.computedUserset,
-      },
-    }))
-    .with({ union: P.select() }, (u): OpenFgaUserset => ({
-      union: { child: u.child.map(breakTupleset) },
-    }))
-    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
-      intersection: { child: i.child.map(breakTupleset) },
-    }))
-    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
-      difference: { base: breakTupleset(d.base), subtract: breakTupleset(d.subtract) },
-    }))
+    .with(
+      { tupleToUserset: P.select() },
+      (t): OpenFgaUserset => ({
+        tupleToUserset: {
+          tupleset: { relation: `${t.tupleset.relation}__mut` },
+          computedUserset: t.computedUserset,
+        },
+      }),
+    )
+    .with(
+      { union: P.select() },
+      (u): OpenFgaUserset => ({
+        union: { child: u.child.map(breakTupleset) },
+      }),
+    )
+    .with(
+      { intersection: P.select() },
+      (i): OpenFgaUserset => ({
+        intersection: { child: i.child.map(breakTupleset) },
+      }),
+    )
+    .with(
+      { difference: P.select() },
+      (d): OpenFgaUserset => ({
+        difference: { base: breakTupleset(d.base), subtract: breakTupleset(d.subtract) },
+      }),
+    )
     .otherwise((n) => n);
 
 /** Replace an exclusion with the UNION of its parts (base ∪ subtract instead of base \ subtract). */
 const exclusionToUnion: UsersetTransform = (node) =>
   match(node)
-    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
-      union: { child: [exclusionToUnion(d.base), exclusionToUnion(d.subtract)] },
-    }))
-    .with({ union: P.select() }, (u): OpenFgaUserset => ({
-      union: { child: u.child.map(exclusionToUnion) },
-    }))
-    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
-      intersection: { child: i.child.map(exclusionToUnion) },
-    }))
+    .with(
+      { difference: P.select() },
+      (d): OpenFgaUserset => ({
+        union: { child: [exclusionToUnion(d.base), exclusionToUnion(d.subtract)] },
+      }),
+    )
+    .with(
+      { union: P.select() },
+      (u): OpenFgaUserset => ({
+        union: { child: u.child.map(exclusionToUnion) },
+      }),
+    )
+    .with(
+      { intersection: P.select() },
+      (i): OpenFgaUserset => ({
+        intersection: { child: i.child.map(exclusionToUnion) },
+      }),
+    )
     .otherwise((n) => n);
 
 /** Weaken an intersection to its FIRST child only (drops the conjunction → admits too many). */
@@ -188,19 +257,25 @@ const intersectionToFirst: UsersetTransform = (node) =>
   match(node)
     .with(
       { intersection: P.select() },
-      (i): OpenFgaUserset => (i.child[0] === undefined
-        ? { intersection: i }
-        : intersectionToFirst(i.child[0])),
+      (i): OpenFgaUserset =>
+        i.child[0] === undefined ? { intersection: i } : intersectionToFirst(i.child[0]),
     )
-    .with({ union: P.select() }, (u): OpenFgaUserset => ({
-      union: { child: u.child.map(intersectionToFirst) },
-    }))
-    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
-      difference: { base: intersectionToFirst(d.base), subtract: intersectionToFirst(d.subtract) },
-    }))
-    .otherwise((n) =>
-      n
-    );
+    .with(
+      { union: P.select() },
+      (u): OpenFgaUserset => ({
+        union: { child: u.child.map(intersectionToFirst) },
+      }),
+    )
+    .with(
+      { difference: P.select() },
+      (d): OpenFgaUserset => ({
+        difference: {
+          base: intersectionToFirst(d.base),
+          subtract: intersectionToFirst(d.subtract),
+        },
+      }),
+    )
+    .otherwise((n) => n);
 
 /** Collapse a union to its FIRST child only (drops alternative grant paths → admits too few). */
 const unionToFirst: UsersetTransform = (node) =>
@@ -209,35 +284,53 @@ const unionToFirst: UsersetTransform = (node) =>
       { union: P.select() },
       (u): OpenFgaUserset => (u.child[0] === undefined ? { union: u } : unionToFirst(u.child[0])),
     )
-    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
-      intersection: { child: i.child.map(unionToFirst) },
-    }))
-    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
-      difference: { base: unionToFirst(d.base), subtract: unionToFirst(d.subtract) },
-    }))
+    .with(
+      { intersection: P.select() },
+      (i): OpenFgaUserset => ({
+        intersection: { child: i.child.map(unionToFirst) },
+      }),
+    )
+    .with(
+      { difference: P.select() },
+      (d): OpenFgaUserset => ({
+        difference: { base: unionToFirst(d.base), subtract: unionToFirst(d.subtract) },
+      }),
+    )
     .otherwise((n) => n);
 
 /** Point a TTU arrow's COMPUTED userset at the tupleset relation (a different arrow miswiring). */
 const repointArrowComputed: UsersetTransform = (node) =>
   match(node)
-    .with({ tupleToUserset: P.select() }, (t): OpenFgaUserset => ({
-      tupleToUserset: {
-        tupleset: t.tupleset,
-        computedUserset: { relation: `${t.computedUserset.relation}__mut` },
-      },
-    }))
-    .with({ union: P.select() }, (u): OpenFgaUserset => ({
-      union: { child: u.child.map(repointArrowComputed) },
-    }))
-    .with({ intersection: P.select() }, (i): OpenFgaUserset => ({
-      intersection: { child: i.child.map(repointArrowComputed) },
-    }))
-    .with({ difference: P.select() }, (d): OpenFgaUserset => ({
-      difference: {
-        base: repointArrowComputed(d.base),
-        subtract: repointArrowComputed(d.subtract),
-      },
-    }))
+    .with(
+      { tupleToUserset: P.select() },
+      (t): OpenFgaUserset => ({
+        tupleToUserset: {
+          tupleset: t.tupleset,
+          computedUserset: { relation: `${t.computedUserset.relation}__mut` },
+        },
+      }),
+    )
+    .with(
+      { union: P.select() },
+      (u): OpenFgaUserset => ({
+        union: { child: u.child.map(repointArrowComputed) },
+      }),
+    )
+    .with(
+      { intersection: P.select() },
+      (i): OpenFgaUserset => ({
+        intersection: { child: i.child.map(repointArrowComputed) },
+      }),
+    )
+    .with(
+      { difference: P.select() },
+      (d): OpenFgaUserset => ({
+        difference: {
+          base: repointArrowComputed(d.base),
+          subtract: repointArrowComputed(d.subtract),
+        },
+      }),
+    )
     .otherwise((n) => n);
 
 const CATALOG: readonly { readonly name: string; readonly mutate: UsersetTransform }[] = [

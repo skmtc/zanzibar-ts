@@ -8,9 +8,7 @@
     "tests": [
       {
         "name": "c9-ttu-arrow",
-        "scope": [
-          "C9"
-        ],
+        "scope": ["C9"],
         "stages": [
           {
             "model": {
@@ -116,9 +114,7 @@
                   "type": "document",
                   "relation": "viewer"
                 },
-                "expectation": [
-                  "document:d1"
-                ]
+                "expectation": ["document:d1"]
               }
             ],
             "expandAssertions": []
@@ -127,9 +123,7 @@
       },
       {
         "name": "c10-ttu-union",
-        "scope": [
-          "C10"
-        ],
+        "scope": ["C10"],
         "stages": [
           {
             "model": {
@@ -256,9 +250,7 @@
                   "type": "document",
                   "relation": "viewer"
                 },
-                "expectation": [
-                  "document:d1"
-                ]
+                "expectation": ["document:d1"]
               }
             ],
             "expandAssertions": []
@@ -267,9 +259,7 @@
       },
       {
         "name": "c11-nested-set-ops",
-        "scope": [
-          "C11"
-        ],
+        "scope": ["C11"],
         "stages": [
           {
             "model": {
@@ -421,9 +411,7 @@
                   "type": "document",
                   "relation": "x"
                 },
-                "expectation": [
-                  "document:d1"
-                ]
+                "expectation": ["document:d1"]
               },
               {
                 "request": {

@@ -30,8 +30,8 @@ const driverFor = (name: EngineName): Driver =>
   name === 'ours'
     ? new OursDriver()
     : name === 'reference'
-    ? new ReferenceDriver()
-    : new DatalogDriver();
+      ? new ReferenceDriver()
+      : new DatalogDriver();
 
 /** Replay the hand-derived suite against the named engines; each must reproduce the spec-derived truth. */
 async function assertMatchSpec(suite: TestSuite, engines: readonly EngineName[]): Promise<void> {
@@ -74,56 +74,63 @@ const WILDCARD_EXCLUSION: OpenFgaJsonModel = {
 
 test('§9.19 from-spec: wildcard × exclusion (`[user:*] but not banned`)', async () => {
   const suite: TestSuite = {
-    tests: [{
-      name: 'wildcard-exclusion',
-      stages: [{
-        model: { json: WILDCARD_EXCLUSION },
-        tuples: [
-          { object: 'document:d1', relation: 'viewer', user: 'user:*' }, // d1: everyone is a base viewer
-          { object: 'document:d1', relation: 'banned', user: 'user:bob' }, // …except bob is banned
-          { object: 'document:d2', relation: 'viewer', user: 'user:alice' }, // d2: only alice (no wildcard)
+    tests: [
+      {
+        name: 'wildcard-exclusion',
+        stages: [
+          {
+            model: { json: WILDCARD_EXCLUSION },
+            tuples: [
+              { object: 'document:d1', relation: 'viewer', user: 'user:*' }, // d1: everyone is a base viewer
+              { object: 'document:d1', relation: 'banned', user: 'user:bob' }, // …except bob is banned
+              { object: 'document:d2', relation: 'viewer', user: 'user:alice' }, // d2: only alice (no wildcard)
+            ],
+            checkAssertions: [
+              // d1 grants every user via the wildcard, MINUS the banned set.
+              {
+                tuple: { object: 'document:d1', relation: 'viewer', user: 'user:anne' },
+                expectation: 'true',
+              },
+              {
+                tuple: { object: 'document:d1', relation: 'viewer', user: 'user:bob' },
+                expectation: 'false',
+              }, // banned
+              {
+                tuple: { object: 'document:d1', relation: 'viewer', user: 'user:alice' },
+                expectation: 'true',
+              },
+              {
+                tuple: { object: 'document:d1', relation: 'banned', user: 'user:bob' },
+                expectation: 'true',
+              },
+              // d2 has no wildcard, so only the directly-assigned alice is a viewer.
+              {
+                tuple: { object: 'document:d2', relation: 'viewer', user: 'user:alice' },
+                expectation: 'true',
+              },
+              {
+                tuple: { object: 'document:d2', relation: 'viewer', user: 'user:anne' },
+                expectation: 'false',
+              },
+            ],
+            listObjectsAssertions: [
+              {
+                request: { user: 'user:anne', type: 'document', relation: 'viewer' },
+                expectation: ['document:d1'],
+              },
+              {
+                request: { user: 'user:bob', type: 'document', relation: 'viewer' },
+                expectation: [],
+              }, // banned everywhere
+              {
+                request: { user: 'user:alice', type: 'document', relation: 'viewer' },
+                expectation: ['document:d1', 'document:d2'],
+              },
+            ],
+          },
         ],
-        checkAssertions: [
-          // d1 grants every user via the wildcard, MINUS the banned set.
-          {
-            tuple: { object: 'document:d1', relation: 'viewer', user: 'user:anne' },
-            expectation: 'true',
-          },
-          {
-            tuple: { object: 'document:d1', relation: 'viewer', user: 'user:bob' },
-            expectation: 'false',
-          }, // banned
-          {
-            tuple: { object: 'document:d1', relation: 'viewer', user: 'user:alice' },
-            expectation: 'true',
-          },
-          {
-            tuple: { object: 'document:d1', relation: 'banned', user: 'user:bob' },
-            expectation: 'true',
-          },
-          // d2 has no wildcard, so only the directly-assigned alice is a viewer.
-          {
-            tuple: { object: 'document:d2', relation: 'viewer', user: 'user:alice' },
-            expectation: 'true',
-          },
-          {
-            tuple: { object: 'document:d2', relation: 'viewer', user: 'user:anne' },
-            expectation: 'false',
-          },
-        ],
-        listObjectsAssertions: [
-          {
-            request: { user: 'user:anne', type: 'document', relation: 'viewer' },
-            expectation: ['document:d1'],
-          },
-          { request: { user: 'user:bob', type: 'document', relation: 'viewer' }, expectation: [] }, // banned everywhere
-          {
-            request: { user: 'user:alice', type: 'document', relation: 'viewer' },
-            expectation: ['document:d1', 'document:d2'],
-          },
-        ],
-      }],
-    }],
+      },
+    ],
   };
   // ours + the brute-force reference reproduce the spec truth (an over-grant of a banned wildcard-covered
   // subject would surface here). Datalog is EXCLUDED from this lane: its wildcard is a `type:*` MARKER, and
@@ -163,34 +170,41 @@ const WILDCARD_INTERSECTION: OpenFgaJsonModel = {
 
 test('§9.19 from-spec: wildcard × intersection (`[user:*] and member`)', async () => {
   const suite: TestSuite = {
-    tests: [{
-      name: 'wildcard-intersection',
-      stages: [{
-        model: { json: WILDCARD_INTERSECTION },
-        tuples: [
-          { object: 'document:d', relation: 'gated', user: 'user:*' }, // wildcard base
-          { object: 'document:d', relation: 'member', user: 'user:anne' }, // only anne is a member
-        ],
-        checkAssertions: [
-          // anne: wildcard ∧ member ⇒ true. bob: wildcard ∧ ¬member ⇒ false (the wildcard must NOT over-grant).
+    tests: [
+      {
+        name: 'wildcard-intersection',
+        stages: [
           {
-            tuple: { object: 'document:d', relation: 'gated', user: 'user:anne' },
-            expectation: 'true',
-          },
-          {
-            tuple: { object: 'document:d', relation: 'gated', user: 'user:bob' },
-            expectation: 'false',
+            model: { json: WILDCARD_INTERSECTION },
+            tuples: [
+              { object: 'document:d', relation: 'gated', user: 'user:*' }, // wildcard base
+              { object: 'document:d', relation: 'member', user: 'user:anne' }, // only anne is a member
+            ],
+            checkAssertions: [
+              // anne: wildcard ∧ member ⇒ true. bob: wildcard ∧ ¬member ⇒ false (the wildcard must NOT over-grant).
+              {
+                tuple: { object: 'document:d', relation: 'gated', user: 'user:anne' },
+                expectation: 'true',
+              },
+              {
+                tuple: { object: 'document:d', relation: 'gated', user: 'user:bob' },
+                expectation: 'false',
+              },
+            ],
+            listObjectsAssertions: [
+              {
+                request: { user: 'user:anne', type: 'document', relation: 'gated' },
+                expectation: ['document:d'],
+              },
+              {
+                request: { user: 'user:bob', type: 'document', relation: 'gated' },
+                expectation: [],
+              },
+            ],
           },
         ],
-        listObjectsAssertions: [
-          {
-            request: { user: 'user:anne', type: 'document', relation: 'gated' },
-            expectation: ['document:d'],
-          },
-          { request: { user: 'user:bob', type: 'document', relation: 'gated' }, expectation: [] },
-        ],
-      }],
-    }],
+      },
+    ],
   };
   // Same as wildcard×exclusion: datalog's `type:*` marker doesn't distribute through `∩` (marker ∩ finite =
   // ∅ in its set algebra, an UNDER-grant), so it is excluded; ours + the reference carry the spec truth.
@@ -216,44 +230,48 @@ const CYCLIC_SCHEMA: OpenFgaJsonModel = {
 
 test('§9.19 from-spec: cyclic schema (`a: [user] or b`, `b: a`) terminates, direct grant resolves', async () => {
   const suite: TestSuite = {
-    tests: [{
-      name: 'cyclic-schema',
-      stages: [{
-        model: { json: CYCLIC_SCHEMA },
-        tuples: [{ object: 'document:d', relation: 'a', user: 'user:anne' }], // anne directly holds `a`
-        checkAssertions: [
-          // anne holds `a` directly ⇒ a=true; b=a ⇒ b=true.
+    tests: [
+      {
+        name: 'cyclic-schema',
+        stages: [
           {
-            tuple: { object: 'document:d', relation: 'a', user: 'user:anne' },
-            expectation: 'true',
-          },
-          {
-            tuple: { object: 'document:d', relation: 'b', user: 'user:anne' },
-            expectation: 'true',
-          },
-          // bob holds neither; the a↔b cycle cuts to false (no direct grant to anchor it).
-          {
-            tuple: { object: 'document:d', relation: 'a', user: 'user:bob' },
-            expectation: 'false',
-          },
-          {
-            tuple: { object: 'document:d', relation: 'b', user: 'user:bob' },
-            expectation: 'false',
+            model: { json: CYCLIC_SCHEMA },
+            tuples: [{ object: 'document:d', relation: 'a', user: 'user:anne' }], // anne directly holds `a`
+            checkAssertions: [
+              // anne holds `a` directly ⇒ a=true; b=a ⇒ b=true.
+              {
+                tuple: { object: 'document:d', relation: 'a', user: 'user:anne' },
+                expectation: 'true',
+              },
+              {
+                tuple: { object: 'document:d', relation: 'b', user: 'user:anne' },
+                expectation: 'true',
+              },
+              // bob holds neither; the a↔b cycle cuts to false (no direct grant to anchor it).
+              {
+                tuple: { object: 'document:d', relation: 'a', user: 'user:bob' },
+                expectation: 'false',
+              },
+              {
+                tuple: { object: 'document:d', relation: 'b', user: 'user:bob' },
+                expectation: 'false',
+              },
+            ],
+            listObjectsAssertions: [
+              {
+                request: { user: 'user:anne', type: 'document', relation: 'a' },
+                expectation: ['document:d'],
+              },
+              {
+                request: { user: 'user:anne', type: 'document', relation: 'b' },
+                expectation: ['document:d'],
+              },
+              { request: { user: 'user:bob', type: 'document', relation: 'a' }, expectation: [] },
+            ],
           },
         ],
-        listObjectsAssertions: [
-          {
-            request: { user: 'user:anne', type: 'document', relation: 'a' },
-            expectation: ['document:d'],
-          },
-          {
-            request: { user: 'user:anne', type: 'document', relation: 'b' },
-            expectation: ['document:d'],
-          },
-          { request: { user: 'user:bob', type: 'document', relation: 'a' }, expectation: [] },
-        ],
-      }],
-    }],
+      },
+    ],
   };
   // All three engines handle a POSITIVE schema cycle (no negation ⇒ datalog stratifies it into one stratum
   // and the naive fixpoint converges); each must reproduce the spec-derived termination behaviour.

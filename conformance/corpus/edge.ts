@@ -41,90 +41,104 @@ function documentModel(
 const diamond: TestCase = {
   name: 'edge-diamond-computed',
   scope: ['C5', 'C7'],
-  stages: [{
-    model: documentModel(
-      {
-        base: THIS,
-        a: computed('base'),
-        b: computed('base'),
-        both: { intersection: { child: [computed('a'), computed('b')] } },
-      },
-      { base: [userRef] },
-    ),
-    tuples: [{ object: 'document:1', relation: 'base', user: 'user:anne' }],
-    checkAssertions: [
-      { tuple: { object: 'document:1', relation: 'both', user: 'user:anne' }, expectation: 'true' },
-      { tuple: { object: 'document:1', relation: 'both', user: 'user:bob' }, expectation: 'false' },
-    ],
-  }],
+  stages: [
+    {
+      model: documentModel(
+        {
+          base: THIS,
+          a: computed('base'),
+          b: computed('base'),
+          both: { intersection: { child: [computed('a'), computed('b')] } },
+        },
+        { base: [userRef] },
+      ),
+      tuples: [{ object: 'document:1', relation: 'base', user: 'user:anne' }],
+      checkAssertions: [
+        {
+          tuple: { object: 'document:1', relation: 'both', user: 'user:anne' },
+          expectation: 'true',
+        },
+        {
+          tuple: { object: 'document:1', relation: 'both', user: 'user:bob' },
+          expectation: 'false',
+        },
+      ],
+    },
+  ],
 };
 
 // 2 — intersection with one empty branch ⇒ false.
 const intersectionEmpty: TestCase = {
   name: 'edge-intersection-empty-branch',
   scope: ['C7'],
-  stages: [{
-    model: documentModel(
-      { x: THIS, y: THIS, both: { intersection: { child: [computed('x'), computed('y')] } } },
-      { x: [userRef], y: [userRef] },
-    ),
-    tuples: [{ object: 'document:1', relation: 'x', user: 'user:anne' }],
-    checkAssertions: [
-      {
-        tuple: { object: 'document:1', relation: 'both', user: 'user:anne' },
-        expectation: 'false',
-      },
-      { tuple: { object: 'document:1', relation: 'x', user: 'user:anne' }, expectation: 'true' },
-    ],
-  }],
+  stages: [
+    {
+      model: documentModel(
+        { x: THIS, y: THIS, both: { intersection: { child: [computed('x'), computed('y')] } } },
+        { x: [userRef], y: [userRef] },
+      ),
+      tuples: [{ object: 'document:1', relation: 'x', user: 'user:anne' }],
+      checkAssertions: [
+        {
+          tuple: { object: 'document:1', relation: 'both', user: 'user:anne' },
+          expectation: 'false',
+        },
+        { tuple: { object: 'document:1', relation: 'x', user: 'user:anne' }, expectation: 'true' },
+      ],
+    },
+  ],
 };
 
 // 3 — exclusion: subtract empty ⇒ base; subtract present ⇒ false.
 const exclusion: TestCase = {
   name: 'edge-exclusion-subtract',
   scope: ['C8'],
-  stages: [{
-    model: documentModel(
-      {
-        base: THIS,
-        banned: THIS,
-        allowed: { difference: { base: computed('base'), subtract: computed('banned') } },
-      },
-      { base: [userRef], banned: [userRef] },
-    ),
-    tuples: [
-      { object: 'document:1', relation: 'base', user: 'user:anne' },
-      { object: 'document:1', relation: 'base', user: 'user:bob' },
-      { object: 'document:1', relation: 'banned', user: 'user:bob' },
-    ],
-    checkAssertions: [
-      {
-        tuple: { object: 'document:1', relation: 'allowed', user: 'user:anne' },
-        expectation: 'true',
-      },
-      {
-        tuple: { object: 'document:1', relation: 'allowed', user: 'user:bob' },
-        expectation: 'false',
-      },
-    ],
-  }],
+  stages: [
+    {
+      model: documentModel(
+        {
+          base: THIS,
+          banned: THIS,
+          allowed: { difference: { base: computed('base'), subtract: computed('banned') } },
+        },
+        { base: [userRef], banned: [userRef] },
+      ),
+      tuples: [
+        { object: 'document:1', relation: 'base', user: 'user:anne' },
+        { object: 'document:1', relation: 'base', user: 'user:bob' },
+        { object: 'document:1', relation: 'banned', user: 'user:bob' },
+      ],
+      checkAssertions: [
+        {
+          tuple: { object: 'document:1', relation: 'allowed', user: 'user:anne' },
+          expectation: 'true',
+        },
+        {
+          tuple: { object: 'document:1', relation: 'allowed', user: 'user:bob' },
+          expectation: 'false',
+        },
+      ],
+    },
+  ],
 };
 
 // 4 — computed alias chain 3 deep.
 const chain: TestCase = {
   name: 'edge-computed-chain',
   scope: ['C5'],
-  stages: [{
-    model: documentModel(
-      { base: THIS, a: computed('base'), b: computed('a'), c: computed('b') },
-      { base: [userRef] },
-    ),
-    tuples: [{ object: 'document:1', relation: 'base', user: 'user:anne' }],
-    checkAssertions: [
-      { tuple: { object: 'document:1', relation: 'c', user: 'user:anne' }, expectation: 'true' },
-      { tuple: { object: 'document:1', relation: 'c', user: 'user:bob' }, expectation: 'false' },
-    ],
-  }],
+  stages: [
+    {
+      model: documentModel(
+        { base: THIS, a: computed('base'), b: computed('a'), c: computed('b') },
+        { base: [userRef] },
+      ),
+      tuples: [{ object: 'document:1', relation: 'base', user: 'user:anne' }],
+      checkAssertions: [
+        { tuple: { object: 'document:1', relation: 'c', user: 'user:anne' }, expectation: 'true' },
+        { tuple: { object: 'document:1', relation: 'c', user: 'user:bob' }, expectation: 'false' },
+      ],
+    },
+  ],
 };
 
 // 5 — subject reachable ONLY via a userset member, never assigned directly (C4 resolution).
@@ -136,70 +150,76 @@ const group: OpenFgaTypeDefinition = {
 const usersetOnly: TestCase = {
   name: 'edge-userset-member-only',
   scope: ['C4'],
-  stages: [{
-    model: documentModel({ viewer: THIS }, { viewer: [{ type: 'group', relation: 'member' }] }, [
-      group,
-    ]),
-    tuples: [
-      { object: 'group:eng', relation: 'member', user: 'user:anne' },
-      { object: 'document:1', relation: 'viewer', user: 'group:eng#member' },
-    ],
-    checkAssertions: [
-      {
-        tuple: { object: 'document:1', relation: 'viewer', user: 'user:anne' },
-        expectation: 'true',
-      },
-      {
-        tuple: { object: 'document:1', relation: 'viewer', user: 'user:bob' },
-        expectation: 'false',
-      },
-    ],
-  }],
+  stages: [
+    {
+      model: documentModel({ viewer: THIS }, { viewer: [{ type: 'group', relation: 'member' }] }, [
+        group,
+      ]),
+      tuples: [
+        { object: 'group:eng', relation: 'member', user: 'user:anne' },
+        { object: 'document:1', relation: 'viewer', user: 'group:eng#member' },
+      ],
+      checkAssertions: [
+        {
+          tuple: { object: 'document:1', relation: 'viewer', user: 'user:anne' },
+          expectation: 'true',
+        },
+        {
+          tuple: { object: 'document:1', relation: 'viewer', user: 'user:bob' },
+          expectation: 'false',
+        },
+      ],
+    },
+  ],
 };
 
 // 6 — identifiers are case-sensitive.
 const caseSensitive: TestCase = {
   name: 'edge-case-sensitivity',
   scope: ['C2'],
-  stages: [{
-    model: documentModel({ viewer: THIS }, { viewer: [userRef] }),
-    tuples: [{ object: 'document:1', relation: 'viewer', user: 'user:Anne' }],
-    checkAssertions: [
-      {
-        tuple: { object: 'document:1', relation: 'viewer', user: 'user:Anne' },
-        expectation: 'true',
-      },
-      {
-        tuple: { object: 'document:1', relation: 'viewer', user: 'user:anne' },
-        expectation: 'false',
-      },
-    ],
-  }],
+  stages: [
+    {
+      model: documentModel({ viewer: THIS }, { viewer: [userRef] }),
+      tuples: [{ object: 'document:1', relation: 'viewer', user: 'user:Anne' }],
+      checkAssertions: [
+        {
+          tuple: { object: 'document:1', relation: 'viewer', user: 'user:Anne' },
+          expectation: 'true',
+        },
+        {
+          tuple: { object: 'document:1', relation: 'viewer', user: 'user:anne' },
+          expectation: 'false',
+        },
+      ],
+    },
+  ],
 };
 
 // 7 — listObjects over multiple objects (sorted set).
 const listObjectsMulti: TestCase = {
   name: 'edge-list-objects-multi',
   scope: ['C2'],
-  stages: [{
-    model: documentModel({ viewer: THIS }, { viewer: [userRef] }),
-    tuples: [
-      { object: 'document:3', relation: 'viewer', user: 'user:anne' },
-      { object: 'document:1', relation: 'viewer', user: 'user:anne' },
-    ],
-    checkAssertions: [
-      {
-        tuple: { object: 'document:2', relation: 'viewer', user: 'user:anne' },
-        expectation: 'false',
-      },
-    ],
-    listObjectsAssertions: [
-      {
-        request: { user: 'user:anne', type: 'document', relation: 'viewer' },
-        expectation: ['document:1', 'document:3'],
-      },
-    ],
-  }],
+  stages: [
+    {
+      model: documentModel({ viewer: THIS }, { viewer: [userRef] }),
+      tuples: [
+        { object: 'document:3', relation: 'viewer', user: 'user:anne' },
+        { object: 'document:1', relation: 'viewer', user: 'user:anne' },
+      ],
+      checkAssertions: [
+        {
+          tuple: { object: 'document:2', relation: 'viewer', user: 'user:anne' },
+          expectation: 'false',
+        },
+      ],
+      listObjectsAssertions: [
+        {
+          request: { user: 'user:anne', type: 'document', relation: 'viewer' },
+          expectation: ['document:1', 'document:3'],
+        },
+      ],
+    },
+  ],
 };
 
 export const edgeCases: readonly TestCase[] = [

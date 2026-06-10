@@ -40,12 +40,14 @@ const SCENARIOS: readonly Scenario[] = [
       ],
     },
     tuples: [t('document:1', 'viewer', 'user:anne'), t('document:1', 'viewer', 'user:bob')],
-    queries: [{
-      object: 'document:1',
-      relation: 'viewer',
-      userType: 'user',
-      expect: ['user:anne', 'user:bob'],
-    }],
+    queries: [
+      {
+        object: 'document:1',
+        relation: 'viewer',
+        userType: 'user',
+        expect: ['user:anne', 'user:bob'],
+      },
+    ],
   },
   {
     label: 'nested group',
@@ -80,12 +82,14 @@ const SCENARIOS: readonly Scenario[] = [
       t('document:1', 'viewer', 'group:eng#member'),
       t('document:1', 'viewer', 'user:dave'),
     ],
-    queries: [{
-      object: 'document:1',
-      relation: 'viewer',
-      userType: 'user',
-      expect: ['user:anne', 'user:carol', 'user:dave'], // anne direct, carol nested, dave direct
-    }],
+    queries: [
+      {
+        object: 'document:1',
+        relation: 'viewer',
+        userType: 'user',
+        expect: ['user:anne', 'user:carol', 'user:dave'], // anne direct, carol nested, dave direct
+      },
+    ],
   },
   {
     label: 'exclusion',
@@ -115,12 +119,14 @@ const SCENARIOS: readonly Scenario[] = [
       t('document:1', 'viewer', 'user:bob'),
       t('document:1', 'banned', 'user:bob'),
     ],
-    queries: [{
-      object: 'document:1',
-      relation: 'viewer',
-      userType: 'user',
-      expect: ['user:anne'],
-    }],
+    queries: [
+      {
+        object: 'document:1',
+        relation: 'viewer',
+        userType: 'user',
+        expect: ['user:anne'],
+      },
+    ],
   },
   {
     label: 'ttu (parent folder)',
@@ -165,12 +171,14 @@ const SCENARIOS: readonly Scenario[] = [
       t('document:1', 'parent', 'folder:f1'),
       t('document:1', 'viewer', 'user:bob'),
     ],
-    queries: [{
-      object: 'document:1',
-      relation: 'viewer',
-      userType: 'user',
-      expect: ['user:anne', 'user:bob'],
-    }],
+    queries: [
+      {
+        object: 'document:1',
+        relation: 'viewer',
+        userType: 'user',
+        expect: ['user:anne', 'user:bob'],
+      },
+    ],
   },
 ];
 

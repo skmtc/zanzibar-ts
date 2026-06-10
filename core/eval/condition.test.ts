@@ -42,12 +42,14 @@ function conditionedEngine(): Engine {
 
 test('§15.5 conditioned tuple: context satisfies → allow, fails → deny', async () => {
   const engine = conditionedEngine();
-  await engine.write([{
-    object: 'document:1',
-    relation: 'viewer',
-    subject: 'user:jon',
-    condition: { name: 'x_less_than' },
-  }]);
+  await engine.write([
+    {
+      object: 'document:1',
+      relation: 'viewer',
+      subject: 'user:jon',
+      condition: { name: 'x_less_than' },
+    },
+  ]);
 
   const allow = await engine.check({
     object: 'document:1',
@@ -68,12 +70,14 @@ test('§15.5 conditioned tuple: context satisfies → allow, fails → deny', as
 
 test('§15.5 a missing required parameter is an ERROR (condition_error), not a deny', async () => {
   const engine = conditionedEngine();
-  await engine.write([{
-    object: 'document:1',
-    relation: 'viewer',
-    subject: 'user:jon',
-    condition: { name: 'x_less_than' },
-  }]);
+  await engine.write([
+    {
+      object: 'document:1',
+      relation: 'viewer',
+      subject: 'user:jon',
+      condition: { name: 'x_less_than' },
+    },
+  ]);
 
   const result = await engine.check({
     object: 'document:1',
@@ -85,12 +89,14 @@ test('§15.5 a missing required parameter is an ERROR (condition_error), not a d
 
 test('§15.5 the baked tuple context WINS over the request context (OpenFGA semantics, §15.6)', async () => {
   const engine = conditionedEngine();
-  await engine.write([{
-    object: 'document:1',
-    relation: 'viewer',
-    subject: 'user:jon',
-    condition: { name: 'x_less_than', context: { x: 10 } }, // baked at write
-  }]);
+  await engine.write([
+    {
+      object: 'document:1',
+      relation: 'viewer',
+      subject: 'user:jon',
+      condition: { name: 'x_less_than', context: { x: 10 } }, // baked at write
+    },
+  ]);
 
   // No request context → the baked x=10 satisfies x<100.
   assertEquals(
@@ -111,12 +117,14 @@ test('§15.5 the baked tuple context WINS over the request context (OpenFGA sema
 
 test('§15.5 the request context FILLS a parameter the baked context does not freeze', async () => {
   const engine = conditionedEngine();
-  await engine.write([{
-    object: 'document:1',
-    relation: 'viewer',
-    subject: 'user:jon',
-    condition: { name: 'x_less_than', context: {} }, // baked, but leaves x unset
-  }]);
+  await engine.write([
+    {
+      object: 'document:1',
+      relation: 'viewer',
+      subject: 'user:jon',
+      condition: { name: 'x_less_than', context: {} }, // baked, but leaves x unset
+    },
+  ]);
   assertEquals(
     await engine.check({
       object: 'document:1',
@@ -181,14 +189,14 @@ test('§15.5 a conditioned contextual tuple is gated by its condition', async ()
   } as const;
   const contextualTuples = [{ ...base, condition: { name: 'x_less_than' } }];
 
-  assertEquals(
-    await engine.check({ ...base, contextualTuples, context: { x: 5 } }),
-    { ok: true, value: true },
-  );
-  assertEquals(
-    await engine.check({ ...base, contextualTuples, context: { x: 5000 } }),
-    { ok: true, value: false },
-  );
+  assertEquals(await engine.check({ ...base, contextualTuples, context: { x: 5 } }), {
+    ok: true,
+    value: true,
+  });
+  assertEquals(await engine.check({ ...base, contextualTuples, context: { x: 5000 } }), {
+    ok: true,
+    value: false,
+  });
 });
 
 test('§15.5 listObjects honours per-tuple conditions', async () => {

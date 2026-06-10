@@ -19,48 +19,58 @@ const arbStrings = fc.array(fc.constantFrom(...ALPHA), { maxLength: 10 });
 // --- sortUnique -----------------------------------------------------------------------------------
 
 test('§9.9 sortUnique: idempotent, permutation-invariant, sorted, deduped', () => {
-  fc.assert(fc.property(arbStrings, (xs) => {
-    const s = sortUnique(xs);
-    assertEquals([...sortUnique(s)], [...s], 'not idempotent');
-    assert(new Set(s).size === s.length, 'not deduped');
-    for (let i = 1; i < s.length; i++) assert(s[i - 1]! < s[i]!, 'not strictly sorted');
-    assert(s.length <= new Set(xs).size + 0, 'length exceeds the distinct count');
-  }));
+  fc.assert(
+    fc.property(arbStrings, (xs) => {
+      const s = sortUnique(xs);
+      assertEquals([...sortUnique(s)], [...s], 'not idempotent');
+      assert(new Set(s).size === s.length, 'not deduped');
+      for (let i = 1; i < s.length; i++) assert(s[i - 1]! < s[i]!, 'not strictly sorted');
+      assert(s.length <= new Set(xs).size + 0, 'length exceeds the distinct count');
+    }),
+  );
   // permutation invariance: shuffling the input cannot change the normalised output.
-  fc.assert(fc.property(arbStrings, fc.array(fc.nat(), { maxLength: 10 }), (xs, perm) => {
-    const shuffled = [...xs].sort((a, b) =>
-      (perm[xs.indexOf(a)] ?? 0) - (perm[xs.indexOf(b)] ?? 0)
-    );
-    assertEquals([...sortUnique(shuffled)], [...sortUnique(xs)], 'permutation changed the result');
-  }));
+  fc.assert(
+    fc.property(arbStrings, fc.array(fc.nat(), { maxLength: 10 }), (xs, perm) => {
+      const shuffled = [...xs].sort(
+        (a, b) => (perm[xs.indexOf(a)] ?? 0) - (perm[xs.indexOf(b)] ?? 0),
+      );
+      assertEquals(
+        [...sortUnique(shuffled)],
+        [...sortUnique(xs)],
+        'permutation changed the result',
+      );
+    }),
+  );
 });
 
 // --- idSetsEqual is an equivalence relation -------------------------------------------------------
 
 test('§9.9 idSetsEqual: reflexive, symmetric, transitive, order/dup-independent', () => {
-  fc.assert(fc.property(arbStrings, arbStrings, arbStrings, (a, b, c) => {
-    assert(idSetsEqual(a, a), 'not reflexive');
-    assertEquals(idSetsEqual(a, b), idSetsEqual(b, a), 'not symmetric');
-    if (idSetsEqual(a, b) && idSetsEqual(b, c)) assert(idSetsEqual(a, c), 'not transitive');
-    // order- and duplicate-independent: a set equals its shuffled, duplicated self.
-    assert(idSetsEqual(a, [...a].reverse().concat(a)), 'not order/dup-independent');
-  }));
+  fc.assert(
+    fc.property(arbStrings, arbStrings, arbStrings, (a, b, c) => {
+      assert(idSetsEqual(a, a), 'not reflexive');
+      assertEquals(idSetsEqual(a, b), idSetsEqual(b, a), 'not symmetric');
+      if (idSetsEqual(a, b) && idSetsEqual(b, c)) assert(idSetsEqual(a, c), 'not transitive');
+      // order- and duplicate-independent: a set equals its shuffled, duplicated self.
+      assert(idSetsEqual(a, [...a].reverse().concat(a)), 'not order/dup-independent');
+    }),
+  );
 });
 
 // --- compareCheck / compareListObjects are equivalence relations ----------------------------------
 
 const arbCheck: fc.Arbitrary<EngineResult<boolean>> = fc.oneof(
   fc.boolean().map((v): EngineResult<boolean> => ({ ok: true, value: v })),
-  fc.constantFrom<ErrorCategory>('validation', 'internal', 'type_not_found').map((
-    e,
-  ): EngineResult<boolean> => ({ ok: false, error: e })),
+  fc
+    .constantFrom<ErrorCategory>('validation', 'internal', 'type_not_found')
+    .map((e): EngineResult<boolean> => ({ ok: false, error: e })),
 );
 
 const arbList: fc.Arbitrary<EngineResult<readonly string[]>> = fc.oneof(
   arbStrings.map((xs): EngineResult<readonly string[]> => ({ ok: true, value: xs })),
-  fc.constantFrom<ErrorCategory>('validation', 'internal').map((
-    e,
-  ): EngineResult<readonly string[]> => ({ ok: false, error: e })),
+  fc
+    .constantFrom<ErrorCategory>('validation', 'internal')
+    .map((e): EngineResult<readonly string[]> => ({ ok: false, error: e })),
 );
 
 function assertEquivalence<T>(
@@ -91,12 +101,12 @@ test('§9.9 compareListObjects is an equivalence relation', () => {
 const leaf = (users: string[]): ExpandTree => ({ kind: 'leaf-users', users });
 const arbExpand: fc.Arbitrary<EngineResult<ExpandTree>> = fc.oneof(
   arbStrings.map((xs): EngineResult<ExpandTree> => ({ ok: true, value: leaf([...xs]) })),
-  fc.record({ relation: fc.constantFrom('viewer', 'editor') }).map((
-    { relation },
-  ): EngineResult<ExpandTree> => ({
-    ok: true,
-    value: { kind: 'leaf-computed', userset: `document:1#${relation}` },
-  })),
+  fc.record({ relation: fc.constantFrom('viewer', 'editor') }).map(
+    ({ relation }): EngineResult<ExpandTree> => ({
+      ok: true,
+      value: { kind: 'leaf-computed', userset: `document:1#${relation}` },
+    }),
+  ),
   fc.constant<EngineResult<ExpandTree>>({ ok: false, error: 'internal' }),
 );
 const S: ExpandMode = 'structural';

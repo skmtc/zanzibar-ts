@@ -36,10 +36,7 @@ function docModel(
   };
 }
 
-async function engineFor(
-  model: OpenFgaJsonModel,
-  tuples: readonly TupleInput[],
-): Promise<Engine> {
+async function engineFor(model: OpenFgaJsonModel, tuples: readonly TupleInput[]): Promise<Engine> {
   const built = buildModel(model);
   if (!built.ok) throw new Error(built.error.message);
   const engine = createEngine(built.value);

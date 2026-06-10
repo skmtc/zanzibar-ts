@@ -150,10 +150,12 @@ import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 
-const engine = createEngine(defineModel((t) => ({
-  user: t.type(),
-  document: t.type({ viewer: t.assign('user') }),
-})));
+const engine = createEngine(
+  defineModel((t) => ({
+    user: t.type(),
+    document: t.type({ viewer: t.assign('user') }),
+  })),
+);
 
 const decision = await engine.check({
   object: 'document:readme',
@@ -176,10 +178,12 @@ import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 
-const engine = createEngine(defineModel((t) => ({
-  user: t.type(),
-  document: t.type({ viewer: t.assign('user'), editor: t.assign('user') }),
-})));
+const engine = createEngine(
+  defineModel((t) => ({
+    user: t.type(),
+    document: t.type({ viewer: t.assign('user'), editor: t.assign('user') }),
+  })),
+);
 
 await engine.write([
   { object: 'document:readme', relation: 'viewer', subject: 'user:anne' },
@@ -210,25 +214,30 @@ import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { condition, defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 
-const authz = defineModel((t) => ({
-  user: t.type(),
-  document: t.type({
-    // viewers are granted only while the grant has not expired
-    viewer: t.assign(t.with('user', 'unexpired')),
+const authz = defineModel(
+  (t) => ({
+    user: t.type(),
+    document: t.type({
+      // viewers are granted only while the grant has not expired
+      viewer: t.assign(t.with('user', 'unexpired')),
+    }),
   }),
-}), {
-  conditions: {
-    unexpired: condition('now < expiry', { now: 'timestamp', expiry: 'timestamp' }),
+  {
+    conditions: {
+      unexpired: condition('now < expiry', { now: 'timestamp', expiry: 'timestamp' }),
+    },
   },
-});
+);
 
 const engine = createEngine(authz);
-await engine.write([{
-  object: 'document:readme',
-  relation: 'viewer',
-  subject: 'user:anne',
-  condition: { name: 'unexpired', context: { expiry: '2026-12-31T00:00:00Z' } },
-}]);
+await engine.write([
+  {
+    object: 'document:readme',
+    relation: 'viewer',
+    subject: 'user:anne',
+    condition: { name: 'unexpired', context: { expiry: '2026-12-31T00:00:00Z' } },
+  },
+]);
 
 // Pass the runtime value(s) the condition needs as `context`:
 assertEquals(
@@ -292,11 +301,13 @@ import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine, formatExplanation } from '@zts/core';
 
-const engine = createEngine(defineModel((t) => ({
-  user: t.type(),
-  group: t.type({ member: t.assign('user', 'group#member') }),
-  document: t.type({ viewer: t.assign('user', 'group#member') }),
-})));
+const engine = createEngine(
+  defineModel((t) => ({
+    user: t.type(),
+    group: t.type({ member: t.assign('user', 'group#member') }),
+    document: t.type({ viewer: t.assign('user', 'group#member') }),
+  })),
+);
 
 await engine.write([
   { object: 'group:eng', relation: 'member', subject: 'user:anne' },

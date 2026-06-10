@@ -77,9 +77,7 @@ const pkgs = npmPackages(lock);
 
 console.log(`Scanning ${pkgs.length} npm dependencies against OSV.dev…`);
 
-const findings = await Promise.all(
-  pkgs.map(async (pkg) => ({ pkg, vulns: await queryOsv(pkg) })),
-);
+const findings = await Promise.all(pkgs.map(async (pkg) => ({ pkg, vulns: await queryOsv(pkg) })));
 const vulnerable = findings.filter((f) => f.vulns.length > 0);
 
 if (vulnerable.length === 0) {

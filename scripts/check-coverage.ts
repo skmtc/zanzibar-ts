@@ -23,8 +23,12 @@ function isCoverageSummary(value: unknown): value is CoverageSummary {
   const total: unknown = value.total;
   if (typeof total !== 'object' || total === null || !('branches' in total)) return false;
   const branches: unknown = total.branches;
-  return typeof branches === 'object' && branches !== null && 'pct' in branches &&
-    typeof branches.pct === 'number';
+  return (
+    typeof branches === 'object' &&
+    branches !== null &&
+    'pct' in branches &&
+    typeof branches.pct === 'number'
+  );
 }
 
 let raw: string;

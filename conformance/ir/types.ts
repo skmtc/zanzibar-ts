@@ -51,11 +51,11 @@ export type SubjectString = string;
 export type Subject =
   | { readonly kind: 'direct'; readonly type: string; readonly id: string }
   | {
-    readonly kind: 'userset';
-    readonly type: string;
-    readonly id: string;
-    readonly relation: string;
-  }
+      readonly kind: 'userset';
+      readonly type: string;
+      readonly id: string;
+      readonly relation: string;
+    }
   | { readonly kind: 'wildcard'; readonly type: string };
 
 // --- Model source -------------------------------------------------------------------------------
@@ -65,9 +65,7 @@ export type Subject =
  * authoring sugar, lowered to `json` at the test edge via @openfga/syntax-transformer BEFORE any
  * driver sees it — no driver ever receives DSL (docs/03 §2).
  */
-export type ModelSource =
-  | { readonly json: OpenFgaJsonModel }
-  | { readonly dsl: string };
+export type ModelSource = { readonly json: OpenFgaJsonModel } | { readonly dsl: string };
 
 // --- Tuples -------------------------------------------------------------------------------------
 

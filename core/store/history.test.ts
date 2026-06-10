@@ -94,23 +94,23 @@ const TUPLE_POOL: readonly Tuple[] = [
   ...USERS.map((u) => ({ object: 'group:g0', relation: 'member', user: u })),
   { object: 'group:g1', relation: 'member', user: 'group:g0#member' }, // nested group
   ...USERS.flatMap((u) =>
-    ['folder:f0', 'folder:f1'].map((f) => ({ object: f, relation: 'viewer', user: u }))
+    ['folder:f0', 'folder:f1'].map((f) => ({ object: f, relation: 'viewer', user: u })),
   ),
   ...['document:1', 'document:2'].flatMap((d) =>
-    ['folder:f0', 'folder:f1'].map((f) => ({ object: d, relation: 'parent', user: f }))
+    ['folder:f0', 'folder:f1'].map((f) => ({ object: d, relation: 'parent', user: f })),
   ),
   ...['document:1', 'document:2'].flatMap((d) =>
     [...USERS, 'group:g0#member', 'group:g1#member'].map((u) => ({
       object: d,
       relation: 'editor',
       user: u,
-    }))
+    })),
   ),
   ...['document:1', 'document:2'].flatMap((d) =>
-    USERS.map((u) => ({ object: d, relation: 'banned', user: u }))
+    USERS.map((u) => ({ object: d, relation: 'banned', user: u })),
   ),
   ...['document:1', 'document:2'].flatMap((d) =>
-    USERS.map((u) => ({ object: d, relation: 'viewer', user: u }))
+    USERS.map((u) => ({ object: d, relation: 'viewer', user: u })),
   ),
 ];
 
@@ -163,11 +163,13 @@ class WriteCommand implements fc.AsyncCommand<ShadowModel, RealSystem> {
     return true;
   }
   async run(m: ShadowModel, r: RealSystem): Promise<void> {
-    await r.engine.write([{
-      object: this.tuple.object,
-      relation: this.tuple.relation,
-      subject: this.tuple.user,
-    }]);
+    await r.engine.write([
+      {
+        object: this.tuple.object,
+        relation: this.tuple.relation,
+        subject: this.tuple.user,
+      },
+    ]);
     m.tuples.set(key(this.tuple), this.tuple);
   }
   toString(): string {
@@ -181,11 +183,13 @@ class DeleteCommand implements fc.AsyncCommand<ShadowModel, RealSystem> {
     return true;
   }
   async run(m: ShadowModel, r: RealSystem): Promise<void> {
-    await r.engine.delete([{
-      object: this.tuple.object,
-      relation: this.tuple.relation,
-      subject: this.tuple.user,
-    }]);
+    await r.engine.delete([
+      {
+        object: this.tuple.object,
+        relation: this.tuple.relation,
+        subject: this.tuple.user,
+      },
+    ]);
     m.tuples.delete(key(this.tuple));
   }
   toString(): string {
@@ -268,34 +272,36 @@ class InvariantCommand implements fc.AsyncCommand<ShadowModel, RealSystem> {
   }
 }
 
-const commandArb = fc.commands<ShadowModel, RealSystem, false>([
-  fc.constantFrom(...TUPLE_POOL).map((t) => new WriteCommand(t)),
-  fc.constantFrom(...TUPLE_POOL).map((t) => new DeleteCommand(t)),
-  fc.constant(new InvariantCommand()),
-  fc.record({
-    target: fc.constantFrom(...CHECK_TARGETS),
-    user: fc.constantFrom(...USERS, 'group:g0#member'),
-  })
-    .map(({ target, user }) => new CheckCommand(target.object, target.relation, user)),
-  fc.record({ target: fc.constantFrom(...LIST_TARGETS), user: fc.constantFrom(...USERS) })
-    .map(({ target, user }) => new ListObjectsCommand(target.type, target.relation, user)),
-], { maxCommands: 40 });
+const commandArb = fc.commands<ShadowModel, RealSystem, false>(
+  [
+    fc.constantFrom(...TUPLE_POOL).map((t) => new WriteCommand(t)),
+    fc.constantFrom(...TUPLE_POOL).map((t) => new DeleteCommand(t)),
+    fc.constant(new InvariantCommand()),
+    fc
+      .record({
+        target: fc.constantFrom(...CHECK_TARGETS),
+        user: fc.constantFrom(...USERS, 'group:g0#member'),
+      })
+      .map(({ target, user }) => new CheckCommand(target.object, target.relation, user)),
+    fc
+      .record({ target: fc.constantFrom(...LIST_TARGETS), user: fc.constantFrom(...USERS) })
+      .map(({ target, user }) => new ListObjectsCommand(target.type, target.relation, user)),
+  ],
+  { maxCommands: 40 },
+);
 
 test('stateful: engine == reference over random write/delete/check/listObjects histories', async () => {
   await fc.assert(
     fc.asyncProperty(commandArb, async (cmds) => {
       const built = buildModel(MODEL);
       assert(built.ok, built.ok ? '' : built.error.message);
-      await fc.asyncModelRun(
-        () => {
-          const store = new MemoryStore();
-          return {
-            model: { tuples: new Map<string, Tuple>() },
-            real: { engine: createEngine(built.value, { store }), store },
-          };
-        },
-        cmds,
-      );
+      await fc.asyncModelRun(() => {
+        const store = new MemoryStore();
+        return {
+          model: { tuples: new Map<string, Tuple>() },
+          real: { engine: createEngine(built.value, { store }), store },
+        };
+      }, cmds);
     }),
     { numRuns: 500 },
   );

@@ -88,7 +88,7 @@ export const arbScenario: fc.Arbitrary<Scenario> = arbOps.chain((ops) => {
       { maxLength: 8 },
     )
     .map((rows): Tuple[] =>
-      rows.map((r) => ({ object: 'document:1', relation: r.relation, user: r.user }))
+      rows.map((r) => ({ object: 'document:1', relation: r.relation, user: r.user })),
     );
   const arbChecks = fc.array(
     fc.record({ relation: fc.constantFrom(...built.all), user: fc.constantFrom(...USERS) }),
@@ -154,36 +154,38 @@ export interface TtuScenario {
   readonly listObjects: readonly { readonly user: string }[];
 }
 
-export const arbTtuScenario: fc.Arbitrary<TtuScenario> = fc.record({
-  folderViewers: fc.array(
-    fc.record({ folder: fc.constantFrom(...FOLDERS), user: fc.constantFrom(...USERS) }),
-    { maxLength: 6 },
-  ),
-  docParents: fc.array(
-    fc.record({ doc: fc.constantFrom(...DOCS), folder: fc.constantFrom(...FOLDERS) }),
-    { maxLength: 6 },
-  ),
-  docDirect: fc.array(
-    fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
-    { maxLength: 6 },
-  ),
-  checks: fc.array(
-    fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
-    { minLength: 1, maxLength: 6 },
-  ),
-}).map(({ folderViewers, docParents, docDirect, checks }): TtuScenario => {
-  const tuples: Tuple[] = [
-    ...folderViewers.map((r) => ({ object: r.folder, relation: 'viewer', user: r.user })),
-    ...docParents.map((r) => ({ object: r.doc, relation: 'parent', user: r.folder })),
-    ...docDirect.map((r) => ({ object: r.doc, relation: 'viewer', user: r.user })),
-  ];
-  return {
-    model: TTU_MODEL,
-    tuples,
-    checks: checks.map((c) => ({ object: c.doc, relation: 'viewer', user: c.user })),
-    listObjects: USERS.map((user) => ({ user })),
-  };
-});
+export const arbTtuScenario: fc.Arbitrary<TtuScenario> = fc
+  .record({
+    folderViewers: fc.array(
+      fc.record({ folder: fc.constantFrom(...FOLDERS), user: fc.constantFrom(...USERS) }),
+      { maxLength: 6 },
+    ),
+    docParents: fc.array(
+      fc.record({ doc: fc.constantFrom(...DOCS), folder: fc.constantFrom(...FOLDERS) }),
+      { maxLength: 6 },
+    ),
+    docDirect: fc.array(
+      fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
+      { maxLength: 6 },
+    ),
+    checks: fc.array(
+      fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
+      { minLength: 1, maxLength: 6 },
+    ),
+  })
+  .map(({ folderViewers, docParents, docDirect, checks }): TtuScenario => {
+    const tuples: Tuple[] = [
+      ...folderViewers.map((r) => ({ object: r.folder, relation: 'viewer', user: r.user })),
+      ...docParents.map((r) => ({ object: r.doc, relation: 'parent', user: r.folder })),
+      ...docDirect.map((r) => ({ object: r.doc, relation: 'viewer', user: r.user })),
+    ];
+    return {
+      model: TTU_MODEL,
+      tuples,
+      checks: checks.map((c) => ({ object: c.doc, relation: 'viewer', user: c.user })),
+      listObjects: USERS.map((user) => ({ user })),
+    };
+  });
 
 // --- rich generator (CHECKLIST §8.7 generator diversity) ---------------------------------------
 // The C1–C8 and TTU generators above each fuzz ONE narrow shape. This one fuzzes a single FIXED but
@@ -284,53 +286,58 @@ const userOrGroupset = fc.oneof(
   fc.constantFrom(...GROUPS.map((g) => `${g}#member`)),
 );
 
-export const arbRichScenario: fc.Arbitrary<RichScenario> = fc.record({
-  groupMembers: fc.array(fc.record({ group: fc.constantFrom(...GROUPS), member: userOrGroupset }), {
-    maxLength: 6,
-  }),
-  folderViewers: fc.array(
-    fc.record({ folder: fc.constantFrom(...FOLDERS), user: userOrGroupset }),
-    { maxLength: 5 },
-  ),
-  docParents: fc.array(
-    fc.record({ doc: fc.constantFrom(...DOCS), folder: fc.constantFrom(...FOLDERS) }),
-    { maxLength: 5 },
-  ),
-  docOwners: fc.array(
-    fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
-    {
+export const arbRichScenario: fc.Arbitrary<RichScenario> = fc
+  .record({
+    groupMembers: fc.array(
+      fc.record({ group: fc.constantFrom(...GROUPS), member: userOrGroupset }),
+      {
+        maxLength: 6,
+      },
+    ),
+    folderViewers: fc.array(
+      fc.record({ folder: fc.constantFrom(...FOLDERS), user: userOrGroupset }),
+      { maxLength: 5 },
+    ),
+    docParents: fc.array(
+      fc.record({ doc: fc.constantFrom(...DOCS), folder: fc.constantFrom(...FOLDERS) }),
+      { maxLength: 5 },
+    ),
+    docOwners: fc.array(
+      fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
+      {
+        maxLength: 4,
+      },
+    ),
+    docEditors: fc.array(fc.record({ doc: fc.constantFrom(...DOCS), user: userOrGroupset }), {
       maxLength: 4,
-    },
-  ),
-  docEditors: fc.array(fc.record({ doc: fc.constantFrom(...DOCS), user: userOrGroupset }), {
-    maxLength: 4,
-  }),
-  docBanned: fc.array(
-    fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
-    {
+    }),
+    docBanned: fc.array(
+      fc.record({ doc: fc.constantFrom(...DOCS), user: fc.constantFrom(...USERS) }),
+      {
+        maxLength: 4,
+      },
+    ),
+    docViewers: fc.array(fc.record({ doc: fc.constantFrom(...DOCS), user: userOrGroupset }), {
       maxLength: 4,
-    },
-  ),
-  docViewers: fc.array(fc.record({ doc: fc.constantFrom(...DOCS), user: userOrGroupset }), {
-    maxLength: 4,
-  }),
-}).map((g): RichScenario => {
-  const tuples: Tuple[] = [
-    ...g.groupMembers.map((r) => ({ object: r.group, relation: 'member', user: r.member })),
-    ...g.folderViewers.map((r) => ({ object: r.folder, relation: 'viewer', user: r.user })),
-    ...g.docParents.map((r) => ({ object: r.doc, relation: 'parent', user: r.folder })),
-    ...g.docOwners.map((r) => ({ object: r.doc, relation: 'owner', user: r.user })),
-    ...g.docEditors.map((r) => ({ object: r.doc, relation: 'editor', user: r.user })),
-    ...g.docBanned.map((r) => ({ object: r.doc, relation: 'banned', user: r.user })),
-    ...g.docViewers.map((r) => ({ object: r.doc, relation: 'viewer', user: r.user })),
-  ];
-  const checks = DOCS.flatMap((doc) =>
-    USERS.map((user) => ({ object: doc, relation: 'viewer', user }))
-  );
-  const listObjects = USERS.flatMap((user) => [
-    { type: 'document', relation: 'viewer', user },
-    { type: 'document', relation: 'editor', user },
-    { type: 'folder', relation: 'viewer', user },
-  ]);
-  return { model: RICH_MODEL, tuples, checks, listObjects };
-});
+    }),
+  })
+  .map((g): RichScenario => {
+    const tuples: Tuple[] = [
+      ...g.groupMembers.map((r) => ({ object: r.group, relation: 'member', user: r.member })),
+      ...g.folderViewers.map((r) => ({ object: r.folder, relation: 'viewer', user: r.user })),
+      ...g.docParents.map((r) => ({ object: r.doc, relation: 'parent', user: r.folder })),
+      ...g.docOwners.map((r) => ({ object: r.doc, relation: 'owner', user: r.user })),
+      ...g.docEditors.map((r) => ({ object: r.doc, relation: 'editor', user: r.user })),
+      ...g.docBanned.map((r) => ({ object: r.doc, relation: 'banned', user: r.user })),
+      ...g.docViewers.map((r) => ({ object: r.doc, relation: 'viewer', user: r.user })),
+    ];
+    const checks = DOCS.flatMap((doc) =>
+      USERS.map((user) => ({ object: doc, relation: 'viewer', user })),
+    );
+    const listObjects = USERS.flatMap((user) => [
+      { type: 'document', relation: 'viewer', user },
+      { type: 'document', relation: 'editor', user },
+      { type: 'folder', relation: 'viewer', user },
+    ]);
+    return { model: RICH_MODEL, tuples, checks, listObjects };
+  });

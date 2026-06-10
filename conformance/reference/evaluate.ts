@@ -65,7 +65,7 @@ function referenceAllows(
       )
       .with({ kind: 'wildcard' }, (s) => r.wildcard !== undefined && r.type === s.type)
       .with({ kind: 'userset' }, (s) => r.relation === s.relation && r.type === s.type)
-      .exhaustive()
+      .exhaustive(),
   );
 }
 
@@ -152,17 +152,14 @@ function evalNode(
 ): Resolved {
   return match(node)
     .with({ this: P._ }, () => grantedDirectly(ctx, object, ownerRelation, subject, state, depth))
-    .with(
-      { computedUserset: P.select() },
-      (cu) => resolve(ctx, object, cu.relation, subject, state, depth + 1),
+    .with({ computedUserset: P.select() }, (cu) =>
+      resolve(ctx, object, cu.relation, subject, state, depth + 1),
     )
-    .with(
-      { union: P.select() },
-      (u) => anyOf(u.child, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
+    .with({ union: P.select() }, (u) =>
+      anyOf(u.child, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
     )
-    .with(
-      { intersection: P.select() },
-      (i) => allOf(i.child, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
+    .with({ intersection: P.select() }, (i) =>
+      allOf(i.child, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
     )
     .with({ difference: P.select() }, (d) => {
       const base = evalNode(ctx, d.base, object, ownerRelation, subject, state, depth);
@@ -170,18 +167,16 @@ function evalNode(
       const sub = evalNode(ctx, d.subtract, object, ownerRelation, subject, state, depth);
       return { value: !sub.value, lowlink: Math.min(base.lowlink, sub.lowlink) };
     })
-    .with(
-      { tupleToUserset: P.select() },
-      (ttu) =>
-        grantedViaArrow(
-          ctx,
-          object,
-          ttu.tupleset.relation,
-          ttu.computedUserset.relation,
-          subject,
-          state,
-          depth,
-        ),
+    .with({ tupleToUserset: P.select() }, (ttu) =>
+      grantedViaArrow(
+        ctx,
+        object,
+        ttu.tupleset.relation,
+        ttu.computedUserset.relation,
+        subject,
+        state,
+        depth,
+      ),
     )
     .exhaustive();
 }
@@ -242,9 +237,8 @@ function grantedDirectly(
     const r = match(parsed.value)
       .with({ kind: 'direct' }, () => final(false)) // already handled by the exact-match check
       .with({ kind: 'wildcard' }, (w) => final(query.ok && query.value.type === w.type))
-      .with(
-        { kind: 'userset' },
-        (u) => resolve(ctx, `${u.type}:${u.id}`, u.relation, subject, state, depth + 1),
+      .with({ kind: 'userset' }, (u) =>
+        resolve(ctx, `${u.type}:${u.id}`, u.relation, subject, state, depth + 1),
       )
       .exhaustive();
     lowlink = Math.min(lowlink, r.lowlink);
@@ -286,32 +280,50 @@ function expandNode(
   ownerRelation: string,
 ): ExpandTree {
   return match(node)
-    .with({ this: P._ }, (): ExpandTree => ({
-      kind: 'leaf-users',
-      users: sortUnique([...ctx.store.subjectsFor(object, ownerRelation)]),
-    }))
-    .with({ computedUserset: P.select() }, (cu): ExpandTree => ({
-      kind: 'leaf-computed',
-      userset: `${object}#${cu.relation}`,
-    }))
-    .with({ union: P.select() }, (u): ExpandTree => ({
-      kind: 'union',
-      children: u.child.map((c) => expandNode(ctx, c, object, ownerRelation)),
-    }))
-    .with({ intersection: P.select() }, (i): ExpandTree => ({
-      kind: 'intersection',
-      children: i.child.map((c) => expandNode(ctx, c, object, ownerRelation)),
-    }))
-    .with({ difference: P.select() }, (d): ExpandTree => ({
-      kind: 'exclusion',
-      base: expandNode(ctx, d.base, object, ownerRelation),
-      subtract: expandNode(ctx, d.subtract, object, ownerRelation),
-    }))
-    .with({ tupleToUserset: P.select() }, (t): ExpandTree => ({
-      kind: 'leaf-ttu',
-      tupleset: t.tupleset.relation,
-      computed: t.computedUserset.relation,
-    }))
+    .with(
+      { this: P._ },
+      (): ExpandTree => ({
+        kind: 'leaf-users',
+        users: sortUnique([...ctx.store.subjectsFor(object, ownerRelation)]),
+      }),
+    )
+    .with(
+      { computedUserset: P.select() },
+      (cu): ExpandTree => ({
+        kind: 'leaf-computed',
+        userset: `${object}#${cu.relation}`,
+      }),
+    )
+    .with(
+      { union: P.select() },
+      (u): ExpandTree => ({
+        kind: 'union',
+        children: u.child.map((c) => expandNode(ctx, c, object, ownerRelation)),
+      }),
+    )
+    .with(
+      { intersection: P.select() },
+      (i): ExpandTree => ({
+        kind: 'intersection',
+        children: i.child.map((c) => expandNode(ctx, c, object, ownerRelation)),
+      }),
+    )
+    .with(
+      { difference: P.select() },
+      (d): ExpandTree => ({
+        kind: 'exclusion',
+        base: expandNode(ctx, d.base, object, ownerRelation),
+        subtract: expandNode(ctx, d.subtract, object, ownerRelation),
+      }),
+    )
+    .with(
+      { tupleToUserset: P.select() },
+      (t): ExpandTree => ({
+        kind: 'leaf-ttu',
+        tupleset: t.tupleset.relation,
+        computed: t.computedUserset.relation,
+      }),
+    )
     .exhaustive();
 }
 

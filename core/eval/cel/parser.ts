@@ -192,13 +192,11 @@ class Parser {
         this.expectPunct(')');
         return inner;
       })
-      .with(
-        { t: 'punct', v: '[' },
-        (): never => this.fail('unsupported', 'list literals are out of the subset'),
+      .with({ t: 'punct', v: '[' }, (): never =>
+        this.fail('unsupported', 'list literals are out of the subset'),
       )
-      .with(
-        { t: 'punct', v: '{' },
-        (): never => this.fail('unsupported', 'map literals are out of the subset'),
+      .with({ t: 'punct', v: '{' }, (): never =>
+        this.fail('unsupported', 'map literals are out of the subset'),
       )
       .otherwise((tk): never => this.fail('syntax', `unexpected "${describe(tk)}"`));
   }

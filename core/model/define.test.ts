@@ -32,11 +32,14 @@ const cases: readonly { name: string; built: Model; json: OpenFgaJsonModel }[] =
     built: defineModel((t) => ({ user: t.type(), document: t.type({ viewer: t.assign('user') }) })),
     json: {
       schema_version: '1.1',
-      type_definitions: [userType, {
-        type: 'document',
-        relations: { viewer: { this: {} } },
-        metadata: { relations: { viewer: { directly_related_user_types: [{ type: 'user' }] } } },
-      }],
+      type_definitions: [
+        userType,
+        {
+          type: 'document',
+          relations: { viewer: { this: {} } },
+          metadata: { relations: { viewer: { directly_related_user_types: [{ type: 'user' }] } } },
+        },
+      ],
     },
   },
   {
@@ -47,20 +50,26 @@ const cases: readonly { name: string; built: Model; json: OpenFgaJsonModel }[] =
     })),
     json: {
       schema_version: '1.1',
-      type_definitions: [userType, {
-        type: 'group',
-        relations: { member: { this: {} } },
-        metadata: {
-          relations: {
-            member: {
-              directly_related_user_types: [{ type: 'user' }, {
-                type: 'group',
-                relation: 'member',
-              }],
+      type_definitions: [
+        userType,
+        {
+          type: 'group',
+          relations: { member: { this: {} } },
+          metadata: {
+            relations: {
+              member: {
+                directly_related_user_types: [
+                  { type: 'user' },
+                  {
+                    type: 'group',
+                    relation: 'member',
+                  },
+                ],
+              },
             },
           },
         },
-      }],
+      ],
     },
   },
   {
@@ -71,16 +80,19 @@ const cases: readonly { name: string; built: Model; json: OpenFgaJsonModel }[] =
     })),
     json: {
       schema_version: '1.1',
-      type_definitions: [userType, {
-        type: 'document',
-        relations: { editor: { this: {} }, viewer: { computedUserset: { relation: 'editor' } } },
-        metadata: {
-          relations: {
-            editor: { directly_related_user_types: [{ type: 'user' }] },
-            viewer: { directly_related_user_types: [] },
+      type_definitions: [
+        userType,
+        {
+          type: 'document',
+          relations: { editor: { this: {} }, viewer: { computedUserset: { relation: 'editor' } } },
+          metadata: {
+            relations: {
+              editor: { directly_related_user_types: [{ type: 'user' }] },
+              viewer: { directly_related_user_types: [] },
+            },
           },
         },
-      }],
+      ],
     },
   },
   {
@@ -94,19 +106,24 @@ const cases: readonly { name: string; built: Model; json: OpenFgaJsonModel }[] =
     })),
     json: {
       schema_version: '1.1',
-      type_definitions: [userType, {
-        type: 'document',
-        relations: {
-          editor: { this: {} },
-          viewer: { union: { child: [{ this: {} }, { computedUserset: { relation: 'editor' } }] } },
-        },
-        metadata: {
+      type_definitions: [
+        userType,
+        {
+          type: 'document',
           relations: {
-            editor: { directly_related_user_types: [{ type: 'user' }] },
-            viewer: { directly_related_user_types: [{ type: 'user' }] },
+            editor: { this: {} },
+            viewer: {
+              union: { child: [{ this: {} }, { computedUserset: { relation: 'editor' } }] },
+            },
+          },
+          metadata: {
+            relations: {
+              editor: { directly_related_user_types: [{ type: 'user' }] },
+              viewer: { directly_related_user_types: [{ type: 'user' }] },
+            },
           },
         },
-      }],
+      ],
     },
   },
   {
@@ -121,32 +138,39 @@ const cases: readonly { name: string; built: Model; json: OpenFgaJsonModel }[] =
     })),
     json: {
       schema_version: '1.1',
-      type_definitions: [userType, {
-        type: 'folder',
-        relations: { viewer: { this: {} } },
-        metadata: { relations: { viewer: { directly_related_user_types: [{ type: 'user' }] } } },
-      }, {
-        type: 'document',
-        relations: {
-          parent: { this: {} },
-          viewer: {
-            union: {
-              child: [{ this: {} }, {
-                tupleToUserset: {
-                  tupleset: { relation: 'parent' },
-                  computedUserset: { relation: 'viewer' },
-                },
-              }],
+      type_definitions: [
+        userType,
+        {
+          type: 'folder',
+          relations: { viewer: { this: {} } },
+          metadata: { relations: { viewer: { directly_related_user_types: [{ type: 'user' }] } } },
+        },
+        {
+          type: 'document',
+          relations: {
+            parent: { this: {} },
+            viewer: {
+              union: {
+                child: [
+                  { this: {} },
+                  {
+                    tupleToUserset: {
+                      tupleset: { relation: 'parent' },
+                      computedUserset: { relation: 'viewer' },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+          metadata: {
+            relations: {
+              parent: { directly_related_user_types: [{ type: 'folder' }] },
+              viewer: { directly_related_user_types: [{ type: 'user' }] },
             },
           },
         },
-        metadata: {
-          relations: {
-            parent: { directly_related_user_types: [{ type: 'folder' }] },
-            viewer: { directly_related_user_types: [{ type: 'user' }] },
-          },
-        },
-      }],
+      ],
     },
   },
   {
@@ -162,35 +186,38 @@ const cases: readonly { name: string; built: Model; json: OpenFgaJsonModel }[] =
     })),
     json: {
       schema_version: '1.1',
-      type_definitions: [userType, {
-        type: 'document',
-        relations: {
-          editor: { this: {} },
-          banned: { this: {} },
-          approver: { this: {} },
-          viewer: {
-            intersection: {
-              child: [
-                { computedUserset: { relation: 'editor' } },
-                {
-                  difference: {
-                    base: { computedUserset: { relation: 'approver' } },
-                    subtract: { computedUserset: { relation: 'banned' } },
+      type_definitions: [
+        userType,
+        {
+          type: 'document',
+          relations: {
+            editor: { this: {} },
+            banned: { this: {} },
+            approver: { this: {} },
+            viewer: {
+              intersection: {
+                child: [
+                  { computedUserset: { relation: 'editor' } },
+                  {
+                    difference: {
+                      base: { computedUserset: { relation: 'approver' } },
+                      subtract: { computedUserset: { relation: 'banned' } },
+                    },
                   },
-                },
-              ],
+                ],
+              },
+            },
+          },
+          metadata: {
+            relations: {
+              editor: { directly_related_user_types: [{ type: 'user' }] },
+              banned: { directly_related_user_types: [{ type: 'user' }] },
+              approver: { directly_related_user_types: [{ type: 'user' }] },
+              viewer: { directly_related_user_types: [] },
             },
           },
         },
-        metadata: {
-          relations: {
-            editor: { directly_related_user_types: [{ type: 'user' }] },
-            banned: { directly_related_user_types: [{ type: 'user' }] },
-            approver: { directly_related_user_types: [{ type: 'user' }] },
-            viewer: { directly_related_user_types: [] },
-          },
-        },
-      }],
+      ],
     },
   },
   {
@@ -201,38 +228,49 @@ const cases: readonly { name: string; built: Model; json: OpenFgaJsonModel }[] =
     })),
     json: {
       schema_version: '1.1',
-      type_definitions: [userType, {
-        type: 'document',
-        relations: { viewer: { this: {} } },
-        metadata: {
-          relations: { viewer: { directly_related_user_types: [{ type: 'user', wildcard: {} }] } },
+      type_definitions: [
+        userType,
+        {
+          type: 'document',
+          relations: { viewer: { this: {} } },
+          metadata: {
+            relations: {
+              viewer: { directly_related_user_types: [{ type: 'user', wildcard: {} }] },
+            },
+          },
         },
-      }],
+      ],
     },
   },
   {
     name: 'conditions — [user with unexpired] (§15)',
-    built: defineModel((t) => ({
-      user: t.type(),
-      document: t.type({ viewer: t.assign(t.with('user', 'unexpired')) }),
-    }), {
-      conditions: {
-        unexpired: condition('now < expiry', { now: 'timestamp', expiry: 'timestamp' }),
+    built: defineModel(
+      (t) => ({
+        user: t.type(),
+        document: t.type({ viewer: t.assign(t.with('user', 'unexpired')) }),
+      }),
+      {
+        conditions: {
+          unexpired: condition('now < expiry', { now: 'timestamp', expiry: 'timestamp' }),
+        },
       },
-    }),
+    ),
     json: {
       schema_version: '1.1',
-      type_definitions: [userType, {
-        type: 'document',
-        relations: { viewer: { this: {} } },
-        metadata: {
-          relations: {
-            viewer: {
-              directly_related_user_types: [{ type: 'user', condition: 'unexpired' }],
+      type_definitions: [
+        userType,
+        {
+          type: 'document',
+          relations: { viewer: { this: {} } },
+          metadata: {
+            relations: {
+              viewer: {
+                directly_related_user_types: [{ type: 'user', condition: 'unexpired' }],
+              },
             },
           },
         },
-      }],
+      ],
       conditions: {
         unexpired: {
           name: 'unexpired',
@@ -252,7 +290,8 @@ describe('§16.2 builder ≡ buildModel(equivalent JSON)', () => {
     // Compare the IR fields (`types`/`conditions`); the builder result also carries an inert `__typed` brand
     // (§16.3) that the hand-built reference lacks, so compare the model proper, not the wrapper object.
     test(c.name, () =>
-      assertEquals({ types: c.built.types, conditions: c.built.conditions }, ir(c.json)));
+      assertEquals({ types: c.built.types, conditions: c.built.conditions }, ir(c.json)),
+    );
   }
 });
 
@@ -308,10 +347,13 @@ describe('§16.2 invalid model throws ModelDefinitionError at definition', () =>
   test('condition over an undeclared parameter → validation', () => {
     const e = assertThrows(
       () =>
-        defineModel((tk) => ({
-          user: tk.type(),
-          document: tk.type({ viewer: tk.assign(tk.with('user', 'c')) }),
-        }), { conditions: { c: { expression: 'a < b', parameters: { a: 'int' } } } }),
+        defineModel(
+          (tk) => ({
+            user: tk.type(),
+            document: tk.type({ viewer: tk.assign(tk.with('user', 'c')) }),
+          }),
+          { conditions: { c: { expression: 'a < b', parameters: { a: 'int' } } } },
+        ),
       ModelDefinitionError,
     );
     assertEquals(e.category, 'validation');

@@ -98,10 +98,12 @@ test('parseOpenFgaModel: drops unknown extra fields (reconstructs, does not cast
 test('parseOpenFgaModel: computedUserset with an explicit object round-trips', () => {
   const model: OpenFgaJsonModel = {
     schema_version: '1.1',
-    type_definitions: [{
-      type: 'd',
-      relations: { v: { computedUserset: { relation: 'e', object: 'd:1' } } },
-    }],
+    type_definitions: [
+      {
+        type: 'd',
+        relations: { v: { computedUserset: { relation: 'e', object: 'd:1' } } },
+      },
+    ],
   };
   const r = parseOpenFgaModel(model);
   assert(r.ok);

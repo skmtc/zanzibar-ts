@@ -24,11 +24,11 @@ crash is written to `crash-<hash>` (gitignored) — minimise with `jazzer <targe
 
 ## Invariants asserted
 
-| target | surface | invariant |
-|---|---|---|
-| `build-model` | `buildModel` | total — returns a `Result` for any structurally-shaped model; never throws / overflows / hangs |
-| `parse` | `parseSubject` / `parseObjectRef` / `parseTuple` | total — returns a `Result` for any string; never throws |
-| `evaluator` | `createEngine().check` / `.listObjects` | returns an `Outcome` and TERMINATES for any tuples + query |
+| target        | surface                                          | invariant                                                                                      |
+| ------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `build-model` | `buildModel`                                     | total — returns a `Result` for any structurally-shaped model; never throws / overflows / hangs |
+| `parse`       | `parseSubject` / `parseObjectRef` / `parseTuple` | total — returns a `Result` for any string; never throws                                        |
+| `evaluator`   | `createEngine().check` / `.listObjects`          | returns an `Outcome` and TERMINATES for any tuples + query                                     |
 
 ## Findings
 

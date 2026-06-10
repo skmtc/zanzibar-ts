@@ -35,23 +35,27 @@ type document
 
 test('loader lowers DSL → JSON that validates and resolves', async () => {
   const suite: TestSuite = {
-    tests: [{
-      name: 'c2-dsl',
-      stages: [{
-        model: { dsl: C2_DSL },
-        tuples: [{ object: 'document:1', relation: 'viewer', user: 'user:anne' }],
-        checkAssertions: [
+    tests: [
+      {
+        name: 'c2-dsl',
+        stages: [
           {
-            tuple: { object: 'document:1', relation: 'viewer', user: 'user:anne' },
-            expectation: 'true',
-          },
-          {
-            tuple: { object: 'document:2', relation: 'viewer', user: 'user:anne' },
-            expectation: 'false',
+            model: { dsl: C2_DSL },
+            tuples: [{ object: 'document:1', relation: 'viewer', user: 'user:anne' }],
+            checkAssertions: [
+              {
+                tuple: { object: 'document:1', relation: 'viewer', user: 'user:anne' },
+                expectation: 'true',
+              },
+              {
+                tuple: { object: 'document:2', relation: 'viewer', user: 'user:anne' },
+                expectation: 'false',
+              },
+            ],
           },
         ],
-      }],
-    }],
+      },
+    ],
   };
   const lowered = lowerSuite(suite);
   assertEquals(validateAndLintSuite(lowered).ok, true);
@@ -75,13 +79,15 @@ if (oraclesEnabled()) {
   test('parser fidelity: lowered DSL is ingested by OpenFGA without semantic change', async () => {
     for (const dsl of [C2_DSL, C6_DSL, C8_DSL]) {
       const model = lowerDsl(dsl);
-      const store = await post('/stores', { name: `rt-${crypto.randomUUID()}` }) as { id: string };
-      const written = await post(`/stores/${store.id}/authorization-models`, model) as {
+      const store = (await post('/stores', { name: `rt-${crypto.randomUUID()}` })) as {
+        id: string;
+      };
+      const written = (await post(`/stores/${store.id}/authorization-models`, model)) as {
         authorization_model_id: string;
       };
-      const read = await get(
+      const read = (await get(
         `/stores/${store.id}/authorization-models/${written.authorization_model_id}`,
-      ) as { authorization_model: { type_definitions: unknown } };
+      )) as { authorization_model: { type_definitions: unknown } };
       // OpenFGA stores our model verbatim, adding only inert default annotations (module:"",
       // condition:"", source_info:null). Strip those → must equal exactly what we sent.
       assertEquals(

@@ -95,10 +95,7 @@ for (const testCase of imported.tests) {
 }
 
 const suite: TestSuite = { tests: inScope };
-await writeFile(
-  new URL('./imported.json', import.meta.url),
-  `${JSON.stringify(suite, null, 2)}\n`,
-);
+await writeFile(new URL('./imported.json', import.meta.url), `${JSON.stringify(suite, null, 2)}\n`);
 console.log(
   `consolidated: ${imported.tests.length} importable → in-scope ${inScope.length} ` +
     `(outOfScope ${outOfScope}, validation ${validationCase}, ` +

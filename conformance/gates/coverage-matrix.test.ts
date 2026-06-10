@@ -30,7 +30,10 @@ test('cell ids are unique', () => {
 test('every cell tags ≥1 in-scope (C1–C11) construct', () => {
   for (const cell of COVERAGE_CELLS) {
     assert(cell.tags.length > 0, `${cell.id} has no tags`);
-    assert(cell.tags.every((t) => IN_SCOPE.has(t)), `${cell.id} tags an out-of-scope construct`);
+    assert(
+      cell.tags.every((t) => IN_SCOPE.has(t)),
+      `${cell.id} tags an out-of-scope construct`,
+    );
   }
 });
 

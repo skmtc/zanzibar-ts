@@ -12,10 +12,10 @@ type Outcome =
   | { readonly kind: 'value'; readonly value: CelValue }
   | { readonly kind: 'eval-error'; readonly error: string }
   | {
-    readonly kind: 'parse-error';
-    readonly error: string;
-    readonly errKind: 'syntax' | 'unsupported';
-  };
+      readonly kind: 'parse-error';
+      readonly error: string;
+      readonly errKind: 'syntax' | 'unsupported';
+    };
 
 function run(
   expr: string,
@@ -32,7 +32,7 @@ function run(
 
 /** JSON with BigInt rendered as a decimal string (raw `JSON.stringify` throws on BigInt). */
 function show(o: unknown): string {
-  return JSON.stringify(o, (_, v) => typeof v === 'bigint' ? `${v}n` : v);
+  return JSON.stringify(o, (_, v) => (typeof v === 'bigint' ? `${v}n` : v));
 }
 
 function expectInt(expr: string, expected: bigint): void {
@@ -245,9 +245,14 @@ test('CEL parameters: coercion, missing-param is an ERROR (not deny)', () => {
   expectBool('p < 1.5', true, { p: 1.0 }, { p: 'double' });
   expectBool('s == "ok"', true, { s: 'ok' }, { s: 'string' });
   expectBool('b', true, { b: true }, { b: 'bool' });
-  expectBool('ts < timestamp("2030-01-01T00:00:00Z")', true, {
-    ts: '2020-01-01T00:00:00Z',
-  }, { ts: 'timestamp' });
+  expectBool(
+    'ts < timestamp("2030-01-01T00:00:00Z")',
+    true,
+    {
+      ts: '2020-01-01T00:00:00Z',
+    },
+    { ts: 'timestamp' },
+  );
   // a string param where an int is declared → coercion error.
   expectEvalError('x < 100', { x: 'not-an-int' }, { x: 'int' });
   // an integer param accepted from a decimal string.

@@ -25,10 +25,14 @@ import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
 import type { Driver } from '@zts/conformance/driver/types';
 import { OursDriver } from '#driver/ours.ts';
 
-const userTypes = [{ type: 'user' }, { type: 'user', wildcard: {} }, {
-  type: 'group',
-  relation: 'member',
-}] as const;
+const userTypes = [
+  { type: 'user' },
+  { type: 'user', wildcard: {} },
+  {
+    type: 'group',
+    relation: 'member',
+  },
+] as const;
 
 const MODEL: OpenFgaJsonModel = {
   schema_version: '1.1',
@@ -90,31 +94,33 @@ function suiteOf(name: string, tuples: readonly Tuple[]): TestSuite {
     QUERY_SUBJECTS.map((u): CheckAssertion => {
       const relation = o.startsWith('group:') ? 'member' : 'viewer';
       return { tuple: { object: o, relation, user: u }, expectation: 'false' };
-    })
+    }),
   );
   const listObjectsAssertions: ListObjectsAssertion[] = QUERY_SUBJECTS.flatMap((u) =>
-    ['document', 'folder', 'group'].map((type): ListObjectsAssertion => ({
-      request: { user: u, type, relation: type === 'group' ? 'member' : 'viewer' },
-      expectation: [],
-    }))
+    ['document', 'folder', 'group'].map(
+      (type): ListObjectsAssertion => ({
+        request: { user: u, type, relation: type === 'group' ? 'member' : 'viewer' },
+        expectation: [],
+      }),
+    ),
   );
   const stage: Stage = { model: { json: MODEL }, tuples, checkAssertions, listObjectsAssertions };
   return { tests: [{ name, stages: [stage] }] };
 }
 
 const arbTuple: fc.Arbitrary<Tuple> = fc.oneof(
-  fc.record({ g: fc.constantFrom(...GROUPS), u: fc.constantFrom(...SUBJECTS) }).map((
-    { g, u },
-  ): Tuple => ({ object: g, relation: 'member', user: u })),
-  fc.record({ f: fc.constantFrom(...FOLDERS), u: fc.constantFrom(...SUBJECTS) }).map((
-    { f, u },
-  ): Tuple => ({ object: f, relation: 'viewer', user: u })),
-  fc.record({ d: fc.constantFrom(...DOCS), u: fc.constantFrom(...SUBJECTS) }).map((
-    { d, u },
-  ): Tuple => ({ object: d, relation: 'viewer', user: u })),
-  fc.record({ d: fc.constantFrom(...DOCS), f: fc.constantFrom(...FOLDERS) }).map((
-    { d, f },
-  ): Tuple => ({ object: d, relation: 'parent', user: f })),
+  fc
+    .record({ g: fc.constantFrom(...GROUPS), u: fc.constantFrom(...SUBJECTS) })
+    .map(({ g, u }): Tuple => ({ object: g, relation: 'member', user: u })),
+  fc
+    .record({ f: fc.constantFrom(...FOLDERS), u: fc.constantFrom(...SUBJECTS) })
+    .map(({ f, u }): Tuple => ({ object: f, relation: 'viewer', user: u })),
+  fc
+    .record({ d: fc.constantFrom(...DOCS), u: fc.constantFrom(...SUBJECTS) })
+    .map(({ d, u }): Tuple => ({ object: d, relation: 'viewer', user: u })),
+  fc
+    .record({ d: fc.constantFrom(...DOCS), f: fc.constantFrom(...FOLDERS) })
+    .map(({ d, f }): Tuple => ({ object: d, relation: 'parent', user: f })),
 );
 
 const offline = [new ReferenceDriver(), new OursDriver(), new DatalogDriver()] as const;

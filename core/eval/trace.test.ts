@@ -67,12 +67,15 @@ test('memo: a diamond resolves the shared node once (one memo hit)', async () =>
   // Intersection (not union) so BOTH branches are evaluated — union would short-circuit on the first
   // true child and never reach `right`, hence never re-visit `base`.
   const model = buildModel(
-    docModel({
-      base: THIS,
-      left: computed('base'),
-      right: computed('base'),
-      top: { intersection: { child: [computed('left'), computed('right')] } },
-    }, ['base']),
+    docModel(
+      {
+        base: THIS,
+        left: computed('base'),
+        right: computed('base'),
+        top: { intersection: { child: [computed('left'), computed('right')] } },
+      },
+      ['base'],
+    ),
   );
   assert(model.ok);
   const tracer = new CollectingTracer();
@@ -160,6 +163,6 @@ test('memo hit-rate measurement over the curated scenarios (CHECKLIST §6)', asy
   }
   // The trace works over the real corpus, and the role-cascade scenarios do reuse sub-resolutions.
   assert(total > 0, 'no trace events recorded over curated');
-  const hitRate = (memoHits + resolves) === 0 ? 0 : memoHits / (memoHits + resolves);
+  const hitRate = memoHits + resolves === 0 ? 0 : memoHits / (memoHits + resolves);
   assert(hitRate >= 0 && hitRate <= 1, `hit-rate out of range: ${hitRate}`);
 });

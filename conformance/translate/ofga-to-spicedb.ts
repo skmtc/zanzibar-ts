@@ -77,10 +77,7 @@ function sub(node: OpenFgaUserset, thisName: string): string {
   return isSetNode(node) ? `(${s})` : s;
 }
 
-function translateType(
-  def: OpenFgaTypeDefinition,
-  blended: Set<string>,
-): string {
+function translateType(def: OpenFgaTypeDefinition, blended: Set<string>): string {
   const relations: string[] = [];
   const permissions: string[] = [];
   const meta = def.metadata?.relations ?? {};

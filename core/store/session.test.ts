@@ -20,11 +20,13 @@ test('isSessionStore: D1Store is one, a plain MemoryStore is not', () => {
 
 test('FreshSessionStore: delegates data ops transparently (always-fresh reads see writes)', async () => {
   const store = new FreshSessionStore(new MemoryStore());
-  await store.write([{
-    object: doc('1'),
-    relation: 'viewer',
-    subject: { kind: 'direct', type: 'user', id: 'a' },
-  }]);
+  await store.write([
+    {
+      object: doc('1'),
+      relation: 'viewer',
+      subject: { kind: 'direct', type: 'user', id: 'a' },
+    },
+  ]);
   const subjects = await store.subjectsFor(doc('1'), 'viewer');
   assertEquals(subjects, [{ kind: 'direct', type: 'user', id: 'a' }]);
   // a session's reads observe the write regardless of mode (single process is fully consistent)
@@ -55,11 +57,13 @@ test('FreshSessionStore: the bookmark stamp advances monotonically across writes
 
 test('FreshSessionStore: reset clears data and the stamp', async () => {
   const store = new FreshSessionStore(new MemoryStore());
-  await store.write([{
-    object: doc('1'),
-    relation: 'viewer',
-    subject: { kind: 'direct', type: 'user', id: 'a' },
-  }]);
+  await store.write([
+    {
+      object: doc('1'),
+      relation: 'viewer',
+      subject: { kind: 'direct', type: 'user', id: 'a' },
+    },
+  ]);
   await store.reset();
   assertEquals(await store.subjectsFor(doc('1'), 'viewer'), []);
   assertEquals(await store.session({ mode: 'minimize-latency' }).bookmark(), '0');

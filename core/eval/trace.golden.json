@@ -8,10 +8,7 @@
       "cycles": 0,
       "maxDepth": 1
     },
-    "path": [
-      "document:d#editor@user:x d1 resolve=true",
-      "document:d#viewer@user:x d0 resolve=true"
-    ]
+    "path": ["document:d#editor@user:x d1 resolve=true", "document:d#viewer@user:x d0 resolve=true"]
   },
   "C8 exclusion: viewer = editor AND NOT banned": {
     "result": false,

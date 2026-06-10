@@ -11,23 +11,25 @@ import type { CelAst } from '#eval/cel/ast.ts';
  * (§15) marks a `[<type> with <cond>]` restriction: a matching tuple grants only if the named condition holds. */
 export type TypeRestriction =
   | { readonly kind: 'type'; readonly type: string; readonly condition?: string } // [user] / [user with c]
-  | { // [group#member] / [group#member with c]
-    readonly kind: 'userset';
-    readonly type: string;
-    readonly relation: string;
-    readonly condition?: string;
-  }
+  | {
+      // [group#member] / [group#member with c]
+      readonly kind: 'userset';
+      readonly type: string;
+      readonly relation: string;
+      readonly condition?: string;
+    }
   | { readonly kind: 'wildcard'; readonly type: string; readonly condition?: string }; // [user:*] / with c
 
 /** The computed side of a relation — how membership is derived (matrix §1). */
 export type RewriteExpr =
   | { readonly kind: 'this' } // resolve assignableTypes tuples directly
   | { readonly kind: 'computed'; readonly relation: string } // follow another relation, same object
-  | { // the arrow (C9+, Phase 4)
-    readonly kind: 'tupleToUserset';
-    readonly tupleset: string;
-    readonly computedRelation: string;
-  }
+  | {
+      // the arrow (C9+, Phase 4)
+      readonly kind: 'tupleToUserset';
+      readonly tupleset: string;
+      readonly computedRelation: string;
+    }
   | { readonly kind: 'union'; readonly children: readonly RewriteExpr[] }
   | { readonly kind: 'intersection'; readonly children: readonly RewriteExpr[] }
   | { readonly kind: 'exclusion'; readonly base: RewriteExpr; readonly subtract: RewriteExpr };

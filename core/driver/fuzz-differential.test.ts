@@ -77,9 +77,11 @@ function toSuite(
 }
 
 function divergence(model: OpenFgaJsonModel, tuples: readonly Tuple[], failures: unknown): string {
-  return `DIVERGENCE (minimal after shrink):\n${
-    JSON.stringify({ model, tuples, failures }, null, 2)
-  }`;
+  return `DIVERGENCE (minimal after shrink):\n${JSON.stringify(
+    { model, tuples, failures },
+    null,
+    2,
+  )}`;
 }
 
 const RUNS = oraclesEnabled() ? Number(process.env.FUZZ_RUNS ?? '300') : 0;
@@ -125,7 +127,7 @@ if (oraclesEnabled()) {
           user: c.user,
         }));
         const lists = relations.flatMap((relation) =>
-          users.map((user) => ({ user, type: 'document', relation }))
+          users.map((user) => ({ user, type: 'document', relation })),
         );
         const report = await runDifferential(
           toSuite('fuzz-c18', s.model, s.tuples, checks, lists),

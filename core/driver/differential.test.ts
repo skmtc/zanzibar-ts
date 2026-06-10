@@ -78,8 +78,7 @@ const acyclic = (suite: TestSuite): TestSuite => ({
 // The offline three-way [reference, ours, datalog] AND the OpenFGA-baked golden replays still cover them.
 const hasModelEvolution = (testCase: TestCase): boolean =>
   new Set(testCase.stages.map((s) => ('json' in s.model ? JSON.stringify(s.model.json) : '')))
-    .size >
-    1;
+    .size > 1;
 
 // Wildcard cases are ALSO excluded from the SpiceDB leg (matrix §5, the §9.5 class). SpiceDB diverges on
 // wildcards two ways: it REJECTS a model where `user:*` is reached transitively through another relation
@@ -89,8 +88,8 @@ const hasModelEvolution = (testCase: TestCase): boolean =>
 const modelHasWildcard = (m: OpenFgaJsonModel): boolean =>
   m.type_definitions.some((def) =>
     Object.values(def.metadata?.relations ?? {}).some((meta) =>
-      (meta.directly_related_user_types ?? []).some((r) => r.wildcard !== undefined)
-    )
+      (meta.directly_related_user_types ?? []).some((r) => r.wildcard !== undefined),
+    ),
   );
 const hasWildcard = (testCase: TestCase): boolean =>
   testCase.stages.some((s) => 'json' in s.model && modelHasWildcard(s.model.json));

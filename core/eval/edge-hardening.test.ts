@@ -30,9 +30,9 @@ function engineWith(model: OpenFgaJsonModel, tuples: readonly Tuple[]) {
   const built = buildModel(model);
   assert(built.ok, built.ok ? '' : built.error.message);
   const engine = createEngine(built.value);
-  return engine.write(
-    tuples.map((t) => ({ object: t.object, relation: t.relation, subject: t.user })),
-  ).then(() => engine);
+  return engine
+    .write(tuples.map((t) => ({ object: t.object, relation: t.relation, subject: t.user })))
+    .then(() => engine);
 }
 
 function referenceWith(model: OpenFgaJsonModel, tuples: readonly Tuple[]) {
@@ -48,13 +48,11 @@ test('edge: unicode object and subject ids resolve and match the reference', asy
   ];
   const engine = await engineWith(DIRECT_MODEL, tuples);
   const ref = referenceWith(DIRECT_MODEL, tuples);
-  for (
-    const q of [
-      { object: 'document:文書', user: 'user:ünïcödé' }, // true
-      { object: 'document:문서', user: 'user:🦊' }, // true
-      { object: 'document:文書', user: 'user:🦊' }, // false (wrong object)
-    ]
-  ) {
+  for (const q of [
+    { object: 'document:文書', user: 'user:ünïcödé' }, // true
+    { object: 'document:문서', user: 'user:🦊' }, // true
+    { object: 'document:文書', user: 'user:🦊' }, // false (wrong object)
+  ]) {
     const ours = await engine.check({ object: q.object, relation: 'viewer', subject: q.user });
     assert(ours.ok);
     assertEquals(
@@ -67,11 +65,13 @@ test('edge: unicode object and subject ids resolve and match the reference', asy
 
 test('edge: very long ids round-trip through the store', async () => {
   const longId = 'a'.repeat(4000);
-  const tuples: Tuple[] = [{
-    object: `document:${longId}`,
-    relation: 'viewer',
-    user: `user:${longId}`,
-  }];
+  const tuples: Tuple[] = [
+    {
+      object: `document:${longId}`,
+      relation: 'viewer',
+      user: `user:${longId}`,
+    },
+  ];
   const engine = await engineWith(DIRECT_MODEL, tuples);
   const hit = await engine.check({
     object: `document:${longId}`,

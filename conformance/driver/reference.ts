@@ -46,13 +46,18 @@ export class ReferenceDriver implements Driver {
   }
 
   check(request: CheckRequest): Promise<EngineResult<boolean>> {
-    return Promise.resolve(this.#guard(() =>
-      check({ model: this.#model, store: this.#store }, {
-        object: request.object,
-        relation: request.relation,
-        subject: request.user,
-      })
-    ));
+    return Promise.resolve(
+      this.#guard(() =>
+        check(
+          { model: this.#model, store: this.#store },
+          {
+            object: request.object,
+            relation: request.relation,
+            subject: request.user,
+          },
+        ),
+      ),
+    );
   }
 
   expand(request: ExpandRequest): Promise<EngineResult<ExpandTree>> {
@@ -64,11 +69,14 @@ export class ReferenceDriver implements Driver {
   listObjects(request: ListObjectsRequest): Promise<EngineResult<readonly string[]>> {
     return Promise.resolve(
       this.#guard(() =>
-        listObjects({ model: this.#model, store: this.#store }, {
-          subject: request.user,
-          type: request.type,
-          relation: request.relation,
-        })
+        listObjects(
+          { model: this.#model, store: this.#store },
+          {
+            subject: request.user,
+            type: request.type,
+            relation: request.relation,
+          },
+        ),
       ),
     );
   }
@@ -76,11 +84,14 @@ export class ReferenceDriver implements Driver {
   listUsers(request: ListUsersRequest): Promise<EngineResult<readonly string[]>> {
     return Promise.resolve(
       this.#guard(() =>
-        listUsers({ model: this.#model, store: this.#store }, {
-          object: request.object,
-          relation: request.relation,
-          userType: request.userType,
-        })
+        listUsers(
+          { model: this.#model, store: this.#store },
+          {
+            object: request.object,
+            relation: request.relation,
+            userType: request.userType,
+          },
+        ),
       ),
     );
   }

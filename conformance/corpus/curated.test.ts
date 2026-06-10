@@ -18,8 +18,14 @@ test('every curated scenario has check (true+false), listObjects, and uses the a
   for (const sc of curatedScenarios) {
     const stage = sc.stages[0];
     const checks = stage?.checkAssertions ?? [];
-    assert(checks.some((c) => c.expectation === 'true'), `${sc.name}: no true check`);
-    assert(checks.some((c) => c.expectation === 'false'), `${sc.name}: no false check`);
+    assert(
+      checks.some((c) => c.expectation === 'true'),
+      `${sc.name}: no true check`,
+    );
+    assert(
+      checks.some((c) => c.expectation === 'false'),
+      `${sc.name}: no false check`,
+    );
     assert((stage?.listObjectsAssertions ?? []).length > 0, `${sc.name}: no listObjects`);
   }
 });

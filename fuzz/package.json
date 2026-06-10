@@ -2,8 +2,8 @@
   "name": "zts-fuzz",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
   "description": "§9.20 — coverage-guided (libFuzzer/Jazzer.js) fuzzing of the @zts/core bundle. Isolated Node project; not part of the Deno workspace.",
+  "type": "module",
   "scripts": {
     "fuzz:build-model": "jazzer targets/build-model.fuzz.mjs corpus/build-model --sync -- -max_total_time=30 -rss_limit_mb=4096",
     "fuzz:parse": "jazzer targets/parse.fuzz.mjs corpus/parse --sync -- -max_total_time=30",

@@ -78,16 +78,20 @@ const RELATIONS = ['viewer', 'editor', 'banned'] as const;
 function suiteOf(name: string, tuples: readonly Tuple[]): TestSuite {
   const checkAssertions: CheckAssertion[] = DOCS.flatMap((d) =>
     RELATIONS.flatMap((rel) =>
-      USERS.map((u): CheckAssertion => ({
-        tuple: { object: d, relation: rel, user: u },
-        expectation: 'false',
-      }))
-    )
+      USERS.map(
+        (u): CheckAssertion => ({
+          tuple: { object: d, relation: rel, user: u },
+          expectation: 'false',
+        }),
+      ),
+    ),
   );
-  const listObjectsAssertions: ListObjectsAssertion[] = USERS.map((u): ListObjectsAssertion => ({
-    request: { user: u, type: 'document', relation: 'viewer' },
-    expectation: [],
-  }));
+  const listObjectsAssertions: ListObjectsAssertion[] = USERS.map(
+    (u): ListObjectsAssertion => ({
+      request: { user: u, type: 'document', relation: 'viewer' },
+      expectation: [],
+    }),
+  );
   const stage: Stage = { model: { json: MODEL }, tuples, checkAssertions, listObjectsAssertions };
   return { tests: [{ name, stages: [stage] }] };
 }
@@ -124,17 +128,19 @@ test('§9.3 anchor: negation FIRES through a group cycle (editor via group, bann
 
 // editor / banned grants land on a user OR a (recursive) group#member; group edges build the recursion.
 const arbTuple: fc.Arbitrary<Tuple> = fc.oneof(
-  fc.record({ from: fc.constantFrom(...GROUPS), to: fc.constantFrom(...GROUPS) }).map((
-    { from, to },
-  ): Tuple => ({ object: from, relation: 'member', user: `${to}#member` })),
-  fc.record({ group: fc.constantFrom(...GROUPS), user: fc.constantFrom(...USERS) }).map((
-    { group, user },
-  ): Tuple => ({ object: group, relation: 'member', user })),
-  fc.record({
-    doc: fc.constantFrom(...DOCS),
-    rel: fc.constantFrom('editor', 'banned'),
-    subj: fc.constantFrom(...USERS, ...GROUPSETS),
-  }).map(({ doc, rel, subj }): Tuple => ({ object: doc, relation: rel, user: subj })),
+  fc
+    .record({ from: fc.constantFrom(...GROUPS), to: fc.constantFrom(...GROUPS) })
+    .map(({ from, to }): Tuple => ({ object: from, relation: 'member', user: `${to}#member` })),
+  fc
+    .record({ group: fc.constantFrom(...GROUPS), user: fc.constantFrom(...USERS) })
+    .map(({ group, user }): Tuple => ({ object: group, relation: 'member', user })),
+  fc
+    .record({
+      doc: fc.constantFrom(...DOCS),
+      rel: fc.constantFrom('editor', 'banned'),
+      subj: fc.constantFrom(...USERS, ...GROUPSETS),
+    })
+    .map(({ doc, rel, subj }): Tuple => ({ object: doc, relation: rel, user: subj })),
 );
 
 test('§9.3 ours == datalog == reference: negation over recursive editor/banned (random graphs)', async () => {

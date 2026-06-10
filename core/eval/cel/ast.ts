@@ -36,17 +36,17 @@ export type CelAst =
   | { readonly kind: 'ident'; readonly name: string }
   | { readonly kind: 'unary'; readonly op: CelUnaryOp; readonly operand: CelAst }
   | {
-    readonly kind: 'binary';
-    readonly op: CelBinaryOp;
-    readonly left: CelAst;
-    readonly right: CelAst;
-  }
+      readonly kind: 'binary';
+      readonly op: CelBinaryOp;
+      readonly left: CelAst;
+      readonly right: CelAst;
+    }
   | {
-    readonly kind: 'ternary';
-    readonly cond: CelAst;
-    readonly then: CelAst;
-    readonly otherwise: CelAst;
-  }
+      readonly kind: 'ternary';
+      readonly cond: CelAst;
+      readonly then: CelAst;
+      readonly otherwise: CelAst;
+    }
   | { readonly kind: 'call'; readonly callee: CelCallee; readonly arg: CelAst };
 
 /** A parse failure. `kind` lets `buildModel` map it to the right error category: a genuinely malformed

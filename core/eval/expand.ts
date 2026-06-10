@@ -29,31 +29,55 @@ async function expandNode(
   ownerRelation: string,
 ): Promise<ExpandTree> {
   return await match(node)
-    .with({ kind: 'this' }, async (): Promise<ExpandTree> => ({
-      kind: 'leaf-users',
-      users: sortUnique((await ctx.store.subjectsFor(object, ownerRelation)).map(serializeSubject)),
-    }))
-    .with({ kind: 'computed' }, (c): ExpandTree => ({
-      kind: 'leaf-computed',
-      userset: `${serializeObjectRef(object)}#${c.relation}`,
-    }))
-    .with({ kind: 'tupleToUserset' }, (t): ExpandTree => ({
-      kind: 'leaf-ttu',
-      tupleset: t.tupleset,
-      computed: t.computedRelation,
-    }))
-    .with({ kind: 'union' }, async (u): Promise<ExpandTree> => ({
-      kind: 'union',
-      children: await Promise.all(u.children.map((c) => expandNode(ctx, c, object, ownerRelation))),
-    }))
-    .with({ kind: 'intersection' }, async (i): Promise<ExpandTree> => ({
-      kind: 'intersection',
-      children: await Promise.all(i.children.map((c) => expandNode(ctx, c, object, ownerRelation))),
-    }))
-    .with({ kind: 'exclusion' }, async (e): Promise<ExpandTree> => ({
-      kind: 'exclusion',
-      base: await expandNode(ctx, e.base, object, ownerRelation),
-      subtract: await expandNode(ctx, e.subtract, object, ownerRelation),
-    }))
+    .with(
+      { kind: 'this' },
+      async (): Promise<ExpandTree> => ({
+        kind: 'leaf-users',
+        users: sortUnique(
+          (await ctx.store.subjectsFor(object, ownerRelation)).map(serializeSubject),
+        ),
+      }),
+    )
+    .with(
+      { kind: 'computed' },
+      (c): ExpandTree => ({
+        kind: 'leaf-computed',
+        userset: `${serializeObjectRef(object)}#${c.relation}`,
+      }),
+    )
+    .with(
+      { kind: 'tupleToUserset' },
+      (t): ExpandTree => ({
+        kind: 'leaf-ttu',
+        tupleset: t.tupleset,
+        computed: t.computedRelation,
+      }),
+    )
+    .with(
+      { kind: 'union' },
+      async (u): Promise<ExpandTree> => ({
+        kind: 'union',
+        children: await Promise.all(
+          u.children.map((c) => expandNode(ctx, c, object, ownerRelation)),
+        ),
+      }),
+    )
+    .with(
+      { kind: 'intersection' },
+      async (i): Promise<ExpandTree> => ({
+        kind: 'intersection',
+        children: await Promise.all(
+          i.children.map((c) => expandNode(ctx, c, object, ownerRelation)),
+        ),
+      }),
+    )
+    .with(
+      { kind: 'exclusion' },
+      async (e): Promise<ExpandTree> => ({
+        kind: 'exclusion',
+        base: await expandNode(ctx, e.base, object, ownerRelation),
+        subtract: await expandNode(ctx, e.subtract, object, ownerRelation),
+      }),
+    )
     .exhaustive();
 }

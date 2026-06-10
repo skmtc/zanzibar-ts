@@ -44,10 +44,12 @@ export class DatalogDriver implements Driver {
 
   expand(request: ExpandRequest): Promise<EngineResult<ExpandTree>> {
     return Promise.resolve(
-      this.#guard((): ExpandTree => ({
-        kind: 'leaf-users',
-        users: this.#program.expandUsers(request.object, request.relation),
-      })),
+      this.#guard(
+        (): ExpandTree => ({
+          kind: 'leaf-users',
+          users: this.#program.expandUsers(request.object, request.relation),
+        }),
+      ),
     );
   }
 

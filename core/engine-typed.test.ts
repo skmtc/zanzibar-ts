@@ -69,15 +69,15 @@ test('§16.3 ceiling — per-relation subject typing is erased at runtime (wildc
   ]);
 
   // owner ⇒ viewer (computed) resolves
-  assertEquals(
-    await engine.check({ object: 'doc:a', relation: 'viewer', subject: 'user:anne' }),
-    { ok: true, value: true },
-  );
+  assertEquals(await engine.check({ object: 'doc:a', relation: 'viewer', subject: 'user:anne' }), {
+    ok: true,
+    value: true,
+  });
   // the wildcard grants any user
-  assertEquals(
-    await engine.check({ object: 'doc:a', relation: 'shared', subject: 'user:zed' }),
-    { ok: true, value: true },
-  );
+  assertEquals(await engine.check({ object: 'doc:a', relation: 'shared', subject: 'user:zed' }), {
+    ok: true,
+    value: true,
+  });
   // the team userset grants its members
   assertEquals(
     await engine.check({ object: 'doc:a', relation: 'teamGrant', subject: 'user:bob' }),

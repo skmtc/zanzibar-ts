@@ -117,42 +117,30 @@ export function coerceContextValue(
     .with('int', () => coerceIntLike(name, raw, 'int'))
     .with('uint', () => coerceIntLike(name, raw, 'uint'))
     .with('double', () => coerceDouble(name, raw))
-    .with(
-      'bool',
-      () =>
-        typeof raw === 'boolean'
-          ? ok(celBool(raw))
-          : err(`parameter "${name}" expected bool, got ${jsType(raw)}`),
+    .with('bool', () =>
+      typeof raw === 'boolean'
+        ? ok(celBool(raw))
+        : err(`parameter "${name}" expected bool, got ${jsType(raw)}`),
     )
-    .with(
-      'string',
-      () =>
-        typeof raw === 'string'
-          ? ok(celString(raw))
-          : err(`parameter "${name}" expected string, got ${jsType(raw)}`),
+    .with('string', () =>
+      typeof raw === 'string'
+        ? ok(celString(raw))
+        : err(`parameter "${name}" expected string, got ${jsType(raw)}`),
     )
-    .with(
-      'timestamp',
-      () =>
-        typeof raw === 'string'
-          ? parseTimestamp(raw)
-          : err(`parameter "${name}" expected an RFC 3339 timestamp string, got ${jsType(raw)}`),
+    .with('timestamp', () =>
+      typeof raw === 'string'
+        ? parseTimestamp(raw)
+        : err(`parameter "${name}" expected an RFC 3339 timestamp string, got ${jsType(raw)}`),
     )
-    .with(
-      'duration',
-      () =>
-        typeof raw === 'string'
-          ? parseDuration(raw)
-          : err(`parameter "${name}" expected a duration string, got ${jsType(raw)}`),
+    .with('duration', () =>
+      typeof raw === 'string'
+        ? parseDuration(raw)
+        : err(`parameter "${name}" expected a duration string, got ${jsType(raw)}`),
     )
     .exhaustive();
 }
 
-function coerceIntLike(
-  name: string,
-  raw: unknown,
-  kind: 'int' | 'uint',
-): Result<CelValue, string> {
+function coerceIntLike(name: string, raw: unknown, kind: 'int' | 'uint'): Result<CelValue, string> {
   const asBig = toBigInt(raw);
   if (asBig === undefined) {
     return err(`parameter "${name}" expected ${kind}, got ${jsType(raw)}`);

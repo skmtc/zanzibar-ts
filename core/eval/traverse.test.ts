@@ -156,21 +156,26 @@ test('fan-out: wide union N children == serial OR of each', async () => {
   relations['any'] = { union: { child } };
   const json: OpenFgaJsonModel = {
     schema_version: '1.1',
-    type_definitions: [{ type: 'user' }, {
-      type: 'document',
-      relations,
-      metadata: { relations: meta },
-    }],
+    type_definitions: [
+      { type: 'user' },
+      {
+        type: 'document',
+        relations,
+        metadata: { relations: meta },
+      },
+    ],
   };
   const built = buildModel(json);
   assert(built.ok);
   const engine = createEngine(built.value);
   // grant only the last child ⇒ union still true; none granted ⇒ false.
-  const grantLast: TupleInput[] = [{
-    object: 'document:1',
-    relation: `r${n - 1}`,
-    subject: 'user:x',
-  }];
+  const grantLast: TupleInput[] = [
+    {
+      object: 'document:1',
+      relation: `r${n - 1}`,
+      subject: 'user:x',
+    },
+  ];
   await engine.write(grantLast);
   const some = await engine.check({ object: 'document:1', relation: 'any', subject: 'user:x' });
   const none = await engine.check({ object: 'document:1', relation: 'any', subject: 'user:y' });

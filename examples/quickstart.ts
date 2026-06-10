@@ -17,36 +17,35 @@ import { createEngine } from '@zts/core';
 
 // --- 1. Define the model (typed; checked by `tsc`) ------------------------------------------------------
 
-const authz = defineModel((t) => ({
-  user: t.type(),
+const authz = defineModel(
+  (t) => ({
+    user: t.type(),
 
-  // a group's members are users, or members of nested groups
-  group: t.type({ member: t.assign('user', 'group#member') }),
+    // a group's members are users, or members of nested groups
+    group: t.type({ member: t.assign('user', 'group#member') }),
 
-  folder: t.type({ viewer: t.assign('user', 'group#member') }),
+    folder: t.type({ viewer: t.assign('user', 'group#member') }),
 
-  document: t.type({
-    parent: t.assign('folder'),
-    // editors are users/groups directly, OR a user under the `unexpired` condition (ABAC; see §6)
-    editor: t.assign('user', 'group#member', t.with('user', 'unexpired')),
-    // a viewer is assigned directly, OR an editor, OR a viewer of the parent folder,
-    // but a banned user is never a viewer
-    viewer: t.butNot(
-      t.or(
-        t.assign('user', 'group#member'),
-        t.from('editor'),
-        t.arrow('parent', 'viewer'),
+    document: t.type({
+      parent: t.assign('folder'),
+      // editors are users/groups directly, OR a user under the `unexpired` condition (ABAC; see §6)
+      editor: t.assign('user', 'group#member', t.with('user', 'unexpired')),
+      // a viewer is assigned directly, OR an editor, OR a viewer of the parent folder,
+      // but a banned user is never a viewer
+      viewer: t.butNot(
+        t.or(t.assign('user', 'group#member'), t.from('editor'), t.arrow('parent', 'viewer')),
+        t.from('banned'),
       ),
-      t.from('banned'),
-    ),
-    banned: t.assign('user'),
+      banned: t.assign('user'),
+    }),
   }),
-}), {
-  // an ABAC condition: a grant that lapses after a deadline
-  conditions: {
-    unexpired: condition('now < expiry', { now: 'timestamp', expiry: 'timestamp' }),
+  {
+    // an ABAC condition: a grant that lapses after a deadline
+    conditions: {
+      unexpired: condition('now < expiry', { now: 'timestamp', expiry: 'timestamp' }),
+    },
   },
-});
+);
 
 // --- 2. Create an in-memory engine ----------------------------------------------------------------------
 
@@ -112,12 +111,14 @@ console.log('users who can view document:readme:', viewers.ok ? viewers.value : 
 
 // --- 6. Conditions (ABAC) -------------------------------------------------------------------------------
 
-await engine.write([{
-  object: 'document:secret',
-  relation: 'editor',
-  subject: 'user:dana',
-  condition: { name: 'unexpired', context: { expiry: '2026-12-31T00:00:00Z' } },
-}]);
+await engine.write([
+  {
+    object: 'document:secret',
+    relation: 'editor',
+    subject: 'user:dana',
+    condition: { name: 'unexpired', context: { expiry: '2026-12-31T00:00:00Z' } },
+  },
+]);
 
 // before expiry → allow
 const before = await engine.check({

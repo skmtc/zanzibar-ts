@@ -58,7 +58,7 @@ function refAllows(refs: readonly OpenFgaRelationReference[], stored: Subject): 
       )
       .with({ kind: 'wildcard' }, (s) => r.wildcard !== undefined && r.type === s.type)
       .with({ kind: 'userset' }, (s) => r.relation === s.relation && r.type === s.type)
-      .exhaustive()
+      .exhaustive(),
   );
 }
 

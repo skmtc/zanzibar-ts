@@ -25,11 +25,14 @@ function diamondModel(n: number): OpenFgaJsonModel {
   }
   return {
     schema_version: '1.1',
-    type_definitions: [{ type: 'user' }, {
-      type: 'document',
-      relations,
-      metadata: { relations: meta },
-    }],
+    type_definitions: [
+      { type: 'user' },
+      {
+        type: 'document',
+        relations,
+        metadata: { relations: meta },
+      },
+    ],
   };
 }
 

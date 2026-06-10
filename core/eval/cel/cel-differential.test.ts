@@ -152,9 +152,10 @@ test('CEL differential: curated cases agree ours == cel-js', () => {
     const celjs = celjsOutcome(expr, ctx);
     assert(
       ours === celjs,
-      `divergence on "${expr}" ${
-        JSON.stringify(ctx, bigintReplacer)
-      }: ours=${ours} cel-js=${celjs}`,
+      `divergence on "${expr}" ${JSON.stringify(
+        ctx,
+        bigintReplacer,
+      )}: ours=${ours} cel-js=${celjs}`,
     );
   }
 });
@@ -170,17 +171,17 @@ const { boolExpr } = fc.letrec((tie) => ({
     { depthSize: 'small', withCrossShrink: true },
     fc.constantFrom('x', 'y'),
     fc.bigInt({ min: -50n, max: 50n }).map((n) => `${n}`),
-    fc.tuple(tie('intExpr'), fc.constantFrom('+', '-', '*'), tie('intExpr')).map(
-      ([a, o, b]) => `(${a} ${o} ${b})`,
-    ),
+    fc
+      .tuple(tie('intExpr'), fc.constantFrom('+', '-', '*'), tie('intExpr'))
+      .map(([a, o, b]) => `(${a} ${o} ${b})`),
   ),
   doubleExpr: fc.oneof(
     { depthSize: 'small', withCrossShrink: true },
     fc.constantFrom('p', 'q'),
     fc.double({ min: -50, max: 50, noNaN: true, noDefaultInfinity: true }).map(fmtDouble),
-    fc.tuple(tie('doubleExpr'), fc.constantFrom('+', '-', '*', '/'), tie('doubleExpr')).map(
-      ([a, o, b]) => `(${a} ${o} ${b})`,
-    ),
+    fc
+      .tuple(tie('doubleExpr'), fc.constantFrom('+', '-', '*', '/'), tie('doubleExpr'))
+      .map(([a, o, b]) => `(${a} ${o} ${b})`),
   ),
   stringExpr: fc.oneof(
     { depthSize: 'small', withCrossShrink: true },
@@ -191,32 +192,34 @@ const { boolExpr } = fc.letrec((tie) => ({
   boolExpr: fc.oneof(
     { depthSize: 'small', withCrossShrink: true },
     fc.constantFrom('b', 'c', 'true', 'false'),
-    fc.tuple(tie('intExpr'), fc.constantFrom('<', '<=', '>', '>=', '==', '!='), tie('intExpr')).map(
-      ([a, o, b]) => `(${a} ${o} ${b})`,
-    ),
-    fc.tuple(
-      tie('doubleExpr'),
-      fc.constantFrom('<', '<=', '>', '>=', '==', '!='),
-      tie('doubleExpr'),
-    )
+    fc
+      .tuple(tie('intExpr'), fc.constantFrom('<', '<=', '>', '>=', '==', '!='), tie('intExpr'))
+      .map(([a, o, b]) => `(${a} ${o} ${b})`),
+    fc
+      .tuple(
+        tie('doubleExpr'),
+        fc.constantFrom('<', '<=', '>', '>=', '==', '!='),
+        tie('doubleExpr'),
+      )
       .map(([a, o, b]) => `(${a} ${o} ${b})`),
     // cross-type numeric ORDERING only (cross-type equality is a noted divergence — excluded)
-    fc.tuple(tie('intExpr'), fc.constantFrom('<', '<=', '>', '>='), tie('doubleExpr')).map(
-      ([a, o, b]) => `(${a} ${o} ${b})`,
-    ),
-    fc.tuple(
-      tie('stringExpr'),
-      fc.constantFrom('<', '<=', '>', '>=', '==', '!='),
-      tie('stringExpr'),
-    )
+    fc
+      .tuple(tie('intExpr'), fc.constantFrom('<', '<=', '>', '>='), tie('doubleExpr'))
       .map(([a, o, b]) => `(${a} ${o} ${b})`),
-    fc.tuple(tie('boolExpr'), fc.constantFrom('&&', '||'), tie('boolExpr')).map(
-      ([a, o, b]) => `(${a} ${o} ${b})`,
-    ),
+    fc
+      .tuple(
+        tie('stringExpr'),
+        fc.constantFrom('<', '<=', '>', '>=', '==', '!='),
+        tie('stringExpr'),
+      )
+      .map(([a, o, b]) => `(${a} ${o} ${b})`),
+    fc
+      .tuple(tie('boolExpr'), fc.constantFrom('&&', '||'), tie('boolExpr'))
+      .map(([a, o, b]) => `(${a} ${o} ${b})`),
     tie('boolExpr').map((e) => `!(${e})`),
-    fc.tuple(tie('boolExpr'), tie('boolExpr'), tie('boolExpr')).map(
-      ([cnd, a, b]) => `(${cnd} ? ${a} : ${b})`,
-    ),
+    fc
+      .tuple(tie('boolExpr'), tie('boolExpr'), tie('boolExpr'))
+      .map(([cnd, a, b]) => `(${cnd} ? ${a} : ${b})`),
   ),
 })) as { boolExpr: fc.Arbitrary<string> };
 

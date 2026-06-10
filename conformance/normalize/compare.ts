@@ -37,9 +37,8 @@ export function compareListObjects(
 ): Comparison {
   return match<[EngineResult<readonly string[]>, EngineResult<readonly string[]>]>([a, b])
     .with([{ ok: false }, { ok: false }], () => EQUAL)
-    .with(
-      [{ ok: true }, { ok: true }],
-      ([x, y]) => idSetsEqual(x.value, y.value) ? EQUAL : unequal('listObjects: sets differ'),
+    .with([{ ok: true }, { ok: true }], ([x, y]) =>
+      idSetsEqual(x.value, y.value) ? EQUAL : unequal('listObjects: sets differ'),
     )
     .otherwise(() => unequal('listObjects: one errored, one resolved'));
 }

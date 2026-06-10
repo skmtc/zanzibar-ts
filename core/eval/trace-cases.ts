@@ -102,8 +102,8 @@ export async function computeTrace(c: TraceCase): Promise<TraceSnapshot> {
   await engine.write(c.tuples);
   const r = await engine.check(c.query);
   if (!r.ok) throw new Error(`${c.name}: check errored (${r.error})`);
-  const path = tracer.events.map((e) =>
-    `${e.object}#${e.relation}@${e.subject} d${e.depth} ${e.kind}=${e.result}`
+  const path = tracer.events.map(
+    (e) => `${e.object}#${e.relation}@${e.subject} d${e.depth} ${e.kind}=${e.result}`,
   );
   return { result: r.value, stats: tracer.stats, path };
 }

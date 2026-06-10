@@ -72,7 +72,7 @@ export class OursDriver implements Driver {
         subject: request.user,
         context: request.context,
         contextualTuples: request.contextualTuples?.map(toTupleInput),
-      })
+      }),
     );
   }
 
@@ -88,7 +88,7 @@ export class OursDriver implements Driver {
         relation: request.relation,
         context: request.context,
         contextualTuples: request.contextualTuples?.map(toTupleInput),
-      })
+      }),
     );
   }
 
@@ -100,7 +100,7 @@ export class OursDriver implements Driver {
         userType: request.userType,
         context: request.context,
         contextualTuples: request.contextualTuples?.map(toTupleInput),
-      })
+      }),
     );
   }
 

@@ -45,10 +45,9 @@ const computed = (relation: string): OpenFgaUserset => ({ computedUserset: { rel
 // --- C1: direct -------------------------------------------------------------------------------
 
 test('datalog C1: direct (this)', () => {
-  const p = prog(
-    docModel({ viewer: THIS }, { viewer: { directly_related_user_types: userRef } }),
-    [{ object: 'document:1', relation: 'viewer', user: 'user:a' }],
-  );
+  const p = prog(docModel({ viewer: THIS }, { viewer: { directly_related_user_types: userRef } }), [
+    { object: 'document:1', relation: 'viewer', user: 'user:a' },
+  ]);
   assertEquals(p.check('document:1', 'viewer', 'user:a'), true);
   assertEquals(p.check('document:1', 'viewer', 'user:b'), false);
 });
@@ -80,10 +79,13 @@ test('datalog C3: userset subjects resolve transitively (nested groups)', () => 
         metadata: {
           relations: {
             member: {
-              directly_related_user_types: [{ type: 'user' }, {
-                type: 'group',
-                relation: 'member',
-              }],
+              directly_related_user_types: [
+                { type: 'user' },
+                {
+                  type: 'group',
+                  relation: 'member',
+                },
+              ],
             },
           },
         },
@@ -298,10 +300,13 @@ test('datalog: recursive userset under a difference (stratification)', () => {
         metadata: {
           relations: {
             member: {
-              directly_related_user_types: [{ type: 'user' }, {
-                type: 'group',
-                relation: 'member',
-              }],
+              directly_related_user_types: [
+                { type: 'user' },
+                {
+                  type: 'group',
+                  relation: 'member',
+                },
+              ],
             },
           },
         },
@@ -316,10 +321,13 @@ test('datalog: recursive userset under a difference (stratification)', () => {
         metadata: {
           relations: {
             editor: {
-              directly_related_user_types: [{ type: 'user' }, {
-                type: 'group',
-                relation: 'member',
-              }],
+              directly_related_user_types: [
+                { type: 'user' },
+                {
+                  type: 'group',
+                  relation: 'member',
+                },
+              ],
             },
             banned: { directly_related_user_types: userRef },
           },

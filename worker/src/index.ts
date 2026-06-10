@@ -88,7 +88,8 @@ async function engineFor(
   models: ModelStore,
   modelId: unknown,
 ): Promise<{ ok: true; engine: Engine } | { ok: false; status: number; error: string }> {
-  const json = typeof modelId === 'string' ? await models.get(modelId) : (await models.latest())?.model;
+  const json =
+    typeof modelId === 'string' ? await models.get(modelId) : (await models.latest())?.model;
   if (json === undefined) {
     return { ok: false, status: 409, error: 'no model — POST /models first' };
   }
@@ -100,7 +101,10 @@ async function engineFor(
 async function migrate(db: D1Database): Promise<void> {
   // Run each schema statement individually (D1's exec is finicky with multi-statement scripts).
   const schema = `${D1_SCHEMA}\n${D1_MODELS_SCHEMA}`;
-  for (const stmt of schema.split(';').map((s) => s.trim()).filter((s) => s.length > 0)) {
+  for (const stmt of schema
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)) {
     await db.prepare(stmt).run();
   }
 }
@@ -111,7 +115,8 @@ export default {
     const segments = url.pathname.split('/').filter((s) => s.length > 0);
     try {
       if (url.pathname === '/migrate') {
-        if (request.method !== 'POST') return Response.json({ error: 'POST only' }, { status: 405 });
+        if (request.method !== 'POST')
+          return Response.json({ error: 'POST only' }, { status: 405 });
         await migrate(env.DB); // global — creates the shared tables
         return Response.json({ ok: true });
       }
@@ -168,13 +173,16 @@ export default {
       if (action === 'check') {
         const loaded = await engineFor(store, models, modelId);
         if (!loaded.ok) return Response.json({ error: loaded.error }, { status: loaded.status });
-        const r = await loaded.engine.check({
-          object: query.object,
-          relation: query.relation,
-          subject: query.subject,
-          context,
-          contextualTuples,
-        }, consistency);
+        const r = await loaded.engine.check(
+          {
+            object: query.object,
+            relation: query.relation,
+            subject: query.subject,
+            context,
+            contextualTuples,
+          },
+          consistency,
+        );
         return r.ok
           ? Response.json({ allowed: r.value })
           : Response.json({ error: r.error }, { status: 422 });
@@ -183,13 +191,16 @@ export default {
       if (action === 'list') {
         const loaded = await engineFor(store, models, modelId);
         if (!loaded.ok) return Response.json({ error: loaded.error }, { status: loaded.status });
-        const r = await loaded.engine.listObjects({
-          type: query.object,
-          relation: query.relation,
-          subject: query.subject,
-          context,
-          contextualTuples,
-        }, consistency);
+        const r = await loaded.engine.listObjects(
+          {
+            type: query.object,
+            relation: query.relation,
+            subject: query.subject,
+            context,
+            contextualTuples,
+          },
+          consistency,
+        );
         return r.ok
           ? Response.json({ objects: r.value })
           : Response.json({ error: r.error }, { status: 422 });
@@ -199,13 +210,16 @@ export default {
         // The query's `subject` field carries the userType to enumerate (§14, the reverse of /list).
         const loaded = await engineFor(store, models, modelId);
         if (!loaded.ok) return Response.json({ error: loaded.error }, { status: loaded.status });
-        const r = await loaded.engine.listUsers({
-          object: query.object,
-          relation: query.relation,
-          userType: query.subject,
-          context,
-          contextualTuples,
-        }, consistency);
+        const r = await loaded.engine.listUsers(
+          {
+            object: query.object,
+            relation: query.relation,
+            userType: query.subject,
+            context,
+            contextualTuples,
+          },
+          consistency,
+        );
         return r.ok
           ? Response.json({ users: r.value })
           : Response.json({ error: r.error }, { status: 422 });

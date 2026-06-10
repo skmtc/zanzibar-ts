@@ -38,9 +38,8 @@ export interface WithRef<T extends string = string> {
 
 /** The directly-assignable ref string(s) of a toolkit ref — a type string as-is, or the `type` of a
  * {@link WithRef}. This is what a relation built from the ref accepts as a directly-written subject (§16.3). */
-export type RefString<Ref extends AssignRef> = Ref extends WithRef<infer T> ? T
-  : Ref extends string ? Ref
-  : never;
+export type RefString<Ref extends AssignRef> =
+  Ref extends WithRef<infer T> ? T : Ref extends string ? Ref : never;
 
 /** The internal tagged rewrite node a {@link RelationSpec} wraps. */
 type RelNode =
@@ -66,8 +65,8 @@ export interface RelationSpec<A extends string = string> {
 
 /** Extract the assignable-ref phantom `A` from a {@link RelationSpec} (`never` for a computed/arrow relation,
  * which accepts no directly-written subject). Distributes over a union of specs. */
-export type AssignableOf<Spec extends RelationSpec> = Spec extends RelationSpec<infer A> ? A
-  : never;
+export type AssignableOf<Spec extends RelationSpec> =
+  Spec extends RelationSpec<infer A> ? A : never;
 
 /** The rewrite node behind each opaque {@link RelationSpec}, kept out of the public type to keep it opaque. */
 const NODES = new WeakMap<RelationSpec, RelNode>();
@@ -259,11 +258,12 @@ function parseRef(ref: AssignRef): ParsedRef {
 
 /** Build the `directly_related_user_types` entry for a parsed reference. */
 function toRelationReference(ref: ParsedRef): OpenFgaRelationReference {
-  const base = ref.wildcard === true
-    ? { type: ref.type, wildcard: {} }
-    : ref.relation !== undefined
-    ? { type: ref.type, relation: ref.relation }
-    : { type: ref.type };
+  const base =
+    ref.wildcard === true
+      ? { type: ref.type, wildcard: {} }
+      : ref.relation !== undefined
+        ? { type: ref.type, relation: ref.relation }
+        : { type: ref.type };
   return ref.condition !== undefined ? { ...base, condition: ref.condition } : base;
 }
 
@@ -275,12 +275,15 @@ function toUserset(node: RelNode): OpenFgaUserset {
       { kind: 'computed' },
       (n): OpenFgaUserset => ({ computedUserset: { relation: n.relation } }),
     )
-    .with({ kind: 'arrow' }, (n): OpenFgaUserset => ({
-      tupleToUserset: {
-        tupleset: { relation: n.tupleset },
-        computedUserset: { relation: n.relation },
-      },
-    }))
+    .with(
+      { kind: 'arrow' },
+      (n): OpenFgaUserset => ({
+        tupleToUserset: {
+          tupleset: { relation: n.tupleset },
+          computedUserset: { relation: n.relation },
+        },
+      }),
+    )
     .with(
       { kind: 'union' },
       (n): OpenFgaUserset => ({ union: { child: n.children.map(toUserset) } }),
@@ -289,9 +292,12 @@ function toUserset(node: RelNode): OpenFgaUserset {
       { kind: 'intersection' },
       (n): OpenFgaUserset => ({ intersection: { child: n.children.map(toUserset) } }),
     )
-    .with({ kind: 'exclusion' }, (n): OpenFgaUserset => ({
-      difference: { base: toUserset(n.base), subtract: toUserset(n.subtract) },
-    }))
+    .with(
+      { kind: 'exclusion' },
+      (n): OpenFgaUserset => ({
+        difference: { base: toUserset(n.base), subtract: toUserset(n.subtract) },
+      }),
+    )
     .exhaustive();
 }
 
@@ -425,15 +431,16 @@ export function defineModel<S extends Schema>(
   const schema = build(TOOLKIT);
 
   const typeDefinitions = Object.entries(schema).map(([type, spec]) =>
-    toTypeDefinition(type, spec)
+    toTypeDefinition(type, spec),
   );
   const conditionEntries = Object.entries(options.conditions ?? {});
   const conditions: Record<string, OpenFgaCondition> = {};
   for (const [name, spec] of conditionEntries) conditions[name] = toCondition(name, spec);
 
-  const json: OpenFgaJsonModel = conditionEntries.length === 0
-    ? { schema_version: '1.1', type_definitions: typeDefinitions }
-    : { schema_version: '1.1', type_definitions: typeDefinitions, conditions };
+  const json: OpenFgaJsonModel =
+    conditionEntries.length === 0
+      ? { schema_version: '1.1', type_definitions: typeDefinitions }
+      : { schema_version: '1.1', type_definitions: typeDefinitions, conditions };
 
   const built = buildModel(json);
   if (!built.ok) throw new ModelDefinitionError(built.error.category, built.error.message);

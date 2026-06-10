@@ -103,12 +103,15 @@ function readStr(row: unknown, key: string): string {
 function rowToSubject(row: unknown): Subject {
   const type = readStr(row, 'subject_type');
   return match(readStr(row, 'subject_kind'))
-    .with('userset', (): Subject => ({
-      kind: 'userset',
-      type,
-      id: readStr(row, 'subject_id'),
-      relation: readStr(row, 'subject_relation'),
-    }))
+    .with(
+      'userset',
+      (): Subject => ({
+        kind: 'userset',
+        type,
+        id: readStr(row, 'subject_id'),
+        relation: readStr(row, 'subject_relation'),
+      }),
+    )
     .with('wildcard', (): Subject => ({ kind: 'wildcard', type }))
     .otherwise((): Subject => ({ kind: 'direct', type, id: readStr(row, 'subject_id') }));
 }
@@ -127,20 +130,13 @@ const rowToObjectRelation = (row: unknown): ObjectRelation => ({
 
 const COLS =
   'store_id,object_type,object_id,relation,subject_kind,subject_type,subject_id,subject_relation';
-const INSERT =
-  `INSERT OR IGNORE INTO tuples (${COLS},condition_name,condition_context) VALUES (?,?,?,?,?,?,?,?,?,?)`;
-const DELETE_ONE =
-  `DELETE FROM tuples WHERE store_id=? AND object_type=? AND object_id=? AND relation=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
-const SELECT_SUBJECTS =
-  `SELECT subject_kind,subject_type,subject_id,subject_relation FROM tuples WHERE store_id=? AND object_type=? AND object_id=? AND relation=?`;
-const SELECT_OBJREL =
-  `SELECT DISTINCT object_type,object_id,relation FROM tuples WHERE store_id=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
-const SELECT_OBJECTS =
-  `SELECT DISTINCT object_type,object_id FROM tuples WHERE store_id=? AND object_type=?`;
-const SELECT_DIRECT_SUBJECTS =
-  `SELECT DISTINCT subject_type,subject_id FROM tuples WHERE store_id=? AND subject_kind='direct' AND subject_type=?`;
-const SELECT_CONDITION =
-  `SELECT condition_name,condition_context FROM tuples WHERE store_id=? AND object_type=? AND object_id=? AND relation=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
+const INSERT = `INSERT OR IGNORE INTO tuples (${COLS},condition_name,condition_context) VALUES (?,?,?,?,?,?,?,?,?,?)`;
+const DELETE_ONE = `DELETE FROM tuples WHERE store_id=? AND object_type=? AND object_id=? AND relation=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
+const SELECT_SUBJECTS = `SELECT subject_kind,subject_type,subject_id,subject_relation FROM tuples WHERE store_id=? AND object_type=? AND object_id=? AND relation=?`;
+const SELECT_OBJREL = `SELECT DISTINCT object_type,object_id,relation FROM tuples WHERE store_id=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
+const SELECT_OBJECTS = `SELECT DISTINCT object_type,object_id FROM tuples WHERE store_id=? AND object_type=?`;
+const SELECT_DIRECT_SUBJECTS = `SELECT DISTINCT subject_type,subject_id FROM tuples WHERE store_id=? AND subject_kind='direct' AND subject_type=?`;
+const SELECT_CONDITION = `SELECT condition_name,condition_context FROM tuples WHERE store_id=? AND object_type=? AND object_id=? AND relation=? AND subject_kind=? AND subject_type=? AND subject_id=? AND subject_relation=?`;
 const DELETE_STORE = `DELETE FROM tuples WHERE store_id=?`;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -192,47 +188,58 @@ export class D1Store implements SessionStore {
 
   async write(tuples: readonly Tuple[]): Promise<void> {
     if (tuples.length === 0) return;
-    await this.#db.batch(tuples.map((t) => {
-      const s = subjectCols(t.subject);
-      // condition (§15): empty-string sentinels for "no condition"; context as JSON TEXT. Value columns, so
-      // a duplicate-key INSERT OR IGNORE keeps the first write's condition (first-wins, matching MemoryStore).
-      const condName = t.condition?.name ?? '';
-      const condCtx = t.condition?.context !== undefined ? JSON.stringify(t.condition.context) : '';
-      return this.#db.prepare(INSERT).bind(
-        this.#storeId,
-        t.object.type,
-        t.object.id,
-        t.relation,
-        s.kind,
-        s.type,
-        s.id,
-        s.relation,
-        condName,
-        condCtx,
-      );
-    }));
+    await this.#db.batch(
+      tuples.map((t) => {
+        const s = subjectCols(t.subject);
+        // condition (§15): empty-string sentinels for "no condition"; context as JSON TEXT. Value columns, so
+        // a duplicate-key INSERT OR IGNORE keeps the first write's condition (first-wins, matching MemoryStore).
+        const condName = t.condition?.name ?? '';
+        const condCtx =
+          t.condition?.context !== undefined ? JSON.stringify(t.condition.context) : '';
+        return this.#db
+          .prepare(INSERT)
+          .bind(
+            this.#storeId,
+            t.object.type,
+            t.object.id,
+            t.relation,
+            s.kind,
+            s.type,
+            s.id,
+            s.relation,
+            condName,
+            condCtx,
+          );
+      }),
+    );
   }
 
   async delete(tuples: readonly Tuple[]): Promise<void> {
     if (tuples.length === 0) return;
-    await this.#db.batch(tuples.map((t) => {
-      const s = subjectCols(t.subject);
-      return this.#db.prepare(DELETE_ONE).bind(
-        this.#storeId,
-        t.object.type,
-        t.object.id,
-        t.relation,
-        s.kind,
-        s.type,
-        s.id,
-        s.relation,
-      );
-    }));
+    await this.#db.batch(
+      tuples.map((t) => {
+        const s = subjectCols(t.subject);
+        return this.#db
+          .prepare(DELETE_ONE)
+          .bind(
+            this.#storeId,
+            t.object.type,
+            t.object.id,
+            t.relation,
+            s.kind,
+            s.type,
+            s.id,
+            s.relation,
+          );
+      }),
+    );
   }
 
   async subjectsFor(object: ObjectRef, relation: string): Promise<readonly Subject[]> {
-    const { results } = await this.#db.prepare(SELECT_SUBJECTS)
-      .bind(this.#storeId, object.type, object.id, relation).all();
+    const { results } = await this.#db
+      .prepare(SELECT_SUBJECTS)
+      .bind(this.#storeId, object.type, object.id, relation)
+      .all();
     return results.map(rowToSubject);
   }
 
@@ -242,7 +249,8 @@ export class D1Store implements SessionStore {
     subject: Subject,
   ): Promise<TupleCondition | undefined> {
     const s = subjectCols(subject);
-    const { results } = await this.#db.prepare(SELECT_CONDITION)
+    const { results } = await this.#db
+      .prepare(SELECT_CONDITION)
       .bind(this.#storeId, object.type, object.id, relation, s.kind, s.type, s.id, s.relation)
       .all();
     const row = results[0];
@@ -257,8 +265,10 @@ export class D1Store implements SessionStore {
 
   async objectRelationsFor(subject: Subject): Promise<readonly ObjectRelation[]> {
     const s = subjectCols(subject);
-    const { results } = await this.#db.prepare(SELECT_OBJREL)
-      .bind(this.#storeId, s.kind, s.type, s.id, s.relation).all();
+    const { results } = await this.#db
+      .prepare(SELECT_OBJREL)
+      .bind(this.#storeId, s.kind, s.type, s.id, s.relation)
+      .all();
     return results.map(rowToObjectRelation);
   }
 
@@ -268,13 +278,17 @@ export class D1Store implements SessionStore {
   }
 
   async directSubjectsOfType(type: string): Promise<readonly Subject[]> {
-    const { results } = await this.#db.prepare(SELECT_DIRECT_SUBJECTS).bind(this.#storeId, type)
+    const { results } = await this.#db
+      .prepare(SELECT_DIRECT_SUBJECTS)
+      .bind(this.#storeId, type)
       .all();
-    return results.map((row): Subject => ({
-      kind: 'direct',
-      type,
-      id: readStr(row, 'subject_id'),
-    }));
+    return results.map(
+      (row): Subject => ({
+        kind: 'direct',
+        type,
+        id: readStr(row, 'subject_id'),
+      }),
+    );
   }
 
   async reset(): Promise<void> {

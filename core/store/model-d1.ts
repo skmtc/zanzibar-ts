@@ -30,8 +30,7 @@ CREATE INDEX IF NOT EXISTS models_seq ON models (store_id, seq);
 const NEXT_SEQ = `SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM models WHERE store_id = ?`;
 const INSERT = `INSERT INTO models (store_id, id, seq, model_json) VALUES (?, ?, ?, ?)`;
 const SELECT_BY_ID = `SELECT model_json FROM models WHERE store_id = ? AND id = ?`;
-const SELECT_LATEST =
-  `SELECT id, model_json FROM models WHERE store_id = ? ORDER BY seq DESC LIMIT 1`;
+const SELECT_LATEST = `SELECT id, model_json FROM models WHERE store_id = ? ORDER BY seq DESC LIMIT 1`;
 const SELECT_IDS = `SELECT id FROM models WHERE store_id = ? ORDER BY seq DESC`;
 const DELETE_STORE = `DELETE FROM models WHERE store_id = ?`;
 

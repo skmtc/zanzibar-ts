@@ -262,7 +262,7 @@ test('metamorphic: write order is irrelevant (permutation invariance, C1–C8, b
       const relations = documentRelations(scenario.model);
       const reversed = [...scenario.tuples].reverse();
       const sorted = [...scenario.tuples].sort((a, b) =>
-        `${a.object}#${a.relation}@${a.user}`.localeCompare(`${b.object}#${b.relation}@${b.user}`)
+        `${a.object}#${a.relation}@${a.user}`.localeCompare(`${b.object}#${b.relation}@${b.user}`),
       );
       for (const { name, make } of FACTORIES) {
         const base = await fingerprint(
@@ -384,9 +384,12 @@ test('metamorphic: TTU write order is irrelevant + double-write ≡ once (both e
       const reversed = [...scenario.tuples].reverse();
       const doubled = [...scenario.tuples, ...scenario.tuples];
       for (const { name, make } of FACTORIES) {
-        const base = await fingerprint(await make(scenario.model, scenario.tuples), 'document', [
-          'viewer',
-        ], candidates);
+        const base = await fingerprint(
+          await make(scenario.model, scenario.tuples),
+          'document',
+          ['viewer'],
+          candidates,
+        );
         const rev = await fingerprint(
           await make(scenario.model, reversed),
           'document',
@@ -449,9 +452,9 @@ test('metamorphic: write(t) then delete(t) ≡ never writing t (engine MemorySto
 
       // pick an extra tuple NOT already present (else delete would remove a real grant).
       const present = new Set(scenario.tuples.map((t) => `${t.object}#${t.relation}@${t.user}`));
-      const extras = relations.flatMap((relation) =>
-        USERS.map((user) => ({ object: candidates[0], relation, user }))
-      ).filter((t) => !present.has(`${t.object}#${t.relation}@${t.user}`));
+      const extras = relations
+        .flatMap((relation) => USERS.map((user) => ({ object: candidates[0], relation, user })))
+        .filter((t) => !present.has(`${t.object}#${t.relation}@${t.user}`));
       if (extras.length === 0) return;
       const extra = extras[0];
 

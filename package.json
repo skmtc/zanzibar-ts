@@ -1,12 +1,8 @@
 {
   "name": "zanzibar-ts",
   "private": true,
-  "type": "module",
   "license": "MIT",
-  "engines": {
-    "node": ">=24"
-  },
-  "packageManager": "pnpm@10.29.3",
+  "type": "module",
   "scripts": {
     "fmt": "oxfmt .",
     "fmt:check": "oxfmt --check .",
@@ -53,6 +49,10 @@
     "vitest": "^4.1.8",
     "yaml": "^2.9.0"
   },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.29.3",
   "pnpm": {
     "packageExtensions": {
       "@openfga/syntax-transformer": {

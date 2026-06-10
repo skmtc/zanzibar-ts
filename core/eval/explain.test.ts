@@ -47,8 +47,8 @@ test('explain agrees with check and records the granting path (allow)', async ()
   );
   // the path includes the indirect grant via the group userset
   assertEquals(
-    explained.value.path.some((e) =>
-      e.object === 'group:eng' && e.relation === 'member' && e.result === true
+    explained.value.path.some(
+      (e) => e.object === 'group:eng' && e.relation === 'member' && e.result === true,
     ),
     true,
   );
@@ -76,24 +76,34 @@ test('explain renders a human-readable verdict header', async () => {
   // every path line is indented under the header
   if (allow.ok) {
     const lines = formatExplanation(allow.value).split('\n');
-    assertEquals(lines.slice(1).every((l) => l.startsWith('  ')), true);
+    assertEquals(
+      lines.slice(1).every((l) => l.startsWith('  ')),
+      true,
+    );
   }
 });
 
 test('explain routes an evaluation error to the Outcome error channel (like check)', async () => {
-  const conditioned = defineModel((t) => ({
-    user: t.type(),
-    document: t.type({ viewer: t.assign(t.with('user', 'unexpired')) }),
-  }), {
-    conditions: { unexpired: condition('now < expiry', { now: 'timestamp', expiry: 'timestamp' }) },
-  });
+  const conditioned = defineModel(
+    (t) => ({
+      user: t.type(),
+      document: t.type({ viewer: t.assign(t.with('user', 'unexpired')) }),
+    }),
+    {
+      conditions: {
+        unexpired: condition('now < expiry', { now: 'timestamp', expiry: 'timestamp' }),
+      },
+    },
+  );
   const engine = createEngine(conditioned);
-  await engine.write([{
-    object: 'document:readme',
-    relation: 'viewer',
-    subject: 'user:anne',
-    condition: { name: 'unexpired', context: { expiry: '2026-12-31T00:00:00Z' } },
-  }]);
+  await engine.write([
+    {
+      object: 'document:readme',
+      relation: 'viewer',
+      subject: 'user:anne',
+      condition: { name: 'unexpired', context: { expiry: '2026-12-31T00:00:00Z' } },
+    },
+  ]);
 
   // `now` is missing → both check and explain surface `condition_error`
   assertEquals(

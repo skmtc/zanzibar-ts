@@ -188,11 +188,13 @@ test('§15 conditioned model builds; restriction carries the condition; conditio
   assert(r.ok, r.ok ? '' : r.error.message);
   const def = relationDef(r.value, 'document', 'viewer');
   assert(def.ok);
-  assertEquals(def.value.assignableTypes, [{
-    kind: 'type',
-    type: 'user',
-    condition: 'x_less_than',
-  }]);
+  assertEquals(def.value.assignableTypes, [
+    {
+      kind: 'type',
+      type: 'user',
+      condition: 'x_less_than',
+    },
+  ]);
   const cond = r.value.conditions.get('x_less_than');
   assert(cond !== undefined);
   assertEquals(cond.expression, 'x < 100');

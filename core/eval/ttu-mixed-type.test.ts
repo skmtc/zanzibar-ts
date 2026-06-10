@@ -158,40 +158,42 @@ const DOCS = ['document:d0', 'document:d1'] as const;
 const USERS = ['user:a', 'user:b'] as const;
 
 const arbTuple: fc.Arbitrary<Tuple> = fc.oneof(
-  fc.record({ f: fc.constantFrom(...FOLDERS), u: fc.constantFrom(...USERS) }).map((
-    { f, u },
-  ): Tuple => ({
-    object: f,
-    relation: 'viewer',
-    user: u,
-  })),
-  fc.record({ g: fc.constantFrom(...GROUPS), u: fc.constantFrom(...USERS) }).map((
-    { g, u },
-  ): Tuple => ({
-    object: g,
-    relation: 'member',
-    user: u,
-  })),
-  fc.record({ d: fc.constantFrom(...DOCS), p: fc.constantFrom(...FOLDERS, ...TEAMS) }).map((
-    { d, p },
-  ): Tuple => ({ object: d, relation: 'parent', user: p })),
-  fc.record({ d: fc.constantFrom(...DOCS), g: fc.constantFrom(...GROUPS) }).map((
-    { d, g },
-  ): Tuple => ({
-    object: d,
-    relation: 'viewerParent',
-    user: g,
-  })),
+  fc.record({ f: fc.constantFrom(...FOLDERS), u: fc.constantFrom(...USERS) }).map(
+    ({ f, u }): Tuple => ({
+      object: f,
+      relation: 'viewer',
+      user: u,
+    }),
+  ),
+  fc.record({ g: fc.constantFrom(...GROUPS), u: fc.constantFrom(...USERS) }).map(
+    ({ g, u }): Tuple => ({
+      object: g,
+      relation: 'member',
+      user: u,
+    }),
+  ),
+  fc
+    .record({ d: fc.constantFrom(...DOCS), p: fc.constantFrom(...FOLDERS, ...TEAMS) })
+    .map(({ d, p }): Tuple => ({ object: d, relation: 'parent', user: p })),
+  fc.record({ d: fc.constantFrom(...DOCS), g: fc.constantFrom(...GROUPS) }).map(
+    ({ d, g }): Tuple => ({
+      object: d,
+      relation: 'viewerParent',
+      user: g,
+    }),
+  ),
 );
 
 function suiteOf(name: string, tuples: readonly Tuple[]): TestSuite {
   const checkAssertions: CheckAssertion[] = DOCS.flatMap((o) =>
     USERS.flatMap((u) =>
-      (['viewer', 'gated'] as const).map((relation): CheckAssertion => ({
-        tuple: { object: o, relation, user: u },
-        expectation: 'false', // golden mode is off here; runDifferential ignores expectation
-      }))
-    )
+      (['viewer', 'gated'] as const).map(
+        (relation): CheckAssertion => ({
+          tuple: { object: o, relation, user: u },
+          expectation: 'false', // golden mode is off here; runDifferential ignores expectation
+        }),
+      ),
+    ),
   );
   const stage: Stage = {
     model: { json: MODEL },

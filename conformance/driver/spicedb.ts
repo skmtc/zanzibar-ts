@@ -69,18 +69,16 @@ function spiceSubject(subject: SubjectString): SpiceSubject {
   const parsed = parseSubject(subject);
   if (!parsed.ok) throw new SpiceDbError('invalid_tuple', parsed.error);
   return match<Subject, SpiceSubject>(parsed.value)
-    .with(
-      { kind: 'direct' },
-      (s) => ({ object: { objectType: spiceType(s.type), objectId: s.id } }),
-    )
+    .with({ kind: 'direct' }, (s) => ({
+      object: { objectType: spiceType(s.type), objectId: s.id },
+    }))
     .with({ kind: 'userset' }, (s) => ({
       object: { objectType: spiceType(s.type), objectId: s.id },
       optionalRelation: spiceRel(s.relation),
     }))
-    .with(
-      { kind: 'wildcard' },
-      (s) => ({ object: { objectType: spiceType(s.type), objectId: '*' } }),
-    )
+    .with({ kind: 'wildcard' }, (s) => ({
+      object: { objectType: spiceType(s.type), objectId: '*' },
+    }))
     .exhaustive();
 }
 
@@ -95,13 +93,21 @@ function categorize(reason: string, message: string): ErrorCategory {
       P.when((t: string) => t.includes('definition') && t.includes('not found')),
       (): ErrorCategory => 'type_not_found',
     )
-    .with(P.when((t: string) => t.includes('relation')), (): ErrorCategory => 'relation_not_found')
-    .with(P.when((t: string) => t.includes('type')), (): ErrorCategory => 'type_not_found')
+    .with(
+      P.when((t: string) => t.includes('relation')),
+      (): ErrorCategory => 'relation_not_found',
+    )
+    .with(
+      P.when((t: string) => t.includes('type')),
+      (): ErrorCategory => 'type_not_found',
+    )
     .otherwise((): ErrorCategory => 'internal');
 }
 
 function readErr(data: unknown): { reason: string; message: string } {
-  const message = match(data).with({ message: P.string }, (d) => d.message).otherwise(() => '');
+  const message = match(data)
+    .with({ message: P.string }, (d) => d.message)
+    .otherwise(() => '');
   const reason = match(data)
     .with({ details: P.array({ reason: P.string }) }, (d) => d.details[0]?.reason ?? '')
     .otherwise(() => '');
@@ -155,10 +161,9 @@ export class SpiceDbDriver implements Driver {
         : spiceRel(t.relation);
       const resource = spiceObject(t.object);
       const subject = spiceSubject(t.user);
-      const key =
-        `${resource.objectType}:${resource.objectId}#${relation}@${subject.object.objectType}:${subject.object.objectId}#${
-          subject.optionalRelation ?? ''
-        }`;
+      const key = `${resource.objectType}:${resource.objectId}#${relation}@${subject.object.objectType}:${subject.object.objectId}#${
+        subject.optionalRelation ?? ''
+      }`;
       if (seen.has(key)) continue;
       seen.add(key);
       updates.push({
@@ -242,7 +247,7 @@ export class SpiceDbDriver implements Driver {
   async #liveTypes(): Promise<readonly string[]> {
     const res = await fetch(`${this.#apiUrl}/v1/schema/read`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'authorization': `Bearer ${PRESHARED_KEY}` },
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${PRESHARED_KEY}` },
       body: '{}',
     });
     if (!res.ok) {
@@ -250,9 +255,9 @@ export class SpiceDbDriver implements Driver {
       return [];
     }
     const data: unknown = await res.json().catch(() => ({}));
-    const text = match(data).with({ schemaText: P.string }, (d) => d.schemaText).otherwise(() =>
-      ''
-    );
+    const text = match(data)
+      .with({ schemaText: P.string }, (d) => d.schemaText)
+      .otherwise(() => '');
     return [...text.matchAll(DEFINITION_RE)].map((m) => m[1] ?? '').filter((n) => n.length > 0);
   }
 
@@ -270,7 +275,7 @@ export class SpiceDbDriver implements Driver {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'authorization': `Bearer ${PRESHARED_KEY}`,
+        authorization: `Bearer ${PRESHARED_KEY}`,
       },
       body: JSON.stringify(body),
     });
@@ -288,12 +293,15 @@ export class SpiceDbDriver implements Driver {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'authorization': `Bearer ${PRESHARED_KEY}`,
+        authorization: `Bearer ${PRESHARED_KEY}`,
       },
       body: JSON.stringify(body),
     });
     const text = await res.text();
-    const lines = text.split('\n').map((l) => l.trim()).filter((l) => l.length > 0);
+    const lines = text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
     const parsed = lines.map((l): unknown => JSON.parse(l));
     for (const line of parsed) {
       const err = match(line)

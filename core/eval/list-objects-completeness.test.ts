@@ -65,10 +65,14 @@ const MODEL: OpenFgaJsonModel = {
             directly_related_user_types: [{ type: 'user' }, { type: 'group', relation: 'member' }],
           },
           viewer: {
-            directly_related_user_types: [{ type: 'user' }, { type: 'group', relation: 'member' }, {
-              type: 'user',
-              wildcard: {},
-            }],
+            directly_related_user_types: [
+              { type: 'user' },
+              { type: 'group', relation: 'member' },
+              {
+                type: 'user',
+                wildcard: {},
+              },
+            ],
           },
         },
       },
@@ -97,22 +101,25 @@ function universe(tuples: readonly Tuple[], type: string): readonly string[] {
 }
 
 const arbTuple: fc.Arbitrary<Tuple> = fc.oneof(
-  fc.record({ d: fc.constantFrom(...DOCS), f: fc.constantFrom(...FOLDERS) }).map((
-    { d, f },
-  ): Tuple => ({ object: d, relation: 'parent', user: f })),
-  fc.record({
-    d: fc.constantFrom(...DOCS),
-    rel: fc.constantFrom('editor', 'viewer'),
-    u: fc.constantFrom<string>(...USERS, 'group:g0#member', 'user:*'),
-  }).map(({ d, rel, u }): Tuple => ({ object: d, relation: rel, user: u })),
-  fc.record({
-    f: fc.constantFrom(...FOLDERS),
-    u: fc.constantFrom<string>(...USERS, 'group:g1#member'),
-  })
+  fc
+    .record({ d: fc.constantFrom(...DOCS), f: fc.constantFrom(...FOLDERS) })
+    .map(({ d, f }): Tuple => ({ object: d, relation: 'parent', user: f })),
+  fc
+    .record({
+      d: fc.constantFrom(...DOCS),
+      rel: fc.constantFrom('editor', 'viewer'),
+      u: fc.constantFrom<string>(...USERS, 'group:g0#member', 'user:*'),
+    })
+    .map(({ d, rel, u }): Tuple => ({ object: d, relation: rel, user: u })),
+  fc
+    .record({
+      f: fc.constantFrom(...FOLDERS),
+      u: fc.constantFrom<string>(...USERS, 'group:g1#member'),
+    })
     .map(({ f, u }): Tuple => ({ object: f, relation: 'viewer', user: u })),
-  fc.record({ g: fc.constantFrom(...GROUPS), u: fc.constantFrom(...USERS) }).map((
-    { g, u },
-  ): Tuple => ({ object: g, relation: 'member', user: u })),
+  fc
+    .record({ g: fc.constantFrom(...GROUPS), u: fc.constantFrom(...USERS) })
+    .map(({ g, u }): Tuple => ({ object: g, relation: 'member', user: u })),
 );
 
 test('§9.4 ours.listObjects == universe-filtered-by-check (document & folder viewer)', async () => {
@@ -139,9 +146,9 @@ test('§9.4 ours.listObjects == universe-filtered-by-check (document & folder vi
           assertEquals(
             [...got.value],
             sortUnique(expected),
-            `listObjects(${type}#viewer@${subject}) ≠ universe-filtered; tuples=${
-              JSON.stringify(tuples)
-            }`,
+            `listObjects(${type}#viewer@${subject}) ≠ universe-filtered; tuples=${JSON.stringify(
+              tuples,
+            )}`,
           );
         }
       },

@@ -45,11 +45,13 @@ for (const backend of ['memory', 'd1'] as const) {
     });
     assertEquals(before, { ok: true, value: false });
 
-    const token = await engine.write([{
-      object: 'document:1',
-      relation: 'viewer',
-      subject: 'user:a',
-    }]);
+    const token = await engine.write([
+      {
+        object: 'document:1',
+        relation: 'viewer',
+        subject: 'user:a',
+      },
+    ]);
     assertEquals(typeof token, 'string');
 
     const after = await engine.check(
@@ -82,11 +84,13 @@ for (const backend of ['memory', 'd1'] as const) {
             { object: `document:${ids[0]}`, relation: 'viewer', subject: 'user:a' },
           ]);
           for (const id of ids.slice(1)) {
-            await engine.write([{
-              object: `document:${id}`,
-              relation: 'viewer',
-              subject: 'user:a',
-            }]);
+            await engine.write([
+              {
+                object: `document:${id}`,
+                relation: 'viewer',
+                subject: 'user:a',
+              },
+            ]);
           }
           for (const id of ids) {
             const r = await engine.check(

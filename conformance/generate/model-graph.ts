@@ -74,21 +74,27 @@ function arbRewrite(
   return fc.oneof(
     { arbitrary: leaf, weight: 3 },
     {
-      arbitrary: fc.array(sub, { minLength: 2, maxLength: 3 }).map((child): OpenFgaUserset => ({
-        union: { child },
-      })),
+      arbitrary: fc.array(sub, { minLength: 2, maxLength: 3 }).map(
+        (child): OpenFgaUserset => ({
+          union: { child },
+        }),
+      ),
       weight: 2,
     },
     {
-      arbitrary: fc.array(sub, { minLength: 2, maxLength: 3 }).map((child): OpenFgaUserset => ({
-        intersection: { child },
-      })),
+      arbitrary: fc.array(sub, { minLength: 2, maxLength: 3 }).map(
+        (child): OpenFgaUserset => ({
+          intersection: { child },
+        }),
+      ),
       weight: 1,
     },
     {
-      arbitrary: fc.record({ base: sub, subtract: sub }).map((difference): OpenFgaUserset => ({
-        difference,
-      })),
+      arbitrary: fc.record({ base: sub, subtract: sub }).map(
+        (difference): OpenFgaUserset => ({
+          difference,
+        }),
+      ),
       weight: 1,
     },
   );
@@ -101,7 +107,7 @@ function arbRestriction(
 ): fc.Arbitrary<OpenFgaRelationReference> {
   const objectTypes = Object.keys(relsByType);
   const usersetTargets = objectTypes.flatMap((t) =>
-    relsByType[t]!.map((relation) => ({ type: t, relation }))
+    relsByType[t]!.map((relation) => ({ type: t, relation })),
   );
   const options: fc.Arbitrary<OpenFgaRelationReference>[] = [
     fc.constant<OpenFgaRelationReference>({ type: 'user' }),
@@ -110,10 +116,12 @@ function arbRestriction(
   ];
   if (usersetTargets.length > 0) {
     options.push(
-      fc.constantFrom(...usersetTargets).map(({ type, relation }): OpenFgaRelationReference => ({
-        type,
-        relation,
-      })),
+      fc.constantFrom(...usersetTargets).map(
+        ({ type, relation }): OpenFgaRelationReference => ({
+          type,
+          relation,
+        }),
+      ),
     );
   }
   return fc.oneof(...options);
@@ -131,10 +139,10 @@ function arbRelSpec(
 ): fc.Arbitrary<RelSpec> {
   return arbRewrite(selfRels, RELATION_NAMES, 2).chain((rewrite) =>
     containsThis(rewrite)
-      ? fc.array(arbRestriction(relsByType), { minLength: 1, maxLength: 3 }).map((
-        restrictions,
-      ): RelSpec => ({ rewrite, restrictions }))
-      : fc.constant<RelSpec>({ rewrite, restrictions: [] })
+      ? fc
+          .array(arbRestriction(relsByType), { minLength: 1, maxLength: 3 })
+          .map((restrictions): RelSpec => ({ rewrite, restrictions }))
+      : fc.constant<RelSpec>({ rewrite, restrictions: [] }),
   );
 }
 
@@ -165,20 +173,23 @@ function assembleModel(byType: ReadonlyMap<string, readonly NamedRel[]>): OpenFg
 export const arbModelGraph: fc.Arbitrary<OpenFgaJsonModel> = fc
   .uniqueArray(fc.constantFrom(...OBJECT_TYPES), { minLength: 1, maxLength: 4 })
   .chain((types) =>
-    fc.tuple(
-      ...types.map(() =>
-        fc.uniqueArray(fc.constantFrom(...RELATION_NAMES), { minLength: 1, maxLength: 3 })
-      ),
-    ).map((relLists) => types.map((type, i) => ({ type, rels: relLists[i]! })))
+    fc
+      .tuple(
+        ...types.map(() =>
+          fc.uniqueArray(fc.constantFrom(...RELATION_NAMES), { minLength: 1, maxLength: 3 }),
+        ),
+      )
+      .map((relLists) => types.map((type, i) => ({ type, rels: relLists[i]! }))),
   )
   .chain((typeRels) => {
     const relsByType: Record<string, readonly string[]> = {};
     for (const { type, rels } of typeRels) relsByType[type] = rels;
     const flat = typeRels.flatMap(({ type, rels }) =>
-      rels.map((rel) => ({ type, rel, selfRels: rels }))
+      rels.map((rel) => ({ type, rel, selfRels: rels })),
     );
-    return fc.tuple(...flat.map(({ selfRels }) => arbRelSpec(selfRels, relsByType))).map(
-      (specs) => {
+    return fc
+      .tuple(...flat.map(({ selfRels }) => arbRelSpec(selfRels, relsByType)))
+      .map((specs) => {
         const byType = new Map<string, NamedRel[]>();
         flat.forEach((f, i) => {
           const list = byType.get(f.type) ?? [];
@@ -186,8 +197,7 @@ export const arbModelGraph: fc.Arbitrary<OpenFgaJsonModel> = fc
           byType.set(f.type, list);
         });
         return assembleModel(byType);
-      },
-    );
+      });
   });
 
 // --- analysis predicates (the two OpenFGA-only rejection classes, §9.11) -------------------------
@@ -199,10 +209,10 @@ function computedRefsOf(node: OpenFgaUserset): string[] {
     .with({ tupleToUserset: P._ }, () => [])
     .with({ union: P.select() }, (u) => u.child.flatMap(computedRefsOf))
     .with({ intersection: P.select() }, (i) => i.child.flatMap(computedRefsOf))
-    .with(
-      { difference: P.select() },
-      (d) => [...computedRefsOf(d.base), ...computedRefsOf(d.subtract)],
-    )
+    .with({ difference: P.select() }, (d) => [
+      ...computedRefsOf(d.base),
+      ...computedRefsOf(d.subtract),
+    ])
     .exhaustive();
 }
 
@@ -220,7 +230,7 @@ function nodeHasArrow(node: OpenFgaUserset): boolean {
  * accepts. */
 export function hasArrowAnywhere(model: OpenFgaJsonModel): boolean {
   return model.type_definitions.some((def) =>
-    Object.values(def.relations ?? {}).some(nodeHasArrow)
+    Object.values(def.relations ?? {}).some(nodeHasArrow),
   );
 }
 
@@ -274,7 +284,7 @@ export const DEFECTS = [
   'assignable-without-this',
   'duplicate-type',
 ] as const;
-export type Defect = typeof DEFECTS[number];
+export type Defect = (typeof DEFECTS)[number];
 export interface DefectiveModel {
   readonly model: OpenFgaJsonModel;
   readonly defect: Defect;
@@ -314,36 +324,41 @@ function applyDefect(
   );
   const otherRel = ownerRels.find((r) => r !== rel) ?? rel; // a real computed target (avoids a 2nd defect)
   return match(defect)
-    .with(
-      'dangling-computed',
-      () => replaceRelation(model, type, rel, { computedUserset: { relation: 'ghost' } }, []),
+    .with('dangling-computed', () =>
+      replaceRelation(model, type, rel, { computedUserset: { relation: 'ghost' } }, []),
     )
     .with('dangling-tupleset', () =>
-      replaceRelation(model, type, rel, {
-        tupleToUserset: {
-          tupleset: { relation: 'ghost' },
-          computedUserset: { relation: 'viewer' },
+      replaceRelation(
+        model,
+        type,
+        rel,
+        {
+          tupleToUserset: {
+            tupleset: { relation: 'ghost' },
+            computedUserset: { relation: 'viewer' },
+          },
         },
-      }, []))
-    .with(
-      'dangling-type-restriction',
-      () => replaceRelation(model, type, rel, { this: {} }, [{ type: 'ghosttype' }]),
+        [],
+      ),
     )
-    .with(
-      'dangling-userset-restriction',
-      () =>
-        replaceRelation(model, type, rel, { this: {} }, [{
+    .with('dangling-type-restriction', () =>
+      replaceRelation(model, type, rel, { this: {} }, [{ type: 'ghosttype' }]),
+    )
+    .with('dangling-userset-restriction', () =>
+      replaceRelation(model, type, rel, { this: {} }, [
+        {
           type: anyObjectType,
           relation: 'ghost',
-        }]),
+        },
+      ]),
     )
     .with('this-without-assignable', () => replaceRelation(model, type, rel, { this: {} }, []))
-    .with(
-      'assignable-without-this',
-      () =>
-        replaceRelation(model, type, rel, { computedUserset: { relation: otherRel } }, [{
+    .with('assignable-without-this', () =>
+      replaceRelation(model, type, rel, { computedUserset: { relation: otherRel } }, [
+        {
           type: 'user',
-        }]),
+        },
+      ]),
     )
     .with('duplicate-type', () => ({
       schema_version: '1.1' as const,
@@ -360,13 +375,17 @@ export const arbDefectiveModel: fc.Arbitrary<DefectiveModel> = arbModelGraph.cha
   const objectDefs = model.type_definitions.filter((t) => t.type !== 'user');
   const anyObjectType = objectDefs[0]!.type;
   const targets = objectDefs.flatMap((t) =>
-    Object.keys(t.relations ?? {}).map((rel) => ({ type: t.type, rel }))
+    Object.keys(t.relations ?? {}).map((rel) => ({ type: t.type, rel })),
   );
-  return fc.record({
-    defect: fc.constantFrom(...DEFECTS),
-    target: fc.constantFrom(...targets),
-  }).map(({ defect, target }): DefectiveModel => ({
-    model: applyDefect(model, defect, target, anyObjectType),
-    defect,
-  }));
+  return fc
+    .record({
+      defect: fc.constantFrom(...DEFECTS),
+      target: fc.constantFrom(...targets),
+    })
+    .map(
+      ({ defect, target }): DefectiveModel => ({
+        model: applyDefect(model, defect, target, anyObjectType),
+        defect,
+      }),
+    );
 });

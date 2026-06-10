@@ -2,6 +2,9 @@
   "name": "@zts/core",
   "version": "0.1.0",
   "license": "MIT",
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "imports": {
     "#*": "./*"
@@ -37,27 +40,6 @@
     "./eval/list-users": "./eval/list-users.ts",
     "./engine": "./engine.ts"
   },
-  "dependencies": {
-    "@marcbachmann/cel-js": "^7.0.0",
-    "@zts/model": "workspace:*",
-    "ts-pattern": "^5.9.0"
-  },
-  "peerDependencies": {
-    "vitest": ">=3"
-  },
-  "peerDependenciesMeta": {
-    "vitest": {
-      "optional": true
-    }
-  },
-  "devDependencies": {
-    "@zts/conformance": "workspace:*",
-    "@zts/testkit": "workspace:*",
-    "fast-check": "^3.23.1"
-  },
-  "files": [
-    "dist"
-  ],
   "publishConfig": {
     "exports": {
       ".": {
@@ -176,6 +158,24 @@
         "types": "./dist/engine.d.mts",
         "default": "./dist/engine.mjs"
       }
+    }
+  },
+  "dependencies": {
+    "@marcbachmann/cel-js": "^7.0.0",
+    "@zts/model": "workspace:*",
+    "ts-pattern": "^5.9.0"
+  },
+  "devDependencies": {
+    "@zts/conformance": "workspace:*",
+    "@zts/testkit": "workspace:*",
+    "fast-check": "^3.23.1"
+  },
+  "peerDependencies": {
+    "vitest": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
     }
   }
 }

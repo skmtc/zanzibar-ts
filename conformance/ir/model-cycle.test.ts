@@ -24,10 +24,13 @@ test('cycle through a computed-userset + userset type-restriction is detected', 
         metadata: {
           relations: {
             editor: {
-              directly_related_user_types: [{ type: 'user' }, {
-                type: 'document',
-                relation: 'viewer',
-              }],
+              directly_related_user_types: [
+                { type: 'user' },
+                {
+                  type: 'document',
+                  relation: 'viewer',
+                },
+              ],
             },
           },
         },

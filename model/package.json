@@ -2,6 +2,9 @@
   "name": "@zts/model",
   "version": "0.1.0",
   "license": "MIT",
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "imports": {
     "#*": "./*"
@@ -11,9 +14,6 @@
     "./expand-tree": "./expand-tree.ts",
     "./errors": "./errors.ts"
   },
-  "files": [
-    "dist"
-  ],
   "publishConfig": {
     "exports": {
       "./openfga-model": {

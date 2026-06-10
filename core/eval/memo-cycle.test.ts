@@ -49,15 +49,19 @@ const USERS = ['user:u0', 'user:u1', 'user:u2'] as const;
 
 function suiteOf(name: string, tuples: readonly Tuple[]): TestSuite {
   const checkAssertions: CheckAssertion[] = GROUPS.flatMap((g) =>
-    USERS.map((u): CheckAssertion => ({
-      tuple: { object: g, relation: 'member', user: u },
-      expectation: 'false', // differential compares drivers to each other, not to this placeholder
-    }))
+    USERS.map(
+      (u): CheckAssertion => ({
+        tuple: { object: g, relation: 'member', user: u },
+        expectation: 'false', // differential compares drivers to each other, not to this placeholder
+      }),
+    ),
   );
-  const listObjectsAssertions: ListObjectsAssertion[] = USERS.map((u): ListObjectsAssertion => ({
-    request: { user: u, type: 'group', relation: 'member' },
-    expectation: [],
-  }));
+  const listObjectsAssertions: ListObjectsAssertion[] = USERS.map(
+    (u): ListObjectsAssertion => ({
+      request: { user: u, type: 'group', relation: 'member' },
+      expectation: [],
+    }),
+  );
   const stage: Stage = {
     model: { json: RECURSIVE_MODEL },
     tuples,
@@ -98,12 +102,12 @@ test('§9.2 poisoning scenario: 3-cycle with the grant on the LAST-visited node'
 
 // Membership edge: group#member ← group#member (recursion), or group#member ← user (a direct grant).
 const arbEdge: fc.Arbitrary<Tuple> = fc.oneof(
-  fc.record({ from: fc.constantFrom(...GROUPS), to: fc.constantFrom(...GROUPS) }).map((
-    { from, to },
-  ): Tuple => ({ object: from, relation: 'member', user: `${to}#member` })),
-  fc.record({ group: fc.constantFrom(...GROUPS), user: fc.constantFrom(...USERS) }).map((
-    { group, user },
-  ): Tuple => ({ object: group, relation: 'member', user })),
+  fc
+    .record({ from: fc.constantFrom(...GROUPS), to: fc.constantFrom(...GROUPS) })
+    .map(({ from, to }): Tuple => ({ object: from, relation: 'member', user: `${to}#member` })),
+  fc
+    .record({ group: fc.constantFrom(...GROUPS), user: fc.constantFrom(...USERS) })
+    .map(({ group, user }): Tuple => ({ object: group, relation: 'member', user })),
 );
 
 test('§9.2 meaningfulness anchor: the recursion actually resolves TRUE through the cycles', async () => {

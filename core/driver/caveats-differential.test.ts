@@ -21,30 +21,30 @@ type Ctx = Record<string, unknown>;
 
 type Query =
   | {
-    readonly kind: 'check';
-    readonly object: string;
-    readonly relation: string;
-    readonly user: string;
-    readonly context?: Ctx;
-    readonly contextualTuples?: readonly Tuple[];
-    readonly expect: 'allow' | 'deny' | 'error';
-  }
+      readonly kind: 'check';
+      readonly object: string;
+      readonly relation: string;
+      readonly user: string;
+      readonly context?: Ctx;
+      readonly contextualTuples?: readonly Tuple[];
+      readonly expect: 'allow' | 'deny' | 'error';
+    }
   | {
-    readonly kind: 'listObjects';
-    readonly user: string;
-    readonly type: string;
-    readonly relation: string;
-    readonly context?: Ctx;
-    readonly expect: readonly string[] | 'error';
-  }
+      readonly kind: 'listObjects';
+      readonly user: string;
+      readonly type: string;
+      readonly relation: string;
+      readonly context?: Ctx;
+      readonly expect: readonly string[] | 'error';
+    }
   | {
-    readonly kind: 'listUsers';
-    readonly object: string;
-    readonly relation: string;
-    readonly userType: string;
-    readonly context?: Ctx;
-    readonly expect: readonly string[] | 'error';
-  };
+      readonly kind: 'listUsers';
+      readonly object: string;
+      readonly relation: string;
+      readonly userType: string;
+      readonly context?: Ctx;
+      readonly expect: readonly string[] | 'error';
+    };
 
 interface Scenario {
   readonly label: string;
@@ -118,12 +118,14 @@ const SCENARIOS: readonly Scenario[] = [
   {
     label: 'direct condition',
     model: X_LESS_THAN,
-    tuples: [{
-      object: 'document:1',
-      relation: 'viewer',
-      user: 'user:jon',
-      condition: { name: 'x_less_than' },
-    }],
+    tuples: [
+      {
+        object: 'document:1',
+        relation: 'viewer',
+        user: 'user:jon',
+        condition: { name: 'x_less_than' },
+      },
+    ],
     queries: [
       {
         kind: 'check',
@@ -187,12 +189,14 @@ const SCENARIOS: readonly Scenario[] = [
     // the request only fills params the baked context does not freeze.
     label: 'baked context wins; request fills the gaps',
     model: X_LESS_THAN,
-    tuples: [{
-      object: 'document:1',
-      relation: 'viewer',
-      user: 'user:jon',
-      condition: { name: 'x_less_than', context: { x: 10 } },
-    }],
+    tuples: [
+      {
+        object: 'document:1',
+        relation: 'viewer',
+        user: 'user:jon',
+        condition: { name: 'x_less_than', context: { x: 10 } },
+      },
+    ],
     queries: [
       {
         kind: 'check',
@@ -215,12 +219,14 @@ const SCENARIOS: readonly Scenario[] = [
   {
     label: 'request context fills a param the baked context leaves unset',
     model: X_LESS_THAN,
-    tuples: [{
-      object: 'document:1',
-      relation: 'viewer',
-      user: 'user:jon',
-      condition: { name: 'x_less_than', context: {} },
-    }],
+    tuples: [
+      {
+        object: 'document:1',
+        relation: 'viewer',
+        user: 'user:jon',
+        condition: { name: 'x_less_than', context: {} },
+      },
+    ],
     queries: [
       {
         kind: 'check',
@@ -243,12 +249,14 @@ const SCENARIOS: readonly Scenario[] = [
   {
     label: 'condition under a computed hop',
     model: COMPUTED_HOP,
-    tuples: [{
-      object: 'document:1',
-      relation: 'editor',
-      user: 'user:amy',
-      condition: { name: 'x_less_than' },
-    }],
+    tuples: [
+      {
+        object: 'document:1',
+        relation: 'editor',
+        user: 'user:amy',
+        condition: { name: 'x_less_than' },
+      },
+    ],
     queries: [
       {
         kind: 'check',
@@ -294,12 +302,14 @@ const SCENARIOS: readonly Scenario[] = [
         object: 'document:1',
         relation: 'viewer',
         user: 'user:amy',
-        contextualTuples: [{
-          object: 'document:1',
-          relation: 'viewer',
-          user: 'user:amy',
-          condition: { name: 'x_less_than' },
-        }],
+        contextualTuples: [
+          {
+            object: 'document:1',
+            relation: 'viewer',
+            user: 'user:amy',
+            condition: { name: 'x_less_than' },
+          },
+        ],
         context: { x: 5 },
         expect: 'allow',
       },
@@ -308,12 +318,14 @@ const SCENARIOS: readonly Scenario[] = [
         object: 'document:1',
         relation: 'viewer',
         user: 'user:amy',
-        contextualTuples: [{
-          object: 'document:1',
-          relation: 'viewer',
-          user: 'user:amy',
-          condition: { name: 'x_less_than' },
-        }],
+        contextualTuples: [
+          {
+            object: 'document:1',
+            relation: 'viewer',
+            user: 'user:amy',
+            condition: { name: 'x_less_than' },
+          },
+        ],
         context: { x: 5000 },
         expect: 'deny',
       },
@@ -364,14 +376,13 @@ function expectedOutcome(q: Query): string {
         .with('allow', () => 'check:true')
         .with('deny', () => 'check:false')
         .with('error', () => 'check:error:condition_error')
-        .exhaustive())
-    .with(
-      { kind: 'listObjects' },
-      (l) => l.expect === 'error' ? 'lo:error:condition_error' : `lo:${[...l.expect].join(',')}`,
+        .exhaustive(),
     )
-    .with(
-      { kind: 'listUsers' },
-      (l) => l.expect === 'error' ? 'lu:error:condition_error' : `lu:${[...l.expect].join(',')}`,
+    .with({ kind: 'listObjects' }, (l) =>
+      l.expect === 'error' ? 'lo:error:condition_error' : `lo:${[...l.expect].join(',')}`,
+    )
+    .with({ kind: 'listUsers' }, (l) =>
+      l.expect === 'error' ? 'lu:error:condition_error' : `lu:${[...l.expect].join(',')}`,
     )
     .exhaustive();
 }

@@ -50,9 +50,9 @@ function toStage(raw: unknown): Stage | undefined {
     model: { dsl: model },
     tuples: arr(prop(raw, 'tuples')).map(toTuple).filter(present),
     checkAssertions: arr(prop(raw, 'checkAssertions')).map(toCheck).filter(present),
-    listObjectsAssertions: arr(prop(raw, 'listObjectsAssertions')).map(toListObjects).filter(
-      present,
-    ),
+    listObjectsAssertions: arr(prop(raw, 'listObjectsAssertions'))
+      .map(toListObjects)
+      .filter(present),
   };
 }
 

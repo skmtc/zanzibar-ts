@@ -96,10 +96,7 @@ test('dslToJson lowers to JSON that buildModel accepts', () => {
 });
 
 test('a DSL syntax error throws DslError(category: syntax)', () => {
-  const err = assertThrows(
-    () => modelFromDsl('this is not a valid openfga model'),
-    DslError,
-  );
+  const err = assertThrows(() => modelFromDsl('this is not a valid openfga model'), DslError);
   assertEquals(err.category, 'syntax');
 });
 

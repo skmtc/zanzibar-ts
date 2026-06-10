@@ -167,9 +167,11 @@ export type TypedTuple<S extends Schema> = {
 /** Map a directly-assignable ref string to the subject form a tuple writes (the §16.3 ceiling): a wildcard
  * `'user:*'` stays literal, a userset `'group#member'` becomes `group:<id>#member`, and a plain type `'user'`
  * becomes `user:<id>`. Distributes over a union of refs; `never` (a non-assignable relation) maps to `never`. */
-export type RefToSubject<A extends string> = A extends `${infer Ty}:*` ? `${Ty}:*`
-  : A extends `${infer Ty}#${infer Rel}` ? `${Ty}:${string}#${Rel}`
-  : `${A}:${string}`;
+export type RefToSubject<A extends string> = A extends `${infer Ty}:*`
+  ? `${Ty}:*`
+  : A extends `${infer Ty}#${infer Rel}`
+    ? `${Ty}:${string}#${Rel}`
+    : `${A}:${string}`;
 
 /** A WRITTEN tuple typed against `S` (the §16.3 ceiling): like {@link TypedTuple} but `subject` is constrained
  * PER RELATION to the subject forms that relation actually declares as directly-assignable. Distributive over
@@ -188,15 +190,14 @@ export type TypedWriteTuple<S extends Schema> = {
 }[TypeName<S>];
 
 /** A `check` query typed against `S` (relation checked against the object's type). */
-export type TypedCheckRequest<S extends Schema> =
-  & {
-    [T in TypeName<S>]: {
-      readonly object: `${T}:${string}`;
-      readonly relation: RelationOf<S, T>;
-      readonly subject: AnyRef<S>;
-    };
-  }[TypeName<S>]
-  & TypedRequestContext<S>;
+export type TypedCheckRequest<S extends Schema> = {
+  [T in TypeName<S>]: {
+    readonly object: `${T}:${string}`;
+    readonly relation: RelationOf<S, T>;
+    readonly subject: AnyRef<S>;
+  };
+}[TypeName<S>] &
+  TypedRequestContext<S>;
 
 /** An `expand` query typed against `S` (relation checked against the object's type). */
 export type TypedExpandRequest<S extends Schema> = {
@@ -204,26 +205,24 @@ export type TypedExpandRequest<S extends Schema> = {
 }[TypeName<S>];
 
 /** A `listObjects` query typed against `S` (relation checked against `type`). */
-export type TypedListObjectsRequest<S extends Schema> =
-  & {
-    [T in TypeName<S>]: {
-      readonly subject: AnyRef<S>;
-      readonly type: T;
-      readonly relation: RelationOf<S, T>;
-    };
-  }[TypeName<S>]
-  & TypedRequestContext<S>;
+export type TypedListObjectsRequest<S extends Schema> = {
+  [T in TypeName<S>]: {
+    readonly subject: AnyRef<S>;
+    readonly type: T;
+    readonly relation: RelationOf<S, T>;
+  };
+}[TypeName<S>] &
+  TypedRequestContext<S>;
 
 /** A `listUsers` query typed against `S` (relation checked against the object's type; `userType` a known type). */
-export type TypedListUsersRequest<S extends Schema> =
-  & {
-    [T in TypeName<S>]: {
-      readonly object: `${T}:${string}`;
-      readonly relation: RelationOf<S, T>;
-      readonly userType: TypeName<S>;
-    };
-  }[TypeName<S>]
-  & TypedRequestContext<S>;
+export type TypedListUsersRequest<S extends Schema> = {
+  [T in TypeName<S>]: {
+    readonly object: `${T}:${string}`;
+    readonly relation: RelationOf<S, T>;
+    readonly userType: TypeName<S>;
+  };
+}[TypeName<S>] &
+  TypedRequestContext<S>;
 
 /** The schema-typed engine surface (§16.3): identical to {@link Engine} at runtime, but every query is
  * constrained by the authored schema `S` so an invalid `(type, relation, subject-type)` is a compile error. */
@@ -317,17 +316,17 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
   ): EvalCtx => {
     const sessionStore = store.session(consistency).store;
     const extra = request?.contextualTuples;
-    const base = extra !== undefined && extra.length > 0
-      ? new OverlayStore(sessionStore, extra.map(parseTupleInput))
-      : sessionStore;
+    const base =
+      extra !== undefined && extra.length > 0
+        ? new OverlayStore(sessionStore, extra.map(parseTupleInput))
+        : sessionStore;
     return {
       model,
       store: new RequestCache(base),
       maxDepth,
       tracer,
-      context: request?.context !== undefined
-        ? new Map(Object.entries(request.context))
-        : undefined,
+      context:
+        request?.context !== undefined ? new Map(Object.entries(request.context)) : undefined,
     };
   };
 

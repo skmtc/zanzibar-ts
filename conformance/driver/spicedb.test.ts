@@ -13,7 +13,7 @@ if (oraclesEnabled()) {
   runCoreContract('spicedb', () => new SpiceDbDriver());
 
   const SPICEDB_URL = 'http://localhost:8443';
-  const AUTH = { 'content-type': 'application/json', 'authorization': 'Bearer zts-dev-key' };
+  const AUTH = { 'content-type': 'application/json', authorization: 'Bearer zts-dev-key' };
 
   const prop = (value: unknown, key: string): unknown =>
     typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined;
@@ -30,7 +30,10 @@ if (oraclesEnabled()) {
     });
     const text = await res.text();
     const ids: string[] = [];
-    for (const line of text.split('\n').map((l) => l.trim()).filter(Boolean)) {
+    for (const line of text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)) {
       const parsed: unknown = JSON.parse(line);
       const id = prop(
         prop(prop(prop(prop(parsed, 'result'), 'relationship'), 'subject'), 'object'),

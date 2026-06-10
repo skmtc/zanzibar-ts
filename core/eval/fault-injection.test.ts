@@ -26,7 +26,10 @@ class StoreFault extends Error {
  * failure at an arbitrary point in the resolution. */
 class FaultStore implements TupleStore {
   #reads = 0;
-  constructor(private readonly inner: MemoryStore, private readonly failAt: number) {}
+  constructor(
+    private readonly inner: MemoryStore,
+    private readonly failAt: number,
+  ) {}
   write(t: readonly Tuple[]): Promise<void> {
     return this.inner.write(t);
   }

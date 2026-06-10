@@ -8,9 +8,7 @@
     "tests": [
       {
         "name": "c1-type-definition",
-        "scope": [
-          "C1"
-        ],
+        "scope": ["C1"],
         "stages": [
           {
             "model": {
@@ -35,9 +33,7 @@
       },
       {
         "name": "c2-direct-single-type",
-        "scope": [
-          "C2"
-        ],
+        "scope": ["C2"],
         "stages": [
           {
             "model": {
@@ -101,9 +97,7 @@
       },
       {
         "name": "c3-direct-multi-type",
-        "scope": [
-          "C3"
-        ],
+        "scope": ["C3"],
         "stages": [
           {
             "model": {
@@ -165,9 +159,7 @@
       },
       {
         "name": "c4-userset-subject",
-        "scope": [
-          "C4"
-        ],
+        "scope": ["C4"],
         "stages": [
           {
             "model": {
@@ -248,9 +240,7 @@
       },
       {
         "name": "c5-computed-userset",
-        "scope": [
-          "C5"
-        ],
+        "scope": ["C5"],
         "stages": [
           {
             "model": {
@@ -319,9 +309,7 @@
       },
       {
         "name": "c6-union",
-        "scope": [
-          "C6"
-        ],
+        "scope": ["C6"],
         "stages": [
           {
             "model": {
@@ -411,9 +399,7 @@
       },
       {
         "name": "c7-intersection",
-        "scope": [
-          "C7"
-        ],
+        "scope": ["C7"],
         "stages": [
           {
             "model": {
@@ -513,9 +499,7 @@
       },
       {
         "name": "c8-exclusion",
-        "scope": [
-          "C8"
-        ],
+        "scope": ["C8"],
         "stages": [
           {
             "model": {

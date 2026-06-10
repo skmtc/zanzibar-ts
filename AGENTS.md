@@ -14,7 +14,7 @@ engine. It runs in-process (a check is a ~µs function call) and bundles small f
 ## If you are USING `@zts/core` (building an app)
 
 Start at the [README quickstart](README.md), then the [recipes](docs/guide/recipes/) and
-[concepts](docs/guide/concepts/). **Every `` ```ts `` block in the docs is executed in CI**
+[concepts](docs/guide/concepts/). **Every ` ```ts ` block in the docs is executed in CI**
 (`pnpm test:doc`), so copy them verbatim — they are verified-correct, not illustrative.
 
 Author models with the typed builder `defineModel` (from `@zts/core/model`) — `tsc` then checks your
@@ -46,12 +46,12 @@ render it.
 
 ### The gate — run before every commit
 
-| Command                                                             | What it is                                                                                                                                                                        |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm verify`                                                  | **everyday gate**: fmt-check (oxfmt) · lint (oxlint) · type-check (tsc) · all tests · `test:doc` (every doc example) · runs `examples/quickstart.ts`. No Docker.                            |
-| `pnpm run ci`                                                      | full fast lane: `verify` + shuffle + the honest-oracle **boundary** check + `publish:dry` + coverage gates.  |
-| `pnpm test:differential`                                       | the live **five-way** differential vs real OpenFGA + SpiceDB. `pnpm oracles:up` first (Docker), `oracles:down` after. Docker works here — run it freely.                     |
-| `pnpm bundle:worker` · `pnpm example` · `pnpm bench` | build the Worker bundle · run the example · benchmarks.                                                                                                                           |
+| Command                                              | What it is                                                                                                                                                       |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm verify`                                        | **everyday gate**: fmt-check (oxfmt) · lint (oxlint) · type-check (tsc) · all tests · `test:doc` (every doc example) · runs `examples/quickstart.ts`. No Docker. |
+| `pnpm run ci`                                        | full fast lane: `verify` + shuffle + the honest-oracle **boundary** check + `publish:dry` + coverage gates.                                                      |
+| `pnpm test:differential`                             | the live **five-way** differential vs real OpenFGA + SpiceDB. `pnpm oracles:up` first (Docker), `oracles:down` after. Docker works here — run it freely.         |
+| `pnpm bundle:worker` · `pnpm example` · `pnpm bench` | build the Worker bundle · run the example · benchmarks.                                                                                                          |
 
 Always get `pnpm verify` green before committing.
 

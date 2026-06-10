@@ -75,9 +75,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -174,9 +172,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -184,9 +180,7 @@
                 "type": "document",
                 "relation": "writer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         }
@@ -288,9 +282,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         }
@@ -389,9 +381,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -399,9 +389,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             }
           ]
         }
@@ -518,9 +506,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -659,9 +645,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             },
             {
               "request": {
@@ -750,9 +734,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         }
@@ -859,9 +841,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -869,9 +849,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             }
           ]
         }
@@ -983,10 +961,7 @@
                 "type": "folder",
                 "relation": "can_view"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             }
           ]
         }
@@ -1111,9 +1086,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -1260,9 +1233,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             },
             {
               "request": {
@@ -1380,9 +1351,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         }
@@ -1521,9 +1490,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         }
@@ -1667,9 +1634,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -1677,9 +1642,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         }
@@ -1841,9 +1804,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -2027,9 +1988,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -2173,9 +2132,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -2183,9 +2140,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         }
@@ -2320,9 +2275,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -2330,9 +2283,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             },
             {
               "request": {
@@ -2340,9 +2291,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:3"
-              ]
+              "expectation": ["document:3"]
             }
           ]
         }
@@ -2501,9 +2450,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -2511,9 +2458,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             },
             {
               "request": {
@@ -2694,9 +2639,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -2704,9 +2647,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -2714,9 +2655,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:3"
-              ]
+              "expectation": ["document:3"]
             },
             {
               "request": {
@@ -2878,9 +2817,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -3073,9 +3010,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -3083,9 +3018,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             },
             {
               "request": {
@@ -3303,9 +3236,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -3551,9 +3482,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             },
             {
               "request": {
@@ -3716,9 +3645,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             },
             {
               "request": {
@@ -3886,9 +3813,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -4064,9 +3989,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             }
           ]
         }
@@ -4275,9 +4198,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:4"
-              ]
+              "expectation": ["document:4"]
             },
             {
               "request": {
@@ -4285,9 +4206,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:5"
-              ]
+              "expectation": ["document:5"]
             }
           ]
         }
@@ -4452,9 +4371,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:3"
-              ]
+              "expectation": ["document:3"]
             }
           ]
         }
@@ -4642,9 +4559,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             },
             {
               "request": {
@@ -4848,9 +4763,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:2"
-              ]
+              "expectation": ["document:2"]
             },
             {
               "request": {
@@ -4858,9 +4771,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:3"
-              ]
+              "expectation": ["document:3"]
             },
             {
               "request": {
@@ -4868,9 +4779,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:4"
-              ]
+              "expectation": ["document:4"]
             }
           ]
         }
@@ -5033,9 +4942,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:3"
-              ]
+              "expectation": ["document:3"]
             }
           ]
         }
@@ -5192,9 +5099,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -5210,9 +5115,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:3"
-              ]
+              "expectation": ["document:3"]
             }
           ]
         }
@@ -5310,9 +5213,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -5320,9 +5221,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         }
@@ -5404,9 +5303,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:public"
-              ]
+              "expectation": ["document:public"]
             },
             {
               "request": {
@@ -5414,9 +5311,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:public"
-              ]
+              "expectation": ["document:public"]
             }
           ]
         }
@@ -5481,9 +5376,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         },
@@ -5608,9 +5501,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         },
@@ -5756,9 +5647,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:public"
-              ]
+              "expectation": ["document:public"]
             }
           ]
         }
@@ -5873,9 +5762,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         },
@@ -5994,9 +5881,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         }
@@ -6100,9 +5985,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:public"
-              ]
+              "expectation": ["document:public"]
             }
           ]
         }
@@ -6210,9 +6093,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         },
@@ -6389,9 +6270,7 @@
                 "type": "repo",
                 "relation": "owner"
               },
-              "expectation": [
-                "repo:1"
-              ]
+              "expectation": ["repo:1"]
             }
           ]
         },
@@ -6436,9 +6315,7 @@
                 "type": "repo",
                 "relation": "owner"
               },
-              "expectation": [
-                "repo:1"
-              ]
+              "expectation": ["repo:1"]
             }
           ]
         }
@@ -6667,9 +6544,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:d"
-              ]
+              "expectation": ["document:d"]
             }
           ]
         },
@@ -6873,9 +6748,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:d"
-              ]
+              "expectation": ["document:d"]
             }
           ]
         }
@@ -7032,9 +6905,7 @@
                 "type": "document",
                 "relation": "can_read"
               },
-              "expectation": [
-                "document:c"
-              ]
+              "expectation": ["document:c"]
             }
           ]
         }
@@ -7217,10 +7088,7 @@
                 "type": "folder",
                 "relation": "can_view"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -7228,9 +7096,7 @@
                 "type": "document",
                 "relation": "can_read"
               },
-              "expectation": [
-                "document:c"
-              ]
+              "expectation": ["document:c"]
             }
           ]
         }
@@ -7448,10 +7314,7 @@
                 "type": "folder",
                 "relation": "can_view"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -7459,9 +7322,7 @@
                 "type": "document",
                 "relation": "can_read"
               },
-              "expectation": [
-                "document:c"
-              ]
+              "expectation": ["document:c"]
             }
           ]
         }
@@ -7809,10 +7670,7 @@
                 "type": "folder",
                 "relation": "viewer"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -7820,10 +7678,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:a",
-                "document:b"
-              ]
+              "expectation": ["document:a", "document:b"]
             },
             {
               "request": {
@@ -7831,10 +7686,7 @@
                 "type": "module",
                 "relation": "viewer"
               },
-              "expectation": [
-                "module:a",
-                "module:b"
-              ]
+              "expectation": ["module:a", "module:b"]
             }
           ]
         }
@@ -8187,10 +8039,7 @@
                 "type": "folder",
                 "relation": "viewer"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -8198,10 +8047,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:a",
-                "document:b"
-              ]
+              "expectation": ["document:a", "document:b"]
             },
             {
               "request": {
@@ -8209,10 +8055,7 @@
                 "type": "module",
                 "relation": "viewer"
               },
-              "expectation": [
-                "module:a",
-                "module:b"
-              ]
+              "expectation": ["module:a", "module:b"]
             }
           ]
         }
@@ -8603,10 +8446,7 @@
                 "type": "folder",
                 "relation": "viewer"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -8614,10 +8454,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:a",
-                "document:b"
-              ]
+              "expectation": ["document:a", "document:b"]
             },
             {
               "request": {
@@ -8625,10 +8462,7 @@
                 "type": "module",
                 "relation": "viewer"
               },
-              "expectation": [
-                "module:a",
-                "module:b"
-              ]
+              "expectation": ["module:a", "module:b"]
             }
           ]
         }
@@ -8870,10 +8704,7 @@
                 "type": "folder",
                 "relation": "can_view"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -8881,9 +8712,7 @@
                 "type": "document",
                 "relation": "can_read"
               },
-              "expectation": [
-                "document:c"
-              ]
+              "expectation": ["document:c"]
             }
           ]
         }
@@ -9101,10 +8930,7 @@
                 "type": "folder",
                 "relation": "can_view"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -9112,10 +8938,7 @@
                 "type": "document",
                 "relation": "can_view"
               },
-              "expectation": [
-                "document:c",
-                "document:d"
-              ]
+              "expectation": ["document:c", "document:d"]
             }
           ]
         }
@@ -9306,10 +9129,7 @@
                 "type": "folder",
                 "relation": "can_view"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -9317,9 +9137,7 @@
                 "type": "document",
                 "relation": "can_read"
               },
-              "expectation": [
-                "document:c"
-              ]
+              "expectation": ["document:c"]
             }
           ]
         }
@@ -9545,10 +9363,7 @@
                 "type": "folder",
                 "relation": "can_view"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -9556,9 +9371,7 @@
                 "type": "document",
                 "relation": "can_read"
               },
-              "expectation": [
-                "document:c"
-              ]
+              "expectation": ["document:c"]
             }
           ]
         }
@@ -9749,10 +9562,7 @@
                 "type": "folder",
                 "relation": "can_view"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -9760,9 +9570,7 @@
                 "type": "document",
                 "relation": "can_read"
               },
-              "expectation": [
-                "document:c"
-              ]
+              "expectation": ["document:c"]
             }
           ]
         }
@@ -10186,10 +9994,7 @@
                 "type": "folder",
                 "relation": "can_view"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -10197,9 +10002,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:b"
-              ]
+              "expectation": ["document:b"]
             }
           ]
         }
@@ -10323,9 +10126,7 @@
                 "type": "folder",
                 "relation": "viewer"
               },
-              "expectation": [
-                "folder:1"
-              ]
+              "expectation": ["folder:1"]
             },
             {
               "request": {
@@ -10489,9 +10290,7 @@
                 "type": "folder",
                 "relation": "viewer"
               },
-              "expectation": [
-                "folder:1"
-              ]
+              "expectation": ["folder:1"]
             },
             {
               "request": {
@@ -10499,10 +10298,7 @@
                 "type": "folder",
                 "relation": "viewer"
               },
-              "expectation": [
-                "folder:1",
-                "folder:2"
-              ]
+              "expectation": ["folder:1", "folder:2"]
             },
             {
               "request": {
@@ -10646,9 +10442,7 @@
                 "type": "folder",
                 "relation": "viewer"
               },
-              "expectation": [
-                "folder:1"
-              ]
+              "expectation": ["folder:1"]
             },
             {
               "request": {
@@ -10824,9 +10618,7 @@
                 "type": "folder",
                 "relation": "viewer"
               },
-              "expectation": [
-                "folder:1"
-              ]
+              "expectation": ["folder:1"]
             },
             {
               "request": {
@@ -10834,10 +10626,7 @@
                 "type": "folder",
                 "relation": "viewer"
               },
-              "expectation": [
-                "folder:1",
-                "folder:2"
-              ]
+              "expectation": ["folder:1", "folder:2"]
             },
             {
               "request": {
@@ -11031,10 +10820,7 @@
                 "type": "folder",
                 "relation": "can_view"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -11042,9 +10828,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:b"
-              ]
+              "expectation": ["document:b"]
             }
           ]
         }
@@ -11266,10 +11050,7 @@
                 "type": "folder",
                 "relation": "can_view"
               },
-              "expectation": [
-                "folder:a",
-                "folder:b"
-              ]
+              "expectation": ["folder:a", "folder:b"]
             },
             {
               "request": {
@@ -11277,9 +11058,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:b"
-              ]
+              "expectation": ["document:b"]
             }
           ]
         }
@@ -11889,9 +11668,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:a"
-              ]
+              "expectation": ["document:a"]
             },
             {
               "request": {
@@ -11899,9 +11676,7 @@
                 "type": "document",
                 "relation": "can_view"
               },
-              "expectation": [
-                "document:a"
-              ]
+              "expectation": ["document:a"]
             },
             {
               "request": {
@@ -11909,9 +11684,7 @@
                 "type": "document",
                 "relation": "can_see"
               },
-              "expectation": [
-                "document:a"
-              ]
+              "expectation": ["document:a"]
             }
           ]
         }
@@ -12029,9 +11802,7 @@
                 "type": "repo",
                 "relation": "reader"
               },
-              "expectation": [
-                "repo:openfga/openfga"
-              ]
+              "expectation": ["repo:openfga/openfga"]
             }
           ]
         }
@@ -12212,9 +11983,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -12222,9 +11991,7 @@
                 "type": "document",
                 "relation": "can_view"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         }
@@ -12419,9 +12186,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -12437,9 +12202,7 @@
                 "type": "document",
                 "relation": "can_view"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -12628,9 +12391,7 @@
                 "type": "repo",
                 "relation": "reader"
               },
-              "expectation": [
-                "repo:openfga/openfga"
-              ]
+              "expectation": ["repo:openfga/openfga"]
             },
             {
               "request": {
@@ -12646,9 +12407,7 @@
                 "type": "repo",
                 "relation": "can_read"
               },
-              "expectation": [
-                "repo:openfga/openfga"
-              ]
+              "expectation": ["repo:openfga/openfga"]
             },
             {
               "request": {
@@ -12835,9 +12594,7 @@
                 "type": "repo",
                 "relation": "reader"
               },
-              "expectation": [
-                "repo:openfga/openfga"
-              ]
+              "expectation": ["repo:openfga/openfga"]
             },
             {
               "request": {
@@ -12853,9 +12610,7 @@
                 "type": "repo",
                 "relation": "can_read"
               },
-              "expectation": [
-                "repo:openfga/openfga"
-              ]
+              "expectation": ["repo:openfga/openfga"]
             },
             {
               "request": {
@@ -12992,9 +12747,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -13010,9 +12763,7 @@
                 "type": "document",
                 "relation": "can_view"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -13246,9 +12997,7 @@
                 "type": "list_type",
                 "relation": "list_relation"
               },
-              "expectation": [
-                "list_type:list_type1"
-              ]
+              "expectation": ["list_type:list_type1"]
             }
           ]
         }
@@ -13585,9 +13334,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         }
@@ -14574,10 +14321,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:a",
-                "document:public"
-              ]
+              "expectation": ["document:a", "document:public"]
             },
             {
               "request": {
@@ -14585,10 +14329,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:a",
-                "document:public"
-              ]
+              "expectation": ["document:a", "document:public"]
             },
             {
               "request": {
@@ -14596,10 +14337,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:a",
-                "document:public"
-              ]
+              "expectation": ["document:a", "document:public"]
             },
             {
               "request": {
@@ -14607,10 +14345,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:a",
-                "document:public"
-              ]
+              "expectation": ["document:a", "document:public"]
             },
             {
               "request": {
@@ -14618,9 +14353,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:public"
-              ]
+              "expectation": ["document:public"]
             }
           ]
         }
@@ -14968,12 +14701,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1",
-                "document:2",
-                "document:pub",
-                "document:pub1"
-              ]
+              "expectation": ["document:1", "document:2", "document:pub", "document:pub1"]
             },
             {
               "request": {
@@ -14981,12 +14709,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1",
-                "document:3",
-                "document:pub",
-                "document:pub1"
-              ]
+              "expectation": ["document:1", "document:3", "document:pub", "document:pub1"]
             },
             {
               "request": {
@@ -14994,10 +14717,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:pub",
-                "document:pub1"
-              ]
+              "expectation": ["document:pub", "document:pub1"]
             }
           ]
         },
@@ -15262,12 +14982,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1",
-                "document:2",
-                "document:pub",
-                "document:pub1"
-              ]
+              "expectation": ["document:1", "document:2", "document:pub", "document:pub1"]
             },
             {
               "request": {
@@ -15275,12 +14990,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1",
-                "document:2",
-                "document:pub",
-                "document:pub1"
-              ]
+              "expectation": ["document:1", "document:2", "document:pub", "document:pub1"]
             },
             {
               "request": {
@@ -15288,10 +14998,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:pub",
-                "document:pub1"
-              ]
+              "expectation": ["document:pub", "document:pub1"]
             },
             {
               "request": {
@@ -15299,10 +15006,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:pub",
-                "document:pub1"
-              ]
+              "expectation": ["document:pub", "document:pub1"]
             }
           ]
         }
@@ -15441,9 +15145,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -15451,9 +15153,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         },
@@ -15562,9 +15262,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -15696,9 +15394,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -15706,9 +15402,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             }
           ]
         },
@@ -15802,9 +15496,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -15986,9 +15678,7 @@
                 "type": "document",
                 "relation": "viewer"
               },
-              "expectation": [
-                "document:1"
-              ]
+              "expectation": ["document:1"]
             },
             {
               "request": {
@@ -16155,9 +15845,7 @@
                 "type": "job",
                 "relation": "can_read"
               },
-              "expectation": [
-                "job:1"
-              ]
+              "expectation": ["job:1"]
             }
           ]
         }
@@ -16328,9 +16016,7 @@
                 "type": "job",
                 "relation": "can_read"
               },
-              "expectation": [
-                "job:1"
-              ]
+              "expectation": ["job:1"]
             }
           ]
         }
@@ -16497,9 +16183,7 @@
                 "type": "job",
                 "relation": "can_read"
               },
-              "expectation": [
-                "job:1"
-              ]
+              "expectation": ["job:1"]
             },
             {
               "request": {
@@ -16662,9 +16346,7 @@
                 "type": "job",
                 "relation": "can_read"
               },
-              "expectation": [
-                "job:1"
-              ]
+              "expectation": ["job:1"]
             }
           ]
         }

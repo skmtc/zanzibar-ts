@@ -60,11 +60,13 @@ test('property (rich): ours == reference on a multi-type/recursive/arrow/nested 
         assert(ours.ok, `ours listObjects errored on ${q.type}#${q.relation}@${q.user}`);
         assertEquals(
           [...ours.value],
-          [...referenceListObjects(refCtx, {
-            subject: q.user,
-            type: q.type,
-            relation: q.relation,
-          })],
+          [
+            ...referenceListObjects(refCtx, {
+              subject: q.user,
+              type: q.type,
+              relation: q.relation,
+            }),
+          ],
           `listObjects ${q.type}#${q.relation}@${q.user}`,
         );
       }

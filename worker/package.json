@@ -2,8 +2,8 @@
   "name": "zts-worker",
   "version": "0.0.0",
   "private": true,
-  "type": "module",
   "description": "§10.6 — minimal Cloudflare Worker exposing the engine over HTTP, backed by D1. The engine is bundled from src/index.ts via the root `bundle:worker` script (esbuild).",
+  "type": "module",
   "scripts": {
     "smoke": "node d1-smoke.test.mjs"
   },

@@ -135,7 +135,8 @@ function validateStage(
 
   // Rule §7.6: a model carrying conditions must be fenced as such.
   if (
-    json.conditions !== undefined && Object.keys(json.conditions).length > 0 &&
+    json.conditions !== undefined &&
+    Object.keys(json.conditions).length > 0 &&
     fenced !== 'conditions'
   ) {
     push('model declares conditions but case is not fenced: "conditions"');

@@ -11,11 +11,7 @@
 // known-excluded patterns from matrix §5.
 
 import { match, P } from 'ts-pattern';
-import type {
-  OpenFgaJsonModel,
-  OpenFgaTypeDefinition,
-  OpenFgaUserset,
-} from '#ir/openfga-model.ts';
+import type { OpenFgaJsonModel, OpenFgaTypeDefinition, OpenFgaUserset } from '#ir/openfga-model.ts';
 import type { FenceReason, ModelSource, TestSuite } from '#ir/types.ts';
 import { validateSuite } from '#ir/validate.ts';
 import type { ValidationError, ValidationResult } from '#ir/validate.ts';
@@ -122,13 +118,11 @@ function baseHasWildcard(
     .with({ this: P._ }, () => wildcards.has(ownerRelation))
     .with({ computedUserset: P.select() }, (cu) => wildcards.has(cu.relation))
     .with({ tupleToUserset: P._ }, () => false)
-    .with(
-      { union: P.select() },
-      (u) => u.child.some((c) => baseHasWildcard(c, ownerRelation, wildcards)),
+    .with({ union: P.select() }, (u) =>
+      u.child.some((c) => baseHasWildcard(c, ownerRelation, wildcards)),
     )
-    .with(
-      { intersection: P.select() },
-      (i) => i.child.some((c) => baseHasWildcard(c, ownerRelation, wildcards)),
+    .with({ intersection: P.select() }, (i) =>
+      i.child.some((c) => baseHasWildcard(c, ownerRelation, wildcards)),
     )
     .with({ difference: P.select() }, (d) => baseHasWildcard(d.base, ownerRelation, wildcards))
     .exhaustive();
@@ -169,7 +163,8 @@ export function lintScope(suite: TestSuite): ValidationResult {
       if (reasons.length > 0 && testCase.fenced === undefined) {
         errors.push({
           case: testCase.name,
-          message: `model uses excluded construct(s) [${reasons.join(', ')}]; ` +
+          message:
+            `model uses excluded construct(s) [${reasons.join(', ')}]; ` +
             `fence the case (e.g. fenced: "${reasons[0]}")`,
         });
       }
@@ -182,9 +177,6 @@ export function lintScope(suite: TestSuite): ValidationResult {
 export function validateAndLintSuite(suite: TestSuite): ValidationResult {
   const v = validateSuite(suite);
   const l = lintScope(suite);
-  const errors = [
-    ...(v.ok ? [] : v.errors),
-    ...(l.ok ? [] : l.errors),
-  ];
+  const errors = [...(v.ok ? [] : v.errors), ...(l.ok ? [] : l.errors)];
   return errors.length === 0 ? { ok: true } : { ok: false, errors };
 }

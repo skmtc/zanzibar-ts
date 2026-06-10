@@ -18,11 +18,7 @@ import {
   OBJECT_TYPES,
   RELATION_NAMES,
 } from '#generate/model-graph.ts';
-import type {
-  OpenFgaJsonModel,
-  OpenFgaTypeDefinition,
-  OpenFgaUserset,
-} from '#ir/openfga-model.ts';
+import type { OpenFgaJsonModel, OpenFgaTypeDefinition, OpenFgaUserset } from '#ir/openfga-model.ts';
 
 // --- traversal helpers (the test's own walker — kept independent of the generator's internals) --------
 

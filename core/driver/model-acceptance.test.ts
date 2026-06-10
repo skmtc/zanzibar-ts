@@ -62,10 +62,7 @@ test('§9.11 ours REJECTS every injected defect (defects are genuine ours-reject
     fc.property(arbDefectiveModel, ({ model, defect }) => {
       exercised.add(defect);
       const built = buildModel(model);
-      assert(
-        !built.ok,
-        `ours accepted a "${defect}" defect:\n${JSON.stringify(model, null, 2)}`,
-      );
+      assert(!built.ok, `ours accepted a "${defect}" defect:\n${JSON.stringify(model, null, 2)}`);
     }),
     { numRuns: 600 },
   );

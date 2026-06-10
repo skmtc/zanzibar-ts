@@ -22,11 +22,11 @@ export interface ObjectRef {
 export type Subject =
   | { readonly kind: 'direct'; readonly type: string; readonly id: string }
   | {
-    readonly kind: 'userset';
-    readonly type: string;
-    readonly id: string;
-    readonly relation: string;
-  }
+      readonly kind: 'userset';
+      readonly type: string;
+      readonly id: string;
+      readonly relation: string;
+    }
   | { readonly kind: 'wildcard'; readonly type: string };
 
 /** A condition attached to a tuple (§15, docs/13): the named condition that must hold for the grant, plus an

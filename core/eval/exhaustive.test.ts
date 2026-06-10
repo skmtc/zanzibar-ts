@@ -68,7 +68,7 @@ function* opSequences(maxLen: number): Generator<Op[]> {
 /** Every subset of `items` with size ≤ maxSize (powerset, capped). `items.length` stays ≤ ~8. */
 function* subsetsUpTo<T>(items: readonly T[], maxSize: number): Generator<T[]> {
   const n = items.length;
-  for (let mask = 0; mask < (1 << n); mask++) {
+  for (let mask = 0; mask < 1 << n; mask++) {
     let bits = 0;
     for (let b = 0; b < n; b++) if (mask & (1 << b)) bits++;
     if (bits > maxSize) continue;
@@ -135,49 +135,46 @@ const C18_SPACE = C18_MODELS.reduce((acc, c) => {
 
 // --- Tier 1: C1–C8 exhaustive sweep -------------------------------------------------------------
 
-test(
-  `exhaustive C1–C8: ours == reference over ${C18_MODELS.length} models × tuple-sets ≤${scope.maxTuples} (${C18_SPACE} decisions, scope=${
-    scope === FULL ? 'FULL' : 'FAST'
-  })`,
-  async () => {
-    for (const c of C18_MODELS) {
-      const { possible } = tupleSpace(c);
-      for (const tuples of subsetsUpTo(possible, scope.maxTuples)) {
-        const engine = await engineFor(c.model, tuples);
-        const ref = referenceFor(c.model, tuples);
-        for (const relation of c.all) {
-          for (const user of scope.users) {
-            const ours = await engine.check({ object: 'document:1', relation, subject: user });
-            assert(ours.ok, `engine check errored ${relation}@${user}`);
-            const refResult = referenceCheck(ref, {
-              object: 'document:1',
-              relation,
-              subject: user,
-            });
-            assertEquals(
-              ours.value,
-              refResult,
-              `check ${relation}@${user} | model=${JSON.stringify(c.model)} tuples=${
-                JSON.stringify(tuples)
-              }`,
-            );
+test(`exhaustive C1–C8: ours == reference over ${C18_MODELS.length} models × tuple-sets ≤${scope.maxTuples} (${C18_SPACE} decisions, scope=${
+  scope === FULL ? 'FULL' : 'FAST'
+})`, async () => {
+  for (const c of C18_MODELS) {
+    const { possible } = tupleSpace(c);
+    for (const tuples of subsetsUpTo(possible, scope.maxTuples)) {
+      const engine = await engineFor(c.model, tuples);
+      const ref = referenceFor(c.model, tuples);
+      for (const relation of c.all) {
+        for (const user of scope.users) {
+          const ours = await engine.check({ object: 'document:1', relation, subject: user });
+          assert(ours.ok, `engine check errored ${relation}@${user}`);
+          const refResult = referenceCheck(ref, {
+            object: 'document:1',
+            relation,
+            subject: user,
+          });
+          assertEquals(
+            ours.value,
+            refResult,
+            `check ${relation}@${user} | model=${JSON.stringify(c.model)} tuples=${JSON.stringify(
+              tuples,
+            )}`,
+          );
 
-            const ourLo = await engine.listObjects({ subject: user, type: 'document', relation });
-            assert(ourLo.ok);
-            const refLo = referenceListObjects(ref, { subject: user, type: 'document', relation });
-            assertEquals(
-              [...ourLo.value],
-              [...refLo],
-              `listObjects ${relation}@${user} | model=${JSON.stringify(c.model)} tuples=${
-                JSON.stringify(tuples)
-              }`,
-            );
-          }
+          const ourLo = await engine.listObjects({ subject: user, type: 'document', relation });
+          assert(ourLo.ok);
+          const refLo = referenceListObjects(ref, { subject: user, type: 'document', relation });
+          assertEquals(
+            [...ourLo.value],
+            [...refLo],
+            `listObjects ${relation}@${user} | model=${JSON.stringify(c.model)} tuples=${JSON.stringify(
+              tuples,
+            )}`,
+          );
         }
       }
     }
-  },
-);
+  }
+});
 
 // --- Tier 2: TTU arrow exhaustive sweep ---------------------------------------------------------
 // The fixed document→folder model (C9–C11). Tiny universe with TWO folders so a doc can have MULTIPLE
@@ -207,42 +204,39 @@ const TTU_SETS = (() => {
   return n;
 })();
 
-test(
-  `exhaustive TTU (C9–C11): ours == reference over ${TTU_SETS} tuple-sets ≤${scope.maxTuples} (${TTU_FOLDERS.length} folders × ${TTU_DOCS.length} doc)`,
-  async () => {
-    for (const tuples of subsetsUpTo(TTU_POSSIBLE, scope.maxTuples)) {
-      const engine = await engineFor(TTU_MODEL, tuples);
-      const ref = referenceFor(TTU_MODEL, tuples);
-      for (const doc of TTU_DOCS) {
-        for (const user of scope.users) {
-          const ours = await engine.check({ object: doc, relation: 'viewer', subject: user });
-          assert(ours.ok, `engine check errored ${doc}#viewer@${user}`);
-          const refResult = referenceCheck(ref, { object: doc, relation: 'viewer', subject: user });
-          assertEquals(
-            ours.value,
-            refResult,
-            `check ${doc}#viewer@${user} | tuples=${JSON.stringify(tuples)}`,
-          );
-        }
-      }
+test(`exhaustive TTU (C9–C11): ours == reference over ${TTU_SETS} tuple-sets ≤${scope.maxTuples} (${TTU_FOLDERS.length} folders × ${TTU_DOCS.length} doc)`, async () => {
+  for (const tuples of subsetsUpTo(TTU_POSSIBLE, scope.maxTuples)) {
+    const engine = await engineFor(TTU_MODEL, tuples);
+    const ref = referenceFor(TTU_MODEL, tuples);
+    for (const doc of TTU_DOCS) {
       for (const user of scope.users) {
-        const ourLo = await engine.listObjects({
-          subject: user,
-          type: 'document',
-          relation: 'viewer',
-        });
-        assert(ourLo.ok);
-        const refLo = referenceListObjects(ref, {
-          subject: user,
-          type: 'document',
-          relation: 'viewer',
-        });
+        const ours = await engine.check({ object: doc, relation: 'viewer', subject: user });
+        assert(ours.ok, `engine check errored ${doc}#viewer@${user}`);
+        const refResult = referenceCheck(ref, { object: doc, relation: 'viewer', subject: user });
         assertEquals(
-          [...ourLo.value],
-          [...refLo],
-          `listObjects viewer@${user} | tuples=${JSON.stringify(tuples)}`,
+          ours.value,
+          refResult,
+          `check ${doc}#viewer@${user} | tuples=${JSON.stringify(tuples)}`,
         );
       }
     }
-  },
-);
+    for (const user of scope.users) {
+      const ourLo = await engine.listObjects({
+        subject: user,
+        type: 'document',
+        relation: 'viewer',
+      });
+      assert(ourLo.ok);
+      const refLo = referenceListObjects(ref, {
+        subject: user,
+        type: 'document',
+        relation: 'viewer',
+      });
+      assertEquals(
+        [...ourLo.value],
+        [...refLo],
+        `listObjects viewer@${user} | tuples=${JSON.stringify(tuples)}`,
+      );
+    }
+  }
+});

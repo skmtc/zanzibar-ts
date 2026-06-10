@@ -121,12 +121,14 @@ export function runStoreContract(label: string, makeStore: () => TupleStore): vo
     );
 
     // re-writing the same tuple key with a different condition keeps the FIRST (matches D1 INSERT OR IGNORE).
-    await store.write([{
-      object: doc('1'),
-      relation: 'viewer',
-      subject: anne,
-      condition: { name: 'other' },
-    }]);
+    await store.write([
+      {
+        object: doc('1'),
+        relation: 'viewer',
+        subject: anne,
+        condition: { name: 'other' },
+      },
+    ]);
     assertEquals(await store.conditionFor(doc('1'), 'viewer', anne), cond, 'first-write-wins');
 
     // deleting the tuple drops its condition.

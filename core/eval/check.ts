@@ -125,23 +125,15 @@ function evalNode(
   depth: number,
 ): Promise<Resolved> {
   return match(node)
-    .with(
-      { kind: 'this' },
-      () => grantedDirectly(ctx, object, ownerRelation, subject, state, depth),
+    .with({ kind: 'this' }, () =>
+      grantedDirectly(ctx, object, ownerRelation, subject, state, depth),
     )
-    .with(
-      { kind: 'computed' },
-      (c) => resolve(ctx, object, c.relation, subject, state, depth + 1),
+    .with({ kind: 'computed' }, (c) => resolve(ctx, object, c.relation, subject, state, depth + 1))
+    .with({ kind: 'union' }, (u) =>
+      anyOf(u.children, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
     )
-    .with(
-      { kind: 'union' },
-      (u) =>
-        anyOf(u.children, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
-    )
-    .with(
-      { kind: 'intersection' },
-      (i) =>
-        allOf(i.children, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
+    .with({ kind: 'intersection' }, (i) =>
+      allOf(i.children, (c) => evalNode(ctx, c, object, ownerRelation, subject, state, depth)),
     )
     .with({ kind: 'exclusion' }, async (e) => {
       const base = await evalNode(ctx, e.base, object, ownerRelation, subject, state, depth);
@@ -149,9 +141,8 @@ function evalNode(
       const sub = await evalNode(ctx, e.subtract, object, ownerRelation, subject, state, depth);
       return { value: !sub.value, lowlink: Math.min(base.lowlink, sub.lowlink) };
     })
-    .with(
-      { kind: 'tupleToUserset' },
-      (t) => resolveTtu(ctx, object, t.tupleset, t.computedRelation, subject, state, depth),
+    .with({ kind: 'tupleToUserset' }, (t) =>
+      resolveTtu(ctx, object, t.tupleset, t.computedRelation, subject, state, depth),
     )
     .exhaustive();
 }
@@ -206,25 +197,16 @@ async function resolveTtu(
  * OpenFGA then ignores the now-orphaned tuple ("prior type restrictions ignored"). So `this` resolution
  * filters every stored subject against the live `assignableTypes` before it can grant.
  */
-function assignableAllows(
-  assignable: readonly TypeRestriction[],
-  stored: Subject,
-): boolean {
+function assignableAllows(assignable: readonly TypeRestriction[], stored: Subject): boolean {
   return assignable.some((restriction) =>
     match([restriction, stored] as const)
-      .with(
-        [{ kind: 'type' }, { kind: 'direct' }],
-        ([r, s]) => r.type === s.type,
-      )
-      .with(
-        [{ kind: 'wildcard' }, { kind: 'wildcard' }],
-        ([r, s]) => r.type === s.type,
-      )
+      .with([{ kind: 'type' }, { kind: 'direct' }], ([r, s]) => r.type === s.type)
+      .with([{ kind: 'wildcard' }, { kind: 'wildcard' }], ([r, s]) => r.type === s.type)
       .with(
         [{ kind: 'userset' }, { kind: 'userset' }],
         ([r, s]) => r.type === s.type && r.relation === s.relation,
       )
-      .otherwise(() => false)
+      .otherwise(() => false),
   );
 }
 
@@ -252,9 +234,8 @@ async function grantedDirectly(
     const r = await match(stored)
       .with({ kind: 'direct' }, () => Promise.resolve(final(false))) // handled by exact-match above
       .with({ kind: 'wildcard' }, (w) => Promise.resolve(final(w.type === subject.type)))
-      .with(
-        { kind: 'userset' },
-        (u) => resolve(ctx, { type: u.type, id: u.id }, u.relation, subject, state, depth + 1),
+      .with({ kind: 'userset' }, (u) =>
+        resolve(ctx, { type: u.type, id: u.id }, u.relation, subject, state, depth + 1),
       )
       .exhaustive();
     lowlink = Math.min(lowlink, r.lowlink);
@@ -293,10 +274,7 @@ async function conditionHolds(
 
 /** The request context with the tuple's write-time baked context layered ON TOP — the BAKED value wins on a
  * key clash; the request only fills keys the tuple did not freeze (OpenFGA semantics, verified live §15.6). */
-function mergeContext(
-  tupleCond: TupleCondition,
-  request: CelContext | undefined,
-): CelContext {
+function mergeContext(tupleCond: TupleCondition, request: CelContext | undefined): CelContext {
   if (tupleCond.context === undefined) return request ?? EMPTY_CONTEXT;
   const merged = new Map<string, unknown>(request ?? []);
   for (const [k, v] of Object.entries(tupleCond.context)) merged.set(k, v);

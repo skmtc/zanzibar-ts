@@ -55,16 +55,18 @@ test('golden: a planted wrong expectation fails red', async () => {
   // Flip the first check expectation from true → false.
   const broken: TestCase = {
     name: 'c2-broken',
-    stages: [{
-      model: c2.case.stages[0]!.model,
-      tuples: c2.case.stages[0]!.tuples,
-      checkAssertions: [
-        {
-          tuple: { object: 'document:1', relation: 'viewer', user: 'user:anne' },
-          expectation: 'false',
-        },
-      ],
-    }],
+    stages: [
+      {
+        model: c2.case.stages[0]!.model,
+        tuples: c2.case.stages[0]!.tuples,
+        checkAssertions: [
+          {
+            tuple: { object: 'document:1', relation: 'viewer', user: 'user:anne' },
+            expectation: 'false',
+          },
+        ],
+      },
+    ],
   };
   const result = await runGolden({ tests: [broken] }, new ReferenceDriver());
   assertEquals(result.failures.length, 1);

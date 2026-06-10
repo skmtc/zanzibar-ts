@@ -184,18 +184,20 @@ function evalLogical(
 }
 
 function applyBinary(op: CelBinaryOp, l: CelValue, r: CelValue): Result<CelValue, string> {
-  return match(op)
-    .with('+', () => evalAdd(l, r))
-    .with('-', () => evalSub(l, r))
-    .with('*', () => evalMul(l, r))
-    .with('/', () => evalDiv(l, r))
-    .with('%', () => evalMod(l, r))
-    .with('==', () => evalEq(l, r))
-    .with('!=', () => negateBool(evalEq(l, r)))
-    .with(P.union('<', '<=', '>', '>='), (o) => evalOrder(o, l, r))
-    // `&&`/`||` are handled by `evalLogical` before `applyBinary`; defensive, should be unreachable.
-    .with(P.union('&&', '||'), () => err('internal: logical operator reached applyBinary'))
-    .exhaustive();
+  return (
+    match(op)
+      .with('+', () => evalAdd(l, r))
+      .with('-', () => evalSub(l, r))
+      .with('*', () => evalMul(l, r))
+      .with('/', () => evalDiv(l, r))
+      .with('%', () => evalMod(l, r))
+      .with('==', () => evalEq(l, r))
+      .with('!=', () => negateBool(evalEq(l, r)))
+      .with(P.union('<', '<=', '>', '>='), (o) => evalOrder(o, l, r))
+      // `&&`/`||` are handled by `evalLogical` before `applyBinary`; defensive, should be unreachable.
+      .with(P.union('&&', '||'), () => err('internal: logical operator reached applyBinary'))
+      .exhaustive()
+  );
 }
 
 function negateBool(r: Result<CelValue, string>): Result<CelValue, string> {
@@ -239,29 +241,27 @@ function evalMul(l: CelValue, r: CelValue): Result<CelValue, string> {
 }
 
 function evalDiv(l: CelValue, r: CelValue): Result<CelValue, string> {
-  return match<[CelValue, CelValue]>([l, r])
-    .with(
-      [{ kind: 'int' }, { kind: 'int' }],
-      ([a, b]) => b.value === 0n ? err('division by zero') : celInt(a.value / b.value),
-    )
-    .with(
-      [{ kind: 'uint' }, { kind: 'uint' }],
-      ([a, b]) => b.value === 0n ? err('division by zero') : celUint(a.value / b.value),
-    )
-    // double division by zero is IEEE-754 (±Inf / NaN) — NOT an error, matching cel-go/cel-js.
-    .with([{ kind: 'double' }, { kind: 'double' }], ([a, b]) => ok(celDouble(a.value / b.value)))
-    .otherwise(() => overloadErr('/', l, r));
+  return (
+    match<[CelValue, CelValue]>([l, r])
+      .with([{ kind: 'int' }, { kind: 'int' }], ([a, b]) =>
+        b.value === 0n ? err('division by zero') : celInt(a.value / b.value),
+      )
+      .with([{ kind: 'uint' }, { kind: 'uint' }], ([a, b]) =>
+        b.value === 0n ? err('division by zero') : celUint(a.value / b.value),
+      )
+      // double division by zero is IEEE-754 (±Inf / NaN) — NOT an error, matching cel-go/cel-js.
+      .with([{ kind: 'double' }, { kind: 'double' }], ([a, b]) => ok(celDouble(a.value / b.value)))
+      .otherwise(() => overloadErr('/', l, r))
+  );
 }
 
 function evalMod(l: CelValue, r: CelValue): Result<CelValue, string> {
   return match<[CelValue, CelValue]>([l, r])
-    .with(
-      [{ kind: 'int' }, { kind: 'int' }],
-      ([a, b]) => b.value === 0n ? err('modulus by zero') : celInt(a.value % b.value),
+    .with([{ kind: 'int' }, { kind: 'int' }], ([a, b]) =>
+      b.value === 0n ? err('modulus by zero') : celInt(a.value % b.value),
     )
-    .with(
-      [{ kind: 'uint' }, { kind: 'uint' }],
-      ([a, b]) => b.value === 0n ? err('modulus by zero') : celUint(a.value % b.value),
+    .with([{ kind: 'uint' }, { kind: 'uint' }], ([a, b]) =>
+      b.value === 0n ? err('modulus by zero') : celUint(a.value % b.value),
     )
     .otherwise(() => overloadErr('%', l, r));
 }
@@ -269,17 +269,19 @@ function evalMod(l: CelValue, r: CelValue): Result<CelValue, string> {
 /** Equality requires the SAME type (cross-type → "no such overload"); `!=` negates. */
 function evalEq(l: CelValue, r: CelValue): Result<CelValue, string> {
   if (l.kind !== r.kind) return overloadErr('==', l, r);
-  return match<[CelValue, CelValue]>([l, r])
-    .with([{ kind: 'int' }, { kind: 'int' }], ([a, b]) => ok(celBool(a.value === b.value)))
-    .with([{ kind: 'uint' }, { kind: 'uint' }], ([a, b]) => ok(celBool(a.value === b.value)))
-    .with([{ kind: 'double' }, { kind: 'double' }], ([a, b]) => ok(celBool(a.value === b.value)))
-    .with([{ kind: 'bool' }, { kind: 'bool' }], ([a, b]) => ok(celBool(a.value === b.value)))
-    .with([{ kind: 'string' }, { kind: 'string' }], ([a, b]) => ok(celBool(a.value === b.value)))
-    .with([{ kind: 'null' }, { kind: 'null' }], () => ok(celBool(true)))
-    .with([{ kind: 'timestamp' }, { kind: 'timestamp' }], ([a, b]) => ok(celBool(a.ms === b.ms)))
-    .with([{ kind: 'duration' }, { kind: 'duration' }], ([a, b]) => ok(celBool(a.ms === b.ms)))
-    // `l.kind === r.kind` is guaranteed above, so the mixed-kind tuples are unreachable here.
-    .otherwise(() => overloadErr('==', l, r));
+  return (
+    match<[CelValue, CelValue]>([l, r])
+      .with([{ kind: 'int' }, { kind: 'int' }], ([a, b]) => ok(celBool(a.value === b.value)))
+      .with([{ kind: 'uint' }, { kind: 'uint' }], ([a, b]) => ok(celBool(a.value === b.value)))
+      .with([{ kind: 'double' }, { kind: 'double' }], ([a, b]) => ok(celBool(a.value === b.value)))
+      .with([{ kind: 'bool' }, { kind: 'bool' }], ([a, b]) => ok(celBool(a.value === b.value)))
+      .with([{ kind: 'string' }, { kind: 'string' }], ([a, b]) => ok(celBool(a.value === b.value)))
+      .with([{ kind: 'null' }, { kind: 'null' }], () => ok(celBool(true)))
+      .with([{ kind: 'timestamp' }, { kind: 'timestamp' }], ([a, b]) => ok(celBool(a.ms === b.ms)))
+      .with([{ kind: 'duration' }, { kind: 'duration' }], ([a, b]) => ok(celBool(a.ms === b.ms)))
+      // `l.kind === r.kind` is guaranteed above, so the mixed-kind tuples are unreachable here.
+      .otherwise(() => overloadErr('==', l, r))
+  );
 }
 
 function evalOrder(op: OrderOp, l: CelValue, r: CelValue): Result<CelValue, string> {

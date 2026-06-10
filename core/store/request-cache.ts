@@ -40,10 +40,8 @@ export class RequestCache implements TupleStore {
   }
 
   objectRelationsFor(subject: Subject): Promise<readonly ObjectRelation[]> {
-    return memo(
-      this.#coords,
-      serializeSubject(subject),
-      () => this.#inner.objectRelationsFor(subject),
+    return memo(this.#coords, serializeSubject(subject), () =>
+      this.#inner.objectRelationsFor(subject),
     );
   }
 

@@ -26,7 +26,10 @@ function assertError<E extends Error>(
     fail(msg ?? `expected ${errorClass.name}, got ${String(caught)}`);
   }
   if (msgIncludes !== undefined && !caught.message.includes(msgIncludes)) {
-    fail(msg ?? `error message ${JSON.stringify(caught.message)} does not include ${JSON.stringify(msgIncludes)}`);
+    fail(
+      msg ??
+        `error message ${JSON.stringify(caught.message)} does not include ${JSON.stringify(msgIncludes)}`,
+    );
   }
   return caught;
 }
@@ -56,7 +59,12 @@ export function assertThrows<E extends Error>(
   }
   const message = typeof errorClassOrMsg === 'string' ? errorClassOrMsg : msg;
   if (!threw) fail(message ?? 'expected function to throw, but it did not');
-  return assertError(caught, typeof errorClassOrMsg === 'function' ? errorClassOrMsg : undefined, msgIncludes, msg);
+  return assertError(
+    caught,
+    typeof errorClassOrMsg === 'function' ? errorClassOrMsg : undefined,
+    msgIncludes,
+    msg,
+  );
 }
 
 /** Mirrors `@std/assert` `assertRejects`: asserts the promise (or async fn) rejects (optionally with a
@@ -84,5 +92,10 @@ export async function assertRejects<E extends Error>(
   }
   const message = typeof errorClassOrMsg === 'string' ? errorClassOrMsg : msg;
   if (!rejected) fail(message ?? 'expected promise to reject, but it did not');
-  return assertError(caught, typeof errorClassOrMsg === 'function' ? errorClassOrMsg : undefined, msgIncludes, msg);
+  return assertError(
+    caught,
+    typeof errorClassOrMsg === 'function' ? errorClassOrMsg : undefined,
+    msgIncludes,
+    msg,
+  );
 }
