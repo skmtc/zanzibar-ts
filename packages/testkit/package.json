@@ -37,6 +37,7 @@
   "scripts": {
     "build": "tsdown",
     "check": "tsc --noEmit",
-    "publish:dry": "pnpm publish --dry-run --no-git-checks && pnpm pack --out pack-check.tgz && publint run pack-check.tgz --strict && attw pack-check.tgz --profile esm-only && rm -f pack-check.tgz"
+    "publish:dry": "pnpm pack --out pack-check.tgz && publint run pack-check.tgz --strict && attw pack-check.tgz --profile esm-only && rm -f pack-check.tgz",
+    "prepublishOnly": "node ../../scripts/require-ci-publish.mjs"
   }
 }

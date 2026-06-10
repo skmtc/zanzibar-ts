@@ -79,6 +79,11 @@ publishing** — OIDC, no stored tokens, provenance attestations binding each ta
 commit + workflow run. Publishing is idempotent (already-published versions are skipped), so a
 failed run is safely re-run; `gh workflow run release` remains as a manual override.
 
+Publishing is **CI-only**, enforced twice: a `prepublishOnly` guard refuses any non-CI publish
+before npm is even contacted (`--dry-run` stays allowed), and each package's npm **Publishing
+access** is set to _"Require two-factor authentication and disallow tokens"_ — with the trusted
+publisher configured, the workflow's OIDC publish is the only non-interactive path that works.
+
 To cut a release: bump the version(s) in the affected `package.json`s (core also has the gated
 `VERSION` constant), move the `[Unreleased]` CHANGELOG entries under the new version, commit, and
 push.

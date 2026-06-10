@@ -168,8 +168,8 @@ Assurance includes stating what remains unproven:
 
 - `pnpm verify` — the offline gate (format, lint, type-check, all
   unit/property/metamorphic tests, every documentation example).
-- `pnpm run ci` — the full fast lane (adds shuffle, the honest-oracle boundary check,
-  `publish --dry-run`, and coverage gates).
+- `pnpm run ci` — the full fast lane (adds shuffle, the honest-oracle boundary check, the
+  packaging gate — publint + attw over freshly packed tarballs — and coverage gates).
 - `pnpm oracles:up && pnpm test:differential` — the live five-way against real OpenFGA +
   SpiceDB (Docker).
 - `pnpm sast` and `pnpm audit:deps` — the Semgrep invariant rules and the OSV.dev dependency scan,
