@@ -9,15 +9,24 @@ on:
   pull_request:
   schedule:
     - cron: '0 7 * * 1' # weekly, Monday 07:00 UTC
+  workflow_dispatch: # fuzz lane on demand (the fuzz job gates on this — without it, on-demand was unreachable)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}-${{ github.event_name == 'schedule' && 'weekly' || 'push' }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   deps:
     name: supply-chain (OSV.dev)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: pnpm
@@ -28,8 +37,9 @@ jobs:
   sast:
     name: SAST (Semgrep — project invariants)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: pipx install semgrep
       # The custom project-invariant rules (no `as` in production · honest-oracle boundary · no eval).
       # `--error` makes a finding fail the job.
@@ -38,13 +48,14 @@ jobs:
   fuzz:
     name: coverage-guided fuzz (Jazzer.js)
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     # Scheduled / on-demand only — libFuzzer is long-running; the known buildModel-overflow regression is
     # pinned by a unit test in the fast lane, so PRs stay quick. This time-boxed run catches NEW crashes.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: pnpm

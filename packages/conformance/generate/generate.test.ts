@@ -35,7 +35,18 @@ if (oraclesEnabled()) {
         const reference = new ReferenceDriver();
         const openfga = new OpenFgaDriver();
         await reference.loadModel(model);
-        await openfga.loadModel(model);
+        // OpenFGA is the canonical MODEL authority (§9.11): its conservative "potential loop" static
+        // check rejects some computed-userset chains the other engines accept. A model it rejects is
+        // OUT OF SCOPE for the live leg, not a divergence — skip it (the fuzz-differential lane does
+        // the same via `accepts`). An `internal` category is a real infra failure: fail loudly.
+        const accepted = await openfga.accepts(model);
+        if (!accepted.ok) {
+          await openfga.reset();
+          if (accepted.error === 'internal') {
+            throw new Error('openfga infra failure while loading a generated model');
+          }
+          return true;
+        }
         await reference.writeTuples(tuples);
         await openfga.writeTuples(tuples);
         try {

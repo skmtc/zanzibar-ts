@@ -1,0 +1,14 @@
+# Keep the Actions themselves current — runner Node deprecations (e.g. the 2026-06-16 Node-20
+# force-off) arrive as action major bumps, which is exactly what this catches. npm advisories are
+# already covered every push by the OSV.dev scan in security.yml, so only the actions ecosystem
+# is watched here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']

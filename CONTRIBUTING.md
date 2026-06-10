@@ -43,6 +43,24 @@ pnpm oracles:up && pnpm test:differential    # the live five-way vs real OpenFGA
   test elsewhere.
 - **Hand-written API tables.** Reference docs derive from JSDoc on the curated `mod.ts` surface.
 
+## What CI runs (GitHub Actions)
+
+Everything above runs in Actions — there is no "works only on the maintainer's machine" lane:
+
+| When                | Workflow / job           | What                                                                                                                                                                                                 |
+| ------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| every push & PR     | `ci` / fast lane         | `pnpm verify` + shuffle + boundary check + build + `publish:dry` + coverage floors (no Docker)                                                                                                       |
+| every push & PR     | `ci` / links             | offline link + anchor check over all repo markdown                                                                                                                                                   |
+| every push & PR     | `ci` / worker            | the bundled Worker in real workerd + real D1 (Miniflare smoke)                                                                                                                                       |
+| every push & PR     | `security` / deps + sast | OSV.dev supply-chain scan · Semgrep project-invariant rules                                                                                                                                          |
+| nightly + on-demand | `ci` / heavy lane        | the live **five-way differential** (reference · OpenFGA · ours · SpiceDB · Datalog) in Docker, across an OpenFGA version matrix, plus the generated fuzz loop and the wider bounded-exhaustive sweep |
+| weekly + on-demand  | `security` / fuzz        | coverage-guided fuzzing (Jazzer.js/libFuzzer)                                                                                                                                                        |
+| weekly + every push | `codeql`                 | CodeQL `security-and-quality` (skipped while the repo is private — code scanning needs GHAS; resumes automatically when public)                                                                      |
+
+On-demand = the **Run workflow** button (`workflow_dispatch`), or `gh workflow run ci` /
+`gh workflow run security`. The heavy lane is the same `pnpm oracles:up && pnpm test:differential`
+you can run locally with Docker.
+
 ## Repo layout (short version)
 
 `packages/core` is the engine (curated front door: `mod.ts`); `packages/conformance` is the oracle

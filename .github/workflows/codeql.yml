@@ -15,15 +15,20 @@ jobs:
   analyze:
     name: CodeQL (javascript-typescript)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Code-scanning (SARIF upload) needs GitHub Advanced Security on a PRIVATE repo — the analyze
+    # step 403s ("Resource not accessible by integration") and red-Xes every push. Skip while
+    # private; this resumes automatically the moment the repo goes public.
+    if: ${{ !github.event.repository.private }}
     permissions:
       security-events: write
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
           queries: security-and-quality
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
         with:
           category: '/language:javascript-typescript'
