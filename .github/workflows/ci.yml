@@ -97,4 +97,4 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm bundle:worker
-      - run: pnpm --filter zts-worker smoke
+      - run: pnpm --filter @zanzibar-ts/worker smoke

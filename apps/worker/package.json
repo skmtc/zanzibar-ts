@@ -1,5 +1,5 @@
 {
-  "name": "zts-worker",
+  "name": "@zanzibar-ts/worker",
   "version": "0.0.0",
   "private": true,
   "description": "§10.6 — minimal Cloudflare Worker exposing the engine over HTTP, backed by D1. The engine is bundled from src/index.ts via the root `bundle:worker` script (esbuild).",

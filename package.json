@@ -17,8 +17,8 @@
     "oracles:up": "docker compose up -d --wait",
     "oracles:down": "docker compose down",
     "bundle": "esbuild packages/core/engine.ts --bundle --format=esm --platform=neutral --main-fields=module,main --outfile=dist/engine.js",
-    "bundle:fuzz": "turbo run build --filter zts-fuzz",
-    "bundle:worker": "turbo run build --filter zts-worker",
+    "bundle:fuzz": "turbo run build --filter @zanzibar-ts/fuzz",
+    "bundle:worker": "turbo run build --filter @zanzibar-ts/worker",
     "bake:trace": "node packages/core/eval/bake-trace.ts",
     "check:boundary": "node scripts/check-boundary.ts",
     "audit:deps": "node scripts/osv-scan.ts",
@@ -31,7 +31,7 @@
     "cover:conf:check": "node scripts/check-conformance-coverage.ts",
     "verify": "pnpm fmt:check && pnpm lint && pnpm check && pnpm test && pnpm test:doc && pnpm example",
     "ci": "pnpm verify && pnpm test:shuffle && pnpm check:boundary && pnpm build && pnpm publish:dry && pnpm cover && pnpm cover:check && pnpm cover:conf && pnpm cover:conf:check",
-    "smoke": "turbo run smoke --filter zts-worker"
+    "smoke": "turbo run smoke --filter @zanzibar-ts/worker"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.3",

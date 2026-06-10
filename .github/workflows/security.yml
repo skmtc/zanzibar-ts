@@ -50,6 +50,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm bundle:fuzz
-      - run: pnpm --filter zts-fuzz run fuzz:build-model
-      - run: pnpm --filter zts-fuzz run fuzz:parse
-      - run: pnpm --filter zts-fuzz run fuzz:evaluator
+      - run: pnpm --filter @zanzibar-ts/fuzz run fuzz:build-model
+      - run: pnpm --filter @zanzibar-ts/fuzz run fuzz:parse
+      - run: pnpm --filter @zanzibar-ts/fuzz run fuzz:evaluator

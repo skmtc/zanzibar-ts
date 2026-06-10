@@ -1,5 +1,5 @@
 {
-  "name": "zts-fuzz",
+  "name": "@zanzibar-ts/fuzz",
   "version": "0.0.0",
   "private": true,
   "description": "§9.20 — coverage-guided (libFuzzer/Jazzer.js) fuzzing of the @zanzibar-ts/core bundle. Isolated Node project; not part of the Deno workspace.",
