@@ -55,12 +55,32 @@ function npmPackages(lock: unknown): NpmPkg[] {
   return out;
 }
 
+/** One POST with retries — api.osv.dev occasionally times out from CI runners (observed
+ * ETIMEDOUT 2026-06-10); a transient network blip must not fail the security lane. Retries are
+ * for transport errors and 5xx/429 only — a clean 4xx is a real error and throws immediately. */
+async function postWithRetry(body: string, attempts = 3): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const res = await fetch(OSV_QUERY, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+      });
+      if (res.ok || (res.status < 500 && res.status !== 429)) return res;
+      lastError = new Error(`HTTP ${res.status}`);
+    } catch (e) {
+      lastError = e;
+    }
+    if (attempt < attempts) await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)));
+  }
+  throw lastError;
+}
+
 async function queryOsv(pkg: NpmPkg): Promise<Vuln[]> {
-  const res = await fetch(OSV_QUERY, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ package: { name: pkg.name, ecosystem: 'npm' }, version: pkg.version }),
-  });
+  const res = await postWithRetry(
+    JSON.stringify({ package: { name: pkg.name, ecosystem: 'npm' }, version: pkg.version }),
+  );
   if (!res.ok) {
     throw new Error(`OSV query failed for ${pkg.name}@${pkg.version}: HTTP ${res.status}`);
   }
