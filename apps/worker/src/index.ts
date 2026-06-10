@@ -1,7 +1,7 @@
 // §10.6 + §12 — a minimal Cloudflare Worker exposing the engine over HTTP, backed by D1. Both the deployable
-// artifact AND the real-D1 smoke target: Miniflare runs it in actual workerd with a real D1 binding, so
-// `worker/d1-smoke.test.mjs` validates the whole stack (Worker → engine → D1 stores → workerd D1) and the
-// `node:sqlite` shim's fidelity against the real thing.
+// artifact AND the real-D1 smoke target: `@cloudflare/vitest-pool-workers` runs the BUNDLED artifact in
+// actual workerd with a real D1 binding, so `apps/worker/test/d1-smoke.test.ts` validates the whole stack
+// (Worker → engine → D1 stores → workerd D1) and the `node:sqlite` shim's fidelity against the real thing.
 //
 // §12 made the model PERSISTENT/VERSIONED — the embedded model is gone. §13 made it MULTI-TENANT — every data
 // route is scoped to a `/stores/:storeId/...` path, so many tenants share one D1 (the storeId scopes the

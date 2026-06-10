@@ -116,7 +116,7 @@ jobs:
     name: worker (real-D1 smoke, workerd)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # §10.6 — runs the bundled Worker in ACTUAL workerd (Miniflare) against a real D1 binding, validating
+    # §10.6 — runs the bundled Worker in ACTUAL workerd (@cloudflare/vitest-pool-workers) against a real D1 binding, validating
     # the whole stack. D1Store correctness is already proven offline every commit (the contract +
     # differential in the fast lane), so this fidelity check runs on its own job.
     steps:

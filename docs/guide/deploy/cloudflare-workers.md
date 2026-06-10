@@ -6,7 +6,8 @@ deployed, multi-tenant authorization service with a versioned model and consiste
 
 The Worker in `apps/worker/` is a thin HTTP shell over the engine — it wires the D1-backed stores
 (`D1Store` + `D1ModelStore`) to a small JSON API. Everything below is grounded in `apps/worker/src/index.ts`,
-and the behaviour is exercised end-to-end against real `workerd` + real D1 by `apps/worker/d1-smoke.test.mjs`.
+and the behaviour is exercised end-to-end against real `workerd` + real D1 by the smoke suite
+(`apps/worker/test/d1-smoke.test.ts`, run inside workerd via `@cloudflare/vitest-pool-workers`).
 
 > The example payloads use `curl`; they run against a **deployed** (or `wrangler dev`) Worker, so they are not
 > executed by this repo's doc-test gate — but the request/response shapes are taken verbatim from the Worker
