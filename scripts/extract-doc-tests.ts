@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { globSync } from 'node:fs';
 
-const OUT_DIR = 'examples/doc-tests';
+const OUT_DIR = 'apps/examples/doc-tests';
 
 const MARKDOWN = [
   'README.md',
@@ -16,7 +16,11 @@ const MARKDOWN = [
   ...globSync('docs/guide/reference/*.md'),
   ...globSync('docs/guide/deploy/*.md'),
 ];
-const JSDOC_SOURCES = ['core/mod.ts', 'core/model/define.ts', 'dsl/mod.ts'];
+const JSDOC_SOURCES = [
+  'packages/core/mod.ts',
+  'packages/core/model/define.ts',
+  'packages/dsl/mod.ts',
+];
 
 interface Block {
   readonly source: string; // file the block came from

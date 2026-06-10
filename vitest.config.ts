@@ -3,13 +3,13 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     projects: [
-      'core',
-      'conformance',
-      'dsl',
+      'packages/core',
+      'packages/conformance',
+      'packages/dsl',
       {
         test: {
           name: 'doc',
-          include: ['examples/doc-tests/**/*.test.ts'],
+          include: ['apps/examples/doc-tests/**/*.test.ts'],
         },
       },
     ],

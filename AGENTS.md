@@ -46,26 +46,26 @@ render it.
 
 ### The gate — run before every commit
 
-| Command                                              | What it is                                                                                                                                                       |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm verify`                                        | **everyday gate**: fmt-check (oxfmt) · lint (oxlint) · type-check (tsc) · all tests · `test:doc` (every doc example) · runs `examples/quickstart.ts`. No Docker. |
-| `pnpm run ci`                                        | full fast lane: `verify` + shuffle + the honest-oracle **boundary** check + `publish:dry` + coverage gates.                                                      |
-| `pnpm test:differential`                             | the live **five-way** differential vs real OpenFGA + SpiceDB. `pnpm oracles:up` first (Docker), `oracles:down` after. Docker works here — run it freely.         |
-| `pnpm bundle:worker` · `pnpm example` · `pnpm bench` | build the Worker bundle · run the example · benchmarks.                                                                                                          |
+| Command                                              | What it is                                                                                                                                                            |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm verify`                                        | **everyday gate**: fmt-check (oxfmt) · lint (oxlint) · type-check (tsc) · all tests · `test:doc` (every doc example) · runs `apps/examples/quickstart.ts`. No Docker. |
+| `pnpm run ci`                                        | full fast lane: `verify` + shuffle + the honest-oracle **boundary** check + `publish:dry` + coverage gates.                                                           |
+| `pnpm test:differential`                             | the live **five-way** differential vs real OpenFGA + SpiceDB. `pnpm oracles:up` first (Docker), `oracles:down` after. Docker works here — run it freely.              |
+| `pnpm bundle:worker` · `pnpm example` · `pnpm bench` | build the Worker bundle · run the example · benchmarks.                                                                                                               |
 
 Always get `pnpm verify` green before committing.
 
 ### Architecture invariants — do NOT violate
 
-- **Honest-oracle boundary:** nothing under `conformance/` may import `@zts/core` (a CI grep,
+- **Honest-oracle boundary:** nothing under `packages/conformance/` may import `@zts/core` (a CI grep,
   `pnpm check:boundary`, enforces it). The only `core → conformance` bridge is the
   **ours-driver** (tests only). The reference / datalog / openfga / spicedb oracles are independent
   on purpose.
 - **OpenFGA is canonical.** On a common-core disagreement, match OpenFGA; a model it rejects is out
   of the common core.
 - **Cycle soundness (§9.3a):** memoize a resolution only when it did not depend on a still-open
-  cycle (`lowlink ≥ depth`). Keep `core/eval/check.ts` and the reference's
-  `conformance/.../evaluate.ts` in lockstep.
+  cycle (`lowlink ≥ depth`). Keep `packages/core/eval/check.ts` and the reference's
+  `packages/conformance/.../evaluate.ts` in lockstep.
 - **Expand is shallow** (OpenFGA-shaped). **No barrels.** Use the `#` subpath-import alias within a
   package; the per-path `exports` map in each `package.json` is the public surface — a new
   cross-package module needs an `exports` entry.
@@ -80,7 +80,7 @@ Always get `pnpm verify` green before committing.
 - **Dispatch unions/`Result`s with `ts-pattern`** — `match(x).with(...).exhaustive()`, not
   `switch`/`if`-chains.
 - **pnpm workspace monorepo**, `@zts/*` scope, `#` subpath imports within a package, **no barrels** (except the one
-  sanctioned `core/mod.ts` front door).
+  sanctioned `packages/core/mod.ts` front door).
 - **Commits:** no `Co-Authored-By: Claude` trailer. Commit after each session/item with the gate
   green; **do not push unless asked.**
 - **Never edit or deploy the read-only reference clones** — `../openfga`, `../spicedb`,
@@ -89,13 +89,14 @@ Always get `pnpm verify` green before committing.
 ### Where things live
 
 ```
-model/        @zts/model       — shared vocab (OpenFGA JSON types, expand-tree, error categories)
-core/         @zts/core        — the engine (mod.ts is the curated front door)
-conformance/  @zts/conformance — honest-oracle harness; MUST NOT import @zts/core
-dsl/          @zts/dsl         — opt-in OpenFGA-DSL → model bridge (never in the core bundle)
-worker/       Cloudflare Worker (HTTP over the engine + D1); bundled via esbuild
-fuzz/         Jazzer.js/libFuzzer project (fuzzes the bundled engine artifact)
-examples/     runnable example app (pnpm example)
+packages/model/        @zts/model       — shared vocab (OpenFGA JSON types, expand-tree, error categories)
+packages/core/         @zts/core        — the engine (mod.ts is the curated front door)
+packages/conformance/  @zts/conformance — honest-oracle harness; MUST NOT import @zts/core
+packages/dsl/          @zts/dsl         — opt-in OpenFGA-DSL → model bridge (never in the core bundle)
+packages/testkit/      @zts/testkit     — internal @std/assert-compatible test asserts
+apps/worker/           Cloudflare Worker (HTTP over the engine + D1); bundled via esbuild
+apps/fuzz/             Jazzer.js/libFuzzer project (fuzzes the bundled engine artifact)
+apps/examples/         runnable example app (pnpm example) + the generated doc-tests
 migrations/   D1 deploy SQL (0001 tuples, 0002 models)
 docs/NN-*.md  the internal DESIGN NOTEBOOK (how the engine was built) — not user docs
 docs/guide/   the USER docs (tutorial/how-to/concepts/reference/deploy)

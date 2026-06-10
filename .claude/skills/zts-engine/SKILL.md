@@ -2,7 +2,7 @@
 name: zts-engine
 description: >-
   Method (not reference) for WORKING ON the @zts/core authorization engine in this repo. Use when editing
-  `core/` or `conformance/`, diagnosing a wrong or surprising `check`/`listObjects`/`listUsers` result, chasing
+  `packages/core/` or `packages/conformance/`, diagnosing a wrong or surprising `check`/`listObjects`/`listUsers` result, chasing
   a differential mismatch ("ours != openfga/reference/datalog"), adding an engine capability (a store, a
   consistency/model/tenancy layer, a new query, conditions), running the oracle differential, or deciding
   whether a divergence is a bug or a fenced class. Encodes the verify-first stance, the five-way-differential
@@ -28,15 +28,15 @@ the gate; this skill is the *procedure*.
    (a missing tuple, an unconditioned relation ignoring a baked condition, a wildcard/userset subject-form
    mismatch, a model that orphaned a tuple at read time).
 2. **Walk the oracle hierarchy — it is ordered by trust, not convenience:**
-   - **reference** (`conformance/reference/`) — brute-force, trustworthy-by-inspection. If `ours != reference`,
+   - **reference** (`packages/conformance/reference/`) — brute-force, trustworthy-by-inspection. If `ours != reference`,
      ours is probably wrong.
-   - **datalog** (`conformance/oracle-datalog/`) — bottom-up, stratified, a *different paradigm*. It is the
+   - **datalog** (`packages/conformance/oracle-datalog/`) — bottom-up, stratified, a *different paradigm*. It is the
      discriminator for a misunderstanding **shared** by ours AND reference (they share the top-down strategy).
      The §9.3a exclusion-under-cycle over-grant was invisible to `ours == reference` and caught only here.
    - **live OpenFGA** — **canonical** on the common core. On a genuine common-core dispute, match OpenFGA.
    - **SpiceDB** — a second real engine, but **excluded from the fenced classes** (below).
-3. **If you change cycle handling, keep the two evaluators in lockstep.** `core/eval/check.ts` and the
-   reference's `conformance/.../evaluate.ts` must agree on cycle soundness: memoize a result only when it did
+3. **If you change cycle handling, keep the two evaluators in lockstep.** `packages/core/eval/check.ts` and the
+   reference's `packages/conformance/.../evaluate.ts` must agree on cycle soundness: memoize a result only when it did
    not depend on a still-open cycle (`lowlink >= depth`). A change to one without the other will pass
    `ours == reference` by accident or diverge live — both are traps.
 
@@ -57,7 +57,7 @@ builder) were all added with the **evaluator UNCHANGED**. Follow the same shape:
   suite **verbatim**. The contract/differential/session suites should pass UNTOUCHED — if you had to weaken
   them, you changed semantics.
 - **Wire the public surface:** a new cross-package module needs an `exports` entry in its `package.json`
-  (no barrels; `core/mod.ts` is the one sanctioned front door). JSDoc every public symbol (the `doc:lint`
+  (no barrels; `packages/core/mod.ts` is the one sanctioned front door). JSDoc every public symbol (the `doc:lint`
   gate) and add a runnable `@example` that runs under `test:doc`.
 
 ## Running & reading the differential
@@ -72,7 +72,7 @@ builder) were all added with the **evaluator UNCHANGED**. Follow the same shape:
   are filtered for the live leg only; if a generated case fails live but not offline, check this first.
 - A feature that touches semantics usually needs: a contract test, a differential leg, a property test, and —
   if it changes the IR — the importer/runner and the datalog program too.
-- **Goldens are OpenFGA's baked answers, not ours.** Re-bake them (`conformance/golden/bake-*.ts`, oracle up)
+- **Goldens are OpenFGA's baked answers, not ours.** Re-bake them (`packages/conformance/golden/bake-*.ts`, oracle up)
   only when the **corpus or the OpenFGA version** changes — a golden diff after an *ours-only* change is a
   **real bug signal, not a stale artifact**, so don't re-bake to make it green. The trace golden is the
   exception: it's baked from ours (`pnpm bake:trace`), so re-bake it after an *intentional* trace change.
@@ -81,7 +81,7 @@ builder) were all added with the **evaluator UNCHANGED**. Follow the same shape:
 
 Some divergences are **by design** (`docs/02-feature-matrix.md` §5): cyclic schemas, cyclic membership data,
 wildcard × exclusion, and model-evolution narrowing. These are **excluded from the SpiceDB leg** and validated
-by **hand-derived from-spec truth tables** (`core/eval/from-spec-oracle.test.ts`, and `core/eval/cel/cel.test.ts`
+by **hand-derived from-spec truth tables** (`packages/core/eval/from-spec-oracle.test.ts`, and `packages/core/eval/cel/cel.test.ts`
 for the CEL subset) + the offline three-way. Do **not** change ours to match SpiceDB
 in a fenced class, and do **not** treat a SpiceDB disagreement there as a bug. A genuine over-grant in a fenced
 class is still a real bug — validate it against the hand-derived spec, not against an engine.
@@ -92,10 +92,10 @@ class is still a real bug — validate it against the hand-derived spec, not aga
 - **Dispatch with `ts-pattern`** `match().with().exhaustive()` — not `switch`/`if`-chains. An exhaustive match
   over a closed union (e.g. `ErrorCategory`, a rewrite node) is the house style and catches a missed case at
   compile time.
-- **Honest-oracle boundary:** nothing under `conformance/` may import `@zts/core` (`pnpm check:boundary`
+- **Honest-oracle boundary:** nothing under `packages/conformance/` may import `@zts/core` (`pnpm check:boundary`
   greps for it). The only `core → conformance` bridge is the ours-driver, in tests.
 - **Keep the core bundle small** (~29KB ships to the edge). Heavy deps (the OpenFGA syntax-transformer, cel-js)
-  are dev/test-only or live in the separate `@zts/dsl` package — never import them from `core/`.
+  are dev/test-only or live in the separate `@zts/dsl` package — never import them from `packages/core/`.
 
 ## Before you commit
 

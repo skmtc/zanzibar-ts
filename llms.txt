@@ -35,7 +35,7 @@ Key facts an agent should hold while using this library:
 
 - [Error reference](docs/guide/reference/errors.md): all nine `ErrorCategory` values and the reads-return-value vs writes-throw contract.
 - [Deploy to Cloudflare Workers + D1](docs/guide/deploy/cloudflare-workers.md): wrangler/D1 setup, the Worker HTTP API, model versioning, consistency tokens.
-- API reference: the JSDoc on the curated `core/mod.ts` surface (shown on hover in your editor).
+- API reference: the JSDoc on the curated `packages/core/mod.ts` surface (shown on hover in your editor).
 
 ## Optional
 

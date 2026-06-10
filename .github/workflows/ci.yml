@@ -73,7 +73,7 @@ jobs:
       # bounded-exhaustive sweep at the WIDER scope (§8.3); offline + version-independent, so run it
       # once (on the pinned version) rather than per matrix leg.
       - if: matrix.openfga == 'v1.17.0'
-        run: EXHAUSTIVE=1 ./node_modules/.bin/vitest run --project core core/eval/exhaustive.test.ts
+        run: EXHAUSTIVE=1 ./node_modules/.bin/vitest run --project core packages/core/eval/exhaustive.test.ts
       - run: pnpm oracles:up # OpenFGA (matrix version) + SpiceDB, waits healthy
       # five-way [reference, openfga, ours, spicedb, datalog] on the curated streams PLUS the §8.2
       # generated fuzz loop. FUZZ_RUNS well above the dev default (300) so the nightly does real scale

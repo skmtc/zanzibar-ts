@@ -14,7 +14,7 @@ rules:
       - pattern: $E as $T
       - pattern-not: $E as const
     paths:
-      include: [core, model, conformance]
+      include: [packages/core, packages/model, packages/conformance]
       exclude:
         - '*.test.ts'
         - '*.bench.ts'
@@ -28,7 +28,7 @@ rules:
       core→conformance bridge is the ours-driver, which lives in core/. Backs up scripts/check-boundary.ts.
     pattern-regex: from\s+['"]@zts/core(/|['"])
     paths:
-      include: [conformance]
+      include: [packages/conformance]
 
   - id: no-dynamic-code-execution
     languages: [typescript]
@@ -41,4 +41,4 @@ rules:
           - pattern: eval(...)
           - pattern: new Function(...)
     paths:
-      include: [core, model, conformance]
+      include: [packages/core, packages/model, packages/conformance]

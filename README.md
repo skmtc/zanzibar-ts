@@ -21,7 +21,7 @@ Cloudflare Workers and the edge.
 
 > **Status: pre-release — not yet published to npm.** The command below is the intended install
 > _once it is_. Until then, use it from a local checkout: clone this repo, run `pnpm install` and
-> `pnpm build`, then `pnpm pack` inside `core/` (and `dsl/` if you use the DSL) and
+> `pnpm build`, then `pnpm pack` inside `packages/core/` (and `packages/dsl/` if you use the DSL) and
 > `npm install <tarball>` in your app. Every example below is run in this repo's CI against exactly
 > that surface.
 

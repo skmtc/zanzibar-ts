@@ -11,7 +11,7 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 
-const CONFORMANCE_DIR = 'conformance';
+const CONFORMANCE_DIR = 'packages/conformance';
 
 // `... from "@zts/core..."` or `import("@zts/core...")` — an actual module specifier, any sub-path.
 const IMPORT_RE = /(?:from|import)\s*\(?\s*['"]@zts\/core(?:\/[^'"]*)?['"]/;

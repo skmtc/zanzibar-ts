@@ -24,7 +24,7 @@ the behaviour is exercised end-to-end against real `workerd` + real D1 by `worke
 wrangler d1 create zts-tuples
 ```
 
-This prints a `database_id`. Put it into `worker/wrangler.toml`, replacing the placeholder:
+This prints a `database_id`. Put it into `apps/worker/wrangler.toml`, replacing the placeholder:
 
 ```toml
 name = "zts-authz"
@@ -55,7 +55,7 @@ Alternatively, once the Worker is deployed you can create the tables by hitting 
 
 ```sh
 pnpm bundle:worker          # bundles worker/src/index.ts → worker/dist/index.mjs
-cd worker && wrangler deploy
+cd apps/worker && wrangler deploy
 ```
 
 For local iteration: `wrangler dev` (pair it with `wrangler d1 migrations apply zts-tuples --local`).
