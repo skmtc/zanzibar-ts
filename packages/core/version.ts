@@ -3,4 +3,4 @@
 // adds an optional eval trace + memo stats and a recorded perf baseline. Modules are exported
 // explicitly via this package's `package.json` `exports` map (no barrel files).
 /** The published version of `@zanzibar-ts/core`. */
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
