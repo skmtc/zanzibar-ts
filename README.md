@@ -4,8 +4,8 @@ A TypeScript-native, Zanzibar-style **relationship-based authorization** (ReBAC)
 
 You describe a permission **model**, store **relationships** (tuples) — _who_ relates _how_ to
 _what_ — and ask **check** / **list** questions. It runs **in-process**: a check is a ~microsecond
-function call, not a network round-trip, and the engine bundles to ~29KB for Cloudflare Workers and
-the edge.
+function call, not a network round-trip, and the engine bundles to ~23KB minified (~8KB gzip) for
+Cloudflare Workers and the edge.
 
 - **In-process / edge.** No server, no network hop — a check is a local function call (~µs).
 - **TypeScript-native.** The model is code, authored with a typed builder; queries are type-checked
