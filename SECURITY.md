@@ -9,13 +9,16 @@ prioritized over feature work.
 **Please do not open a public issue, pull request, or discussion for a suspected vulnerability.**
 Public disclosure before a fix puts every user at risk.
 
-Instead, report it privately by email to *****REMOVED***** with:
+Instead, report it privately via
+**[GitHub private vulnerability reporting](https://github.com/skmtc/zanzibar-ts/security/advisories/new)**
+(the repository's **Security** tab → _Report a vulnerability_). The report stays private between you
+and the maintainers until a fix ships. Include:
 
 - a description of the issue and its impact (e.g. an over-grant — a `check` returning `allow` where
   it should `deny` — or a non-termination / resource-exhaustion vector);
 - a minimal reproduction: the model (JSON or `defineModel` code), the tuples written, the query, the
   expected result, and the observed result;
-- the version (`@zanzibar-ts/core` `VERSION`) and runtime (Deno / Node / Workers).
+- the version (`@zanzibar-ts/core` `VERSION`) and runtime (Node / Bun / Workers).
 
 A minimal failing case as a differential against OpenFGA or SpiceDB is the single most useful thing
 you can include — it is exactly the shape the test suite consumes.
