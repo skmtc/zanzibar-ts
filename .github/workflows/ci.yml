@@ -23,10 +23,12 @@ on:
 permissions:
   contents: read
 
-# A superseded push/PR run is wasted compute — cancel it. Never cancel a scheduled (heavy) run.
+# A superseded push/PR run is wasted compute — cancel it. Group BY EVENT so a manual
+# (workflow_dispatch) heavy-lane run and a push run never cancel each other, and scheduled runs
+# are never cancelled.
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'push' }}
-  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 jobs:
   fast:

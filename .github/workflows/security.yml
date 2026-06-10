@@ -15,8 +15,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: security-${{ github.ref }}-${{ github.event_name == 'schedule' && 'weekly' || 'push' }}
-  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+  group: security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 jobs:
   deps:
