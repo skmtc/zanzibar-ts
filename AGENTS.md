@@ -111,7 +111,8 @@ full rationale behind the invariants above.
 
 ### Publishing
 
-Releases ship from CI: the `release` workflow (`workflow_dispatch`) re-runs the full gate
+Releases ship from CI, **automatically on a version bump reaching `main`** (a registry probe on
+every push; `workflow_dispatch` as manual override): the `release` workflow re-runs the full gate
 **including the live five-way differential**, then publishes the four packages in dependency order
 **model → testkit → core → dsl** via npm **trusted publishing** (OIDC + auto-provenance; no stored
 tokens; idempotent — already-published versions are skipped). `@zanzibar-ts/conformance` is

@@ -47,16 +47,16 @@ pnpm oracles:up && pnpm test:differential    # the live five-way vs real OpenFGA
 
 Everything above runs in Actions — there is no "works only on the maintainer's machine" lane:
 
-| When                | Workflow / job           | What                                                                                                                                                                                                 |
-| ------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| every push & PR     | `ci` / fast lane         | `pnpm verify` + shuffle + boundary check + build + `publish:dry` + coverage floors (no Docker)                                                                                                       |
-| every push & PR     | `ci` / links             | offline link + anchor check over all repo markdown                                                                                                                                                   |
-| every push & PR     | `ci` / worker            | the bundled Worker in real workerd + real D1 (`@cloudflare/vitest-pool-workers` smoke)                                                                                                               |
-| every push & PR     | `security` / deps + sast | OSV.dev supply-chain scan · Semgrep project-invariant rules                                                                                                                                          |
-| nightly + on-demand | `ci` / heavy lane        | the live **five-way differential** (reference · OpenFGA · ours · SpiceDB · Datalog) in Docker, across an OpenFGA version matrix, plus the generated fuzz loop and the wider bounded-exhaustive sweep |
-| weekly + on-demand  | `security` / fuzz        | coverage-guided fuzzing (Jazzer.js/libFuzzer)                                                                                                                                                        |
-| weekly + every push | `codeql`                 | CodeQL `security-and-quality` (skipped while the repo is private — code scanning needs GHAS; resumes automatically when public)                                                                      |
-| on-demand           | `release`                | the full gate **plus** the live five-way, then npm **trusted publishing** (OIDC, auto-provenance) of the four packages in dependency order                                                           |
+| When                                    | Workflow / job           | What                                                                                                                                                                                                 |
+| --------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| every push & PR                         | `ci` / fast lane         | `pnpm verify` + shuffle + boundary check + build + `publish:dry` + coverage floors (no Docker)                                                                                                       |
+| every push & PR                         | `ci` / links             | offline link + anchor check over all repo markdown                                                                                                                                                   |
+| every push & PR                         | `ci` / worker            | the bundled Worker in real workerd + real D1 (`@cloudflare/vitest-pool-workers` smoke)                                                                                                               |
+| every push & PR                         | `security` / deps + sast | OSV.dev supply-chain scan · Semgrep project-invariant rules                                                                                                                                          |
+| nightly + on-demand                     | `ci` / heavy lane        | the live **five-way differential** (reference · OpenFGA · ours · SpiceDB · Datalog) in Docker, across an OpenFGA version matrix, plus the generated fuzz loop and the wider bounded-exhaustive sweep |
+| weekly + on-demand                      | `security` / fuzz        | coverage-guided fuzzing (Jazzer.js/libFuzzer)                                                                                                                                                        |
+| weekly + every push                     | `codeql`                 | CodeQL `security-and-quality` (skipped while the repo is private — code scanning needs GHAS; resumes automatically when public)                                                                      |
+| version bump on main (auto) + on-demand | `release`                | probe for unpublished versions → the full gate **plus** the live five-way, then npm **trusted publishing** (OIDC, auto-provenance) of the missing versions in dependency order                       |
 
 On-demand = the **Run workflow** button (`workflow_dispatch`), or `gh workflow run ci` /
 `gh workflow run security`. The heavy lane is the same `pnpm oracles:up && pnpm test:differential`
@@ -71,22 +71,23 @@ vocabulary; `apps/worker` the reference Cloudflare Worker; `docs/guide/` the use
 
 ## Releasing
 
-Releases ship from CI, not laptops: `gh workflow run release` (or the Run-workflow button) runs the
-**full gate including the live five-way differential on that commit**, then publishes
-`@zanzibar-ts/{model,testkit,core,dsl}` via npm **trusted publishing** — OIDC, no stored tokens,
-provenance attestations binding each tarball to the public commit + workflow run. Publishing is
-idempotent (already-published versions are skipped), so a failed run is safely re-dispatched.
-
-One-time bootstrap (until done, the workflow's publish step cannot succeed): create the npm
-`zanzibar-ts` org; first-publish each package **locally** with `npm publish --access public`
-(dependency order model → testkit → core → dsl — trusted publishers are configured on package
-settings, which need the package to exist); then on each package configure the trusted publisher
-(GitHub Actions · `skmtc/zanzibar-ts` · `release.yml` · allowed action: publish). The repo must be
-public — provenance requires the Sigstore public log.
+Releases are **automatic, JSR-style: a version bump landing on `main` is the release decision.**
+Every push to main runs a seconds-cheap probe comparing each package's version against the
+registry; when one is missing, the `release` workflow runs the **full gate including the live
+five-way differential on that commit**, then publishes the missing versions via npm **trusted
+publishing** — OIDC, no stored tokens, provenance attestations binding each tarball to the public
+commit + workflow run. Publishing is idempotent (already-published versions are skipped), so a
+failed run is safely re-run; `gh workflow run release` remains as a manual override.
 
 To cut a release: bump the version(s) in the affected `package.json`s (core also has the gated
-`VERSION` constant), move the `[Unreleased]` CHANGELOG entries under the new version, commit, then
-dispatch.
+`VERSION` constant), move the `[Unreleased]` CHANGELOG entries under the new version, commit, and
+push.
+
+One-time bootstrap (done 2026-06-10 for the `0.1.x` line, recorded for posterity): create the npm
+org; first-publish each package **locally** (trusted publishers are configured on package
+settings, which need the package to exist); configure the trusted publisher on each package
+(GitHub Actions · `skmtc/zanzibar-ts` · `release.yml` · allowed action: publish). The repo must be
+public — provenance requires the Sigstore public log.
 
 ## Commits & PRs
 

@@ -4,20 +4,25 @@
 # version ships ONLY from a commit that passes the full gate INCLUDING the live five-way
 # differential, in this run — not on the strength of an earlier nightly.
 #
-# One-time setup (manual, before the first dispatch — see CONTRIBUTING "Releasing"):
-#   1. Create the npm org `zanzibar-ts`.
-#   2. First-publish each package locally (`npm publish --access public` per package, dependency
-#      order model → testkit → core → dsl) — trusted publishers can only be configured on packages
-#      that already exist.
-#   3. On each package's npm settings: Trusted Publisher → GitHub Actions →
+# JSR-style auto-publish: a version bump landing on main IS the release decision. Every push to
+# main runs a seconds-cheap probe comparing each package's version against the registry; if any is
+# missing, the full gate runs and the missing versions publish. No bump pending → everything
+# downstream skips. `workflow_dispatch` remains as a manual override / retry.
+#
+# One-time setup (already done for the 0.1.x bootstrap — kept for the record):
+#   1. npm org `zanzibar-ts` exists; packages first-published manually (trusted publishers can
+#      only be configured on packages that already exist).
+#   2. On each package's npm settings: Trusted Publisher → GitHub Actions →
 #      org `skmtc`, repo `zanzibar-ts`, workflow `release.yml` (allowed action: publish).
-#   4. The repo must be PUBLIC (provenance requires the Sigstore public log).
+#   3. The repo must be PUBLIC (provenance requires the Sigstore public log).
 #
 # Publishing is idempotent: a package whose current version already exists on the registry is
-# skipped, so a partially-failed run can simply be re-dispatched.
+# skipped, so a partially-failed run can simply be re-run.
 name: release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -29,8 +34,34 @@ concurrency:
   cancel-in-progress: false # never kill a half-finished publish
 
 jobs:
+  pending:
+    name: any version not on the registry?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      publish: ${{ steps.probe.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: probe
+        run: |
+          set -euo pipefail
+          publish=false
+          for dir in packages/model packages/testkit packages/core packages/dsl; do
+            name=$(node -p "require('./$dir/package.json').name")
+            version=$(node -p "require('./$dir/package.json').version")
+            if npm view "$name@$version" version > /dev/null 2>&1; then
+              echo "✓ $name@$version already on the registry"
+            else
+              echo "🆕 $name@$version pending"
+              publish=true
+            fi
+          done
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
   gate:
     name: release gate (full ci + live five-way + worker smoke)
+    needs: pending
+    if: needs.pending.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -54,7 +85,8 @@ jobs:
 
   publish:
     name: publish (npm trusted publishing + provenance)
-    needs: gate
+    needs: [pending, gate]
+    if: needs.pending.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
