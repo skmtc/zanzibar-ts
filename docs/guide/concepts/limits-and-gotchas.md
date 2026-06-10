@@ -13,7 +13,8 @@ is the reviewer-facing residual-risk register.)
   read is *at least as fresh as* a given write; there is no "read the graph as it was at token X" point-in-time
   mode. (A D1 bookmark is a lower bound, not a pinned version.)
 - **`listUsers` v1 enumerates concrete users of one type.** You ask "which `user`s hold this relation?"; you
-  cannot (yet) filter by a *userset* type (`group#member`) or a wildcard. Those are fenced.
+  cannot (yet) filter by a *userset* type (`group#member`) or a wildcard. That is a v1 feature limit — not one
+  of the assurance fences below.
 - **The condition language is a bounded CEL subset.** No member access (`request.x`), macros, regex, or
   list/map membership — see [caveats & ABAC](./caveats-abac.md). An out-of-subset condition is **rejected when
   the model is built**, not silently mis-evaluated.
@@ -28,6 +29,13 @@ where assurance rests most on judgement, so it is where a bug report is most val
 - **Cyclic schemas** (a relation defined in terms of itself across types).
 - **Cyclic membership data** (a tuple graph with a loop — e.g. `group:a#member @ group:b#member` and back).
 - **Wildcard × exclusion** (`[user:*]` combined with a `butNot`).
+- **Model-evolution narrowing** (tuples orphaned by storing a narrower model — the read-time behaviour
+  described [below](#narrowing-a-model-orphans-tuples-read-time-type-restrictions)). Also excluded from the
+  SpiceDB leg, but unlike the other three it is additionally confirmed against **live OpenFGA**, so its
+  residual risk is the lowest of the four.
+
+(The same four-fence list appears in [`TRUST.md`](../../../TRUST.md)'s residual-risk register — that page is
+the canonical statement of what each fence's assurance rests on.)
 
 The evaluator is *sound* on cycles by construction (a cut cycle resolves to **deny**, never an over-grant —
 the engine's cycle-soundness rule), so these are correctness-of-the-exact-answer fences, not safety holes.

@@ -188,11 +188,11 @@
     "publish:dry": "pnpm publish --dry-run --no-git-checks"
   },
   "dependencies": {
-    "@marcbachmann/cel-js": "^7.0.0",
     "@zanzibar-ts/model": "workspace:*",
     "ts-pattern": "^5.9.0"
   },
   "devDependencies": {
+    "@marcbachmann/cel-js": "^7.0.0",
     "@zanzibar-ts/conformance": "workspace:*",
     "@zanzibar-ts/testkit": "workspace:*",
     "fast-check": "^3.23.1"

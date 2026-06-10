@@ -28,9 +28,12 @@ trust the checks.** Concretely:
   engines written by other teams, run live in CI. Agreement with them is the core correctness claim
   — an author (human or AI) cannot bias an oracle they didn't write.
 - **The harness is mechanically firewalled from the engine.** Nothing under
-  `packages/conformance/` may import the engine (enforced by a CI check that is itself proven to
-  trip); the reference evaluator interprets OpenFGA JSON independently rather than reusing engine
-  code, so a single shared mistake cannot silently satisfy both sides.
+  `packages/conformance/` may import the engine — enforced by a CI check
+  (`scripts/check-boundary.ts`, catching both the package-specifier and relative-path import
+  forms) that is itself proven to trip by a committed self-test
+  (`packages/conformance/boundary-tripwire.test.ts` plants a violation in each form and asserts
+  the check fails). The reference evaluator interprets OpenFGA JSON independently rather than
+  reusing engine code, so a single shared mistake cannot silently satisfy both sides.
 - **The suite is checked against sabotage.** Mutation testing plants deliberately-wrong engine
   variants and requires the corpus to catch every one — guarding against the classic AI failure
   mode of tests that mirror the implementation instead of constraining it.
@@ -70,8 +73,9 @@ core (C1–C11) is cross-checked against **five independent deciders** that must
 The Datalog oracle matters more than it looks: `ours` and `reference` share a top-down resolution
 strategy, so a misunderstanding baked into both would be invisible to a differential _between_ them.
 The bottom-up oracle resolves the same questions a completely different way — and it is exactly what
-caught a real over-grant bug (an exclusion reading a value poisoned by a cut cycle; see
-[§9.3a in `docs/08`](docs/08-testing-strategy.md)). Live OpenFGA then confirmed the fix.
+caught a real over-grant bug (an exclusion reading a value poisoned by a cut cycle; the fix and its
+regression suite live in `packages/core/eval/check.ts` + `packages/core/eval/memo-cycle.test.ts` +
+`packages/core/eval/exclusion-recursion.test.ts`). Live OpenFGA then confirmed the fix.
 
 This runs two ways:
 
@@ -94,13 +98,21 @@ A differential only checks the inputs you feed it. These techniques attack the g
 - **Stateful / model-based testing** — random write/delete/check histories, catching bugs that only
   appear across mutations.
 - **Coverage-guided fuzzing** (Jazzer.js / libFuzzer) over `buildModel` and the evaluator — which
-  found and fixed a stack-overflow DoS in the model builder ([§9.20a](docs/08-testing-strategy.md)).
+  found and fixed a stack-overflow DoS in the model builder (regression pinned in
+  `packages/core/model/build.test.ts`; the original crash artifact is committed under `apps/fuzz/`).
 - **Mutation testing** — deliberately broken engine variants must be _caught_ by the suite, proving
   the corpus actually discriminates a wrong engine from a right one.
 - **From-spec truth tables** for the conditions (CEL) evaluator, plus a differential against an
-  independent CEL engine and live OpenFGA's `cel-go` — a triple oracle for the ABAC layer.
-- **SAST + supply-chain** — Semgrep project-invariant rules (no `eval`, no unsafe casts), an OSV.dev
-  dependency scan, and CodeQL in CI.
+  independent CEL engine and live OpenFGA's `cel-go` — a triple oracle for the ABAC layer. Worth
+  stating plainly: the conditions evaluator is a **hand-rolled, AI-written lexer/parser/tree-walker**
+  (`packages/core/eval/cel/`) — a bespoke language implementation, classically the highest-risk
+  component class — which is exactly why it gets a triple oracle, a deliberately bounded grammar,
+  and fail-closed type handling rather than ordinary unit tests. The independent CEL engine used as
+  an oracle is a dev-only dependency, never shipped.
+- **SAST + supply-chain** — Semgrep project-invariant rules (no `eval`, no unsafe casts; run them
+  yourself: `pnpm sast`), an OSV.dev dependency scan (`pnpm audit:deps`), and CodeQL configured in
+  CI (it executes once the repo is public — GitHub code scanning does not run on a private repo
+  without Advanced Security, so today this leg is configured but dormant).
 
 ## What this has actually caught
 
@@ -129,6 +141,15 @@ Assurance includes stating what remains unproven:
   partly by engines we wrote. This is the top item on the assurance roadmap for exactly that reason.
 - **Test infrastructure is code too.** The runner, comparator, generators, and oracles can harbour
   bugs; mutation testing and judge-equivalence laws bound this but do not eliminate it.
+- **The release channel is a single human.** The project has one maintainer, who directs the AI
+  author and controls the GitHub repo and (once published) the npm packages. There is no second
+  reviewer on the publish path, no signing/provenance story yet, and no organization behind it.
+  The plan for first publication is npm **trusted publishing with provenance attestations** from
+  the public CI (so a tarball is traceable to a public commit and workflow run), and a release is
+  cut only from a commit with a green live five-way (heavy-lane) run. Until that is real, the
+  honest guidance is: consume from a **pinned commit** of the public repo and build/pack yourself
+  — the verification program protects the code you can see, not a registry artifact you can't yet
+  trace.
 - **Correlated AI error.** The engine, the brute-force reference, the Datalog oracle, and the
   harness were all written by the same AI agent. A misunderstanding of the spec could in principle
   be baked into all of them consistently. The legs that are immune to this are the **live OpenFGA
@@ -148,5 +169,9 @@ Assurance includes stating what remains unproven:
   `publish --dry-run`, and coverage gates).
 - `pnpm oracles:up && pnpm test:differential` — the live five-way against real OpenFGA +
   SpiceDB (Docker).
+- `pnpm sast` and `pnpm audit:deps` — the Semgrep invariant rules and the OSV.dev dependency scan,
+  runnable locally.
 - Read [`docs/08-testing-strategy.md`](docs/08-testing-strategy.md) §9 — a bug-class → technique
-  grid built for a skeptical reviewer to walk.
+  grid built for a skeptical reviewer to walk. It is the _design-time_ audit artifact and parts of
+  its inventory lag what has since shipped (the banner at its top says what); where it and this
+  page disagree, this page plus the tests it cites are current.

@@ -61,6 +61,7 @@
       }
     },
     "onlyBuiltDependencies": [
+      "@jazzer.js/fuzzer",
       "esbuild",
       "workerd"
     ],

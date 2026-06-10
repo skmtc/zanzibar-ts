@@ -111,9 +111,6 @@ importers:
 
   packages/core:
     dependencies:
-      '@marcbachmann/cel-js':
-        specifier: ^7.0.0
-        version: 7.6.1
       '@zanzibar-ts/model':
         specifier: workspace:*
         version: link:../model
@@ -124,6 +121,9 @@ importers:
         specifier: '>=3'
         version: 4.1.8(@opentelemetry/api@1.9.1)(@types/node@25.9.2)(@vitest/coverage-v8@4.1.8)(vite@8.0.16(@types/node@25.9.2)(esbuild@0.28.0)(tsx@4.22.4)(yaml@2.9.0))
     devDependencies:
+      '@marcbachmann/cel-js':
+        specifier: ^7.0.0
+        version: 7.6.1
       '@zanzibar-ts/conformance':
         specifier: workspace:*
         version: link:../conformance

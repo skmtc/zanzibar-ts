@@ -44,9 +44,11 @@ In scope — the things this project treats as security bugs:
 Out of scope:
 
 - Issues in the read-only reference engines used only as test oracles (`../openfga`, `../spicedb`).
-- Behaviour in the **fenced classes** that is documented as intentional divergence (see
-  [`docs/guide/concepts/limits-and-gotchas.md`](docs/guide/concepts/limits-and-gotchas.md) and
-  `TRUST.md`).
+- **Divergence from SpiceDB** in the **fenced classes**, where it matches the documented behaviour
+  (see [`docs/guide/concepts/limits-and-gotchas.md`](docs/guide/concepts/limits-and-gotchas.md) and
+  `TRUST.md`). To be explicit: an **over-grant is always in scope**, fenced class or not — the
+  fences exclude an oracle, not the security bar; a fenced-class over-grant is in fact the
+  _highest-value_ report (it is where assurance rests most on judgement).
 - Denial of service from sending an unbounded request body to your own deployed Worker (rate-limit
   at your edge); the engine's own resolution is depth-bounded.
 - Exposure of an **unauthenticated deployment** of the reference Worker. It ships without auth by

@@ -1,5 +1,15 @@
 # Zanzibar-TS — Testing, Verification & Assurance Strategy
 
+> **Status update (2026-06-10, post-§17 replatform):** this document was written during Phases 8–9
+> and parts of its inventory now LAG the shipped suite. Items its grids still mark "proposed ◻"
+> that have SINCE SHIPPED: the OSV.dev supply-chain scan + Semgrep SAST (`security.yml`), the
+> shuffled-order gate (`pnpm test:shuffle`), the real-workerd Worker smoke (the `worker` CI job),
+> the buildModel DoS fuzz regression (`packages/core/model/build.test.ts` + `apps/fuzz/`), and the
+> listObjects-completeness law. The toolchain is now **Node/pnpm** — read any `deno task X` as
+> `pnpm X`. Where this document and [`TRUST.md`](../TRUST.md) disagree, TRUST.md (and the tests it
+> cites) is current; this file is kept as the design-time audit record. Internal `§N.n` numbers
+> reference the project's out-of-repo build tracker, not sections of this file.
+
 Status: **living document.** v1 is feature-complete and Phase 8 (correctness deepening) is done.
 This document exists to answer one question for a skeptical third party:
 
