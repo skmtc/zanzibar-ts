@@ -15,7 +15,7 @@ import type { D1Database } from '#store/d1.ts';
 import { formatModelId, type ModelStore, type StoredModel } from '#store/model-types.ts';
 
 /** The canonical schema. `store_id` leads the PK so version ids are per-store sequences (§13). Kept in sync
- * with migrations/0002_init_models.sql. */
+ * with apps/worker/migrations/0002_init_models.sql. */
 export const D1_MODELS_SCHEMA: string = `
 CREATE TABLE IF NOT EXISTS models (
   store_id TEXT NOT NULL,

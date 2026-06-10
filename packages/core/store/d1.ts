@@ -47,7 +47,7 @@ export interface D1Database extends D1Queryable {
  * indexes serve `objectRelationsFor` (reverse) and `objectsOfType`. `store_id` LEADS the PK + both indexes so
  * many tenants share one table without colliding (§13). `condition_name`/`condition_context` are VALUE columns
  * (NOT in the PK — the condition is an attribute of the tuple key, §15; empty-string = no condition / no
- * context). Kept in sync with migrations/0001. */
+ * context). Kept in sync with apps/worker/migrations/0001. */
 export const D1_SCHEMA: string = `
 CREATE TABLE IF NOT EXISTS tuples (
   store_id TEXT NOT NULL,

@@ -1,5 +1,5 @@
 # §10.6 — deploy config for the zanzibar-ts authorization Worker. The engine is bundled from
-# worker/src/index.ts (`deno task bundle:worker` → worker/dist/index.mjs); tuples persist in D1.
+# src/index.ts (`pnpm bundle:worker` → dist/index.mjs); tuples persist in D1.
 # `wrangler d1 migrations apply zts-tuples` applies migrations/0001_init_tuples.sql before first deploy.
 name = "zts-authz"
 main = "dist/index.mjs"
@@ -9,4 +9,4 @@ compatibility_date = "2024-09-23"
 binding = "DB"
 database_name = "zts-tuples"
 database_id = "PLACEHOLDER-set-by-wrangler-d1-create"
-migrations_dir = "../../migrations"
+# migrations live in ./migrations (wrangler's default — no migrations_dir override needed)

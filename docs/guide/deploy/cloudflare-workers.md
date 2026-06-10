@@ -35,15 +35,17 @@ compatibility_date = "2024-09-23"
 binding = "DB"                 # the Worker reads env.DB
 database_name = "zts-tuples"
 database_id = "<paste the id from `wrangler d1 create`>"
-migrations_dir = "../migrations"
 ```
 
 ## 3. Create the schema
 
-The schema lives in `migrations/0001_init_tuples.sql` (relationships) and `migrations/0002_init_models.sql`
-(versioned models). Both lead their primary key with `store_id` so many tenants share one database. Apply them:
+The schema lives in `apps/worker/migrations/0001_init_tuples.sql` (relationships) and
+`apps/worker/migrations/0002_init_models.sql`
+(versioned models). Both lead their primary key with `store_id` so many tenants share one database. Apply them
+from `apps/worker/` (where `wrangler.toml` lives):
 
 ```sh
+cd apps/worker
 wrangler d1 migrations apply zts-tuples            # local
 wrangler d1 migrations apply zts-tuples --remote   # production D1
 ```

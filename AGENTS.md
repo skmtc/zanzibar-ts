@@ -94,10 +94,10 @@ packages/core/         @zanzibar-ts/core        — the engine (mod.ts is the cu
 packages/conformance/  @zanzibar-ts/conformance — honest-oracle harness; MUST NOT import @zanzibar-ts/core
 packages/dsl/          @zanzibar-ts/dsl         — opt-in OpenFGA-DSL → model bridge (never in the core bundle)
 packages/testkit/      @zanzibar-ts/testkit     — internal @std/assert-compatible test asserts
-apps/worker/           Cloudflare Worker (HTTP over the engine + D1); bundled via esbuild
+apps/worker/           Cloudflare Worker (HTTP over the engine + D1); bundled via esbuild;
+                       owns the D1 deploy SQL (migrations/)
 apps/fuzz/             Jazzer.js/libFuzzer project (fuzzes the bundled engine artifact)
 apps/examples/         runnable example app (pnpm example) + the generated doc-tests
-migrations/   D1 deploy SQL (0001 tuples, 0002 models)
 docs/NN-*.md  the internal DESIGN NOTEBOOK (how the engine was built) — not user docs
 docs/guide/   the USER docs (tutorial/how-to/concepts/reference/deploy)
 ```
