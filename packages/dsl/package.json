@@ -41,7 +41,7 @@
   "scripts": {
     "build": "tsdown",
     "check": "tsc --noEmit",
-    "publish:dry": "pnpm publish --dry-run --no-git-checks"
+    "publish:dry": "pnpm publish --dry-run --no-git-checks && pnpm pack --out pack-check.tgz && publint run pack-check.tgz --strict && attw pack-check.tgz --profile esm-only && rm -f pack-check.tgz"
   },
   "dependencies": {
     "@openfga/sdk": "catalog:",

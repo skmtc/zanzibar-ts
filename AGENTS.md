@@ -93,7 +93,7 @@ packages/model/        @zanzibar-ts/model       — shared vocab (OpenFGA JSON t
 packages/core/         @zanzibar-ts/core        — the engine (mod.ts is the curated front door)
 packages/conformance/  @zanzibar-ts/conformance — honest-oracle harness; MUST NOT import @zanzibar-ts/core
 packages/dsl/          @zanzibar-ts/dsl         — opt-in OpenFGA-DSL → model bridge (never in the core bundle)
-packages/testkit/      @zanzibar-ts/testkit     — internal @std/assert-compatible test asserts
+packages/testkit/      @zanzibar-ts/testkit     — @std/assert-style asserts over node:assert (published)
 apps/worker/           Cloudflare Worker (HTTP over the engine + D1); bundled via esbuild;
                        owns the D1 deploy SQL (migrations/)
 apps/fuzz/             Jazzer.js/libFuzzer project (fuzzes the bundled engine artifact)
@@ -112,6 +112,8 @@ full rationale behind the invariants above.
 ### Publishing
 
 Packages publish to npm (`pnpm publish` per package after `pnpm build`), in dependency order
-**model → core → dsl** (`@zanzibar-ts/conformance` and `@zanzibar-ts/testkit` are internal and not published).
+**model → core → dsl** (plus the standalone `@zanzibar-ts/testkit`, which has no workspace deps and
+can publish in any order; `@zanzibar-ts/conformance` is internal and not published).
 `pnpm publish:dry` validates the publishable surface (publishConfig maps `exports` to `dist/`)
-without publishing; publint + attw run against the packed tarballs.
+without publishing — each publishable package's script also packs a tarball and runs
+**publint `--strict` + attw `--profile esm-only`** against it.

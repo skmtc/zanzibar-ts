@@ -1,6 +1,7 @@
 node_modules/
 dist/
 coverage/
+pack-check.tgz
 cov-conf/
 *.log
 .DS_Store

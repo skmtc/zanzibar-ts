@@ -14,6 +14,7 @@ const MARKDOWN = [
   'packages/core/README.md',
   'packages/dsl/README.md',
   'packages/model/README.md',
+  'packages/testkit/README.md',
   ...globSync('docs/guide/concepts/*.md'),
   ...globSync('docs/guide/recipes/*.md'),
   ...globSync('docs/guide/reference/*.md'),

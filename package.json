@@ -23,7 +23,7 @@
     "check:boundary": "node scripts/check-boundary.ts",
     "audit:deps": "node scripts/osv-scan.ts",
     "sast": "docker run --rm -v \"$PWD:/src\" -w /src semgrep/semgrep:latest semgrep scan --config .semgrep.yml --error",
-    "build": "turbo run build --filter @zanzibar-ts/model --filter @zanzibar-ts/core --filter @zanzibar-ts/dsl",
+    "build": "turbo run build --filter @zanzibar-ts/model --filter @zanzibar-ts/core --filter @zanzibar-ts/dsl --filter @zanzibar-ts/testkit",
     "publish:dry": "turbo run publish:dry",
     "cover": "rm -rf coverage && vitest run --project core --coverage.enabled --coverage.include 'packages/core/**' --coverage.reporter json-summary --coverage.reportsDirectory coverage",
     "cover:check": "node scripts/check-coverage.ts",
