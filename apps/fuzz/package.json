@@ -12,7 +12,7 @@
     "fuzz:evaluator": "mkdir -p corpus/evaluator && jazzer targets/evaluator.fuzz.mjs corpus/evaluator -- -max_total_time=30 -rss_limit_mb=4096"
   },
   "devDependencies": {
-    "@jazzer.js/core": "^2.1.0",
+    "@jazzer.js/core": "catalog:",
     "@zanzibar-ts/core": "workspace:*"
   }
 }

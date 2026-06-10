@@ -1,3 +1,31 @@
 packages:
   - apps/*
   - packages/*
+
+# Single source of truth for external dependency versions — manifests reference these via the
+# `catalog:` protocol (pnpm replaces it with the real range on publish/pack). The two @openfga/*
+# pins are EXACT on purpose: they form a coherent oracle set with the OpenFGA/SpiceDB server
+# versions in docker-compose.yml (CHECKLIST Issue P3) — bump them together, re-baking goldens.
+# (packages/core's `vitest: >=3` PEER range is intentionally NOT cataloged: it is a compatibility
+# statement to consumers, not a workspace tool version.)
+catalog:
+  '@arethetypeswrong/cli': ^0.18.3
+  '@cloudflare/vitest-pool-workers': ^0.16.14
+  '@jazzer.js/core': ^2.1.0
+  '@marcbachmann/cel-js': ^7.0.0
+  '@openfga/sdk': 0.9.6
+  '@openfga/syntax-transformer': 0.2.1
+  '@types/node': ^25.9.2
+  '@vitest/coverage-v8': ^4.1.8
+  esbuild: ^0.28.0
+  fast-check: ^3.23.1
+  oxfmt: ^0.54.0
+  oxlint: ^1.69.0
+  publint: ^0.3.21
+  ts-pattern: ^5.9.0
+  tsdown: ^0.22.2
+  tsx: ^4.22.4
+  turbo: ^2.9.17
+  typescript: ^6.0.3
+  vitest: ^4.1.8
+  yaml: ^2.9.0

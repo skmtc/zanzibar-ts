@@ -34,19 +34,19 @@
     "smoke": "turbo run smoke --filter @zanzibar-ts/worker"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.3",
-    "@types/node": "^25.9.2",
-    "@vitest/coverage-v8": "^4.1.8",
-    "esbuild": "^0.28.0",
-    "oxfmt": "^0.54.0",
-    "oxlint": "^1.69.0",
-    "publint": "^0.3.21",
-    "tsdown": "^0.22.2",
-    "tsx": "^4.22.4",
-    "turbo": "^2.9.17",
-    "typescript": "^6.0.3",
-    "vitest": "^4.1.8",
-    "yaml": "^2.9.0"
+    "@arethetypeswrong/cli": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "esbuild": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "publint": "catalog:",
+    "tsdown": "catalog:",
+    "tsx": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:"
   },
   "engines": {
     "node": ">=24"

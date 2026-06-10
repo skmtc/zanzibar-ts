@@ -49,11 +49,11 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@openfga/syntax-transformer": "0.2.1",
+    "@openfga/syntax-transformer": "catalog:",
     "@zanzibar-ts/model": "workspace:*",
-    "fast-check": "^3.23.1",
-    "ts-pattern": "^5.9.0",
-    "yaml": "^2.6.0"
+    "fast-check": "catalog:",
+    "ts-pattern": "catalog:",
+    "yaml": "catalog:"
   },
   "devDependencies": {
     "@zanzibar-ts/testkit": "workspace:*"

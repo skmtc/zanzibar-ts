@@ -189,13 +189,13 @@
   },
   "dependencies": {
     "@zanzibar-ts/model": "workspace:*",
-    "ts-pattern": "^5.9.0"
+    "ts-pattern": "catalog:"
   },
   "devDependencies": {
-    "@marcbachmann/cel-js": "^7.0.0",
+    "@marcbachmann/cel-js": "catalog:",
     "@zanzibar-ts/conformance": "workspace:*",
     "@zanzibar-ts/testkit": "workspace:*",
-    "fast-check": "^3.23.1"
+    "fast-check": "catalog:"
   },
   "peerDependencies": {
     "vitest": ">=3"

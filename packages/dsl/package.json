@@ -44,8 +44,8 @@
     "publish:dry": "pnpm publish --dry-run --no-git-checks"
   },
   "dependencies": {
-    "@openfga/sdk": "0.9.6",
-    "@openfga/syntax-transformer": "0.2.1",
+    "@openfga/sdk": "catalog:",
+    "@openfga/syntax-transformer": "catalog:",
     "@zanzibar-ts/core": "workspace:*",
     "@zanzibar-ts/model": "workspace:*"
   },

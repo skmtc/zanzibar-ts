@@ -13,7 +13,7 @@
     "@zanzibar-ts/core": "workspace:*"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.16.14",
-    "vitest": "^4.1.8"
+    "@cloudflare/vitest-pool-workers": "catalog:",
+    "vitest": "catalog:"
   }
 }

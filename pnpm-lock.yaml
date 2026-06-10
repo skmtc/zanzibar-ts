@@ -4,6 +4,69 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@arethetypeswrong/cli':
+      specifier: ^0.18.3
+      version: 0.18.3
+    '@cloudflare/vitest-pool-workers':
+      specifier: ^0.16.14
+      version: 0.16.14
+    '@jazzer.js/core':
+      specifier: ^2.1.0
+      version: 2.1.0
+    '@marcbachmann/cel-js':
+      specifier: ^7.0.0
+      version: 7.6.1
+    '@openfga/sdk':
+      specifier: 0.9.6
+      version: 0.9.6
+    '@openfga/syntax-transformer':
+      specifier: 0.2.1
+      version: 0.2.1
+    '@types/node':
+      specifier: ^25.9.2
+      version: 25.9.2
+    '@vitest/coverage-v8':
+      specifier: ^4.1.8
+      version: 4.1.8
+    esbuild:
+      specifier: ^0.28.0
+      version: 0.28.0
+    fast-check:
+      specifier: ^3.23.1
+      version: 3.23.2
+    oxfmt:
+      specifier: ^0.54.0
+      version: 0.54.0
+    oxlint:
+      specifier: ^1.69.0
+      version: 1.69.0
+    publint:
+      specifier: ^0.3.21
+      version: 0.3.21
+    ts-pattern:
+      specifier: ^5.9.0
+      version: 5.9.0
+    tsdown:
+      specifier: ^0.22.2
+      version: 0.22.2
+    tsx:
+      specifier: ^4.22.4
+      version: 4.22.4
+    turbo:
+      specifier: ^2.9.17
+      version: 2.9.17
+    typescript:
+      specifier: ^6.0.3
+      version: 6.0.3
+    vitest:
+      specifier: ^4.1.8
+      version: 4.1.8
+    yaml:
+      specifier: ^2.9.0
+      version: 2.9.0
+
 overrides:
   tar: ^7.5.1
 
@@ -14,43 +77,43 @@ importers:
   .:
     devDependencies:
       '@arethetypeswrong/cli':
-        specifier: ^0.18.3
+        specifier: 'catalog:'
         version: 0.18.3
       '@types/node':
-        specifier: ^25.9.2
+        specifier: 'catalog:'
         version: 25.9.2
       '@vitest/coverage-v8':
-        specifier: ^4.1.8
+        specifier: 'catalog:'
         version: 4.1.8(vitest@4.1.8)
       esbuild:
-        specifier: ^0.28.0
+        specifier: 'catalog:'
         version: 0.28.0
       oxfmt:
-        specifier: ^0.54.0
+        specifier: 'catalog:'
         version: 0.54.0
       oxlint:
-        specifier: ^1.69.0
+        specifier: 'catalog:'
         version: 1.69.0
       publint:
-        specifier: ^0.3.21
+        specifier: 'catalog:'
         version: 0.3.21
       tsdown:
-        specifier: ^0.22.2
+        specifier: 'catalog:'
         version: 0.22.2(@arethetypeswrong/core@0.18.3)(publint@0.3.21)(tsx@4.22.4)(typescript@6.0.3)
       tsx:
-        specifier: ^4.22.4
+        specifier: 'catalog:'
         version: 4.22.4
       turbo:
-        specifier: ^2.9.17
+        specifier: 'catalog:'
         version: 2.9.17
       typescript:
-        specifier: ^6.0.3
+        specifier: 'catalog:'
         version: 6.0.3
       vitest:
-        specifier: ^4.1.8
+        specifier: 'catalog:'
         version: 4.1.8(@opentelemetry/api@1.9.1)(@types/node@25.9.2)(@vitest/coverage-v8@4.1.8)(vite@8.0.16(@types/node@25.9.2)(esbuild@0.28.0)(tsx@4.22.4)(yaml@2.9.0))
       yaml:
-        specifier: ^2.9.0
+        specifier: 'catalog:'
         version: 2.9.0
 
   apps/examples:
@@ -71,7 +134,7 @@ importers:
   apps/fuzz:
     devDependencies:
       '@jazzer.js/core':
-        specifier: ^2.1.0
+        specifier: 'catalog:'
         version: 2.1.0
       '@zanzibar-ts/core':
         specifier: workspace:*
@@ -84,28 +147,28 @@ importers:
         version: link:../../packages/core
     devDependencies:
       '@cloudflare/vitest-pool-workers':
-        specifier: ^0.16.14
+        specifier: 'catalog:'
         version: 0.16.14(@vitest/runner@4.1.8)(@vitest/snapshot@4.1.8)(vitest@4.1.8)
       vitest:
-        specifier: ^4.1.8
+        specifier: 'catalog:'
         version: 4.1.8(@opentelemetry/api@1.9.1)(@types/node@25.9.2)(@vitest/coverage-v8@4.1.8)(vite@8.0.16(@types/node@25.9.2)(esbuild@0.28.0)(tsx@4.22.4)(yaml@2.9.0))
 
   packages/conformance:
     dependencies:
       '@openfga/syntax-transformer':
-        specifier: 0.2.1
+        specifier: 'catalog:'
         version: 0.2.1
       '@zanzibar-ts/model':
         specifier: workspace:*
         version: link:../model
       fast-check:
-        specifier: ^3.23.1
+        specifier: 'catalog:'
         version: 3.23.2
       ts-pattern:
-        specifier: ^5.9.0
+        specifier: 'catalog:'
         version: 5.9.0
       yaml:
-        specifier: ^2.6.0
+        specifier: 'catalog:'
         version: 2.9.0
     devDependencies:
       '@zanzibar-ts/testkit':
@@ -118,14 +181,14 @@ importers:
         specifier: workspace:*
         version: link:../model
       ts-pattern:
-        specifier: ^5.9.0
+        specifier: 'catalog:'
         version: 5.9.0
       vitest:
         specifier: '>=3'
         version: 4.1.8(@opentelemetry/api@1.9.1)(@types/node@25.9.2)(@vitest/coverage-v8@4.1.8)(vite@8.0.16(@types/node@25.9.2)(esbuild@0.28.0)(tsx@4.22.4)(yaml@2.9.0))
     devDependencies:
       '@marcbachmann/cel-js':
-        specifier: ^7.0.0
+        specifier: 'catalog:'
         version: 7.6.1
       '@zanzibar-ts/conformance':
         specifier: workspace:*
@@ -134,16 +197,16 @@ importers:
         specifier: workspace:*
         version: link:../testkit
       fast-check:
-        specifier: ^3.23.1
+        specifier: 'catalog:'
         version: 3.23.2
 
   packages/dsl:
     dependencies:
       '@openfga/sdk':
-        specifier: 0.9.6
+        specifier: 'catalog:'
         version: 0.9.6
       '@openfga/syntax-transformer':
-        specifier: 0.2.1
+        specifier: 'catalog:'
         version: 0.2.1
       '@zanzibar-ts/core':
         specifier: workspace:*
