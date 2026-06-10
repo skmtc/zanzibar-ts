@@ -8,7 +8,7 @@ services:
     image: openfga/openfga:${OPENFGA_VERSION:-v1.17.0}
     command: run # in-memory datastore (default) — fresh-store-per-case isolation lives in the driver
     ports:
-      - '8080:8080' # HTTP API (the @openfga/sdk talks to this)
+      - '8080:8080' # HTTP API (the no-SDK openfga driver talks to this via fetch)
       - '8081:8081' # gRPC
     healthcheck:
       test: ['CMD', '/usr/local/bin/grpc_health_probe', '-addr=localhost:8081']
