@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import type { TestSuite } from '#ir/types.ts';
 import importedJson from './imported.json' with { type: 'json' };
 import { ReferenceDriver } from '#driver/reference.ts';

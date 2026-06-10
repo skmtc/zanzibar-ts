@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import type { ExpandTree } from '#ir/types.ts';
 import type { EngineResult } from '#driver/types.ts';
 import { idSetsEqual, sortUnique } from '#normalize/order.ts';

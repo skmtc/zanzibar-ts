@@ -5,7 +5,7 @@
 // lanes prove the contract actually trips on a corrupted store.
 
 import { test } from 'vitest';
-import { assert, assertRejects } from '@zts/testkit';
+import { assert, assertRejects } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
 import type { ObjectRelation, TupleStore } from '#store/types.ts';

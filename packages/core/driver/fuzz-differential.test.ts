@@ -19,29 +19,29 @@
 // the SpiceDB cyclic / wildcard×exclusion classes in matrix §5). Cyclic-schema models are already fenced.
 
 import { test } from 'vitest';
-import { assert } from '@zts/testkit';
+import { assert } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import type {
   CheckAssertion,
   ListObjectsAssertion,
   Stage,
   TestSuite,
-} from '@zts/conformance/ir/types';
-import type { OpenFgaJsonModel, Tuple } from '@zts/conformance/ir/types';
+} from '@zanzibar-ts/conformance/ir/types';
+import type { OpenFgaJsonModel, Tuple } from '@zanzibar-ts/conformance/ir/types';
 import {
   arbRichScenario,
   arbScenario,
   arbTtuScenario,
-} from '@zts/conformance/generate/arbitraries';
-import { runDifferential } from '@zts/conformance/run/runner';
-import { ReferenceDriver } from '@zts/conformance/driver/reference';
-import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
-import { SpiceDbDriver } from '@zts/conformance/driver/spicedb';
-import { DatalogDriver } from '@zts/conformance/driver/datalog';
-import { hasSchemaCycle } from '@zts/conformance/ir/model-cycle';
-import { hasDataCycle } from '@zts/conformance/ir/data-cycle';
-import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
-import type { Driver } from '@zts/conformance/driver/types';
+} from '@zanzibar-ts/conformance/generate/arbitraries';
+import { runDifferential } from '@zanzibar-ts/conformance/run/runner';
+import { ReferenceDriver } from '@zanzibar-ts/conformance/driver/reference';
+import { OpenFgaDriver } from '@zanzibar-ts/conformance/driver/openfga';
+import { SpiceDbDriver } from '@zanzibar-ts/conformance/driver/spicedb';
+import { DatalogDriver } from '@zanzibar-ts/conformance/driver/datalog';
+import { hasSchemaCycle } from '@zanzibar-ts/conformance/ir/model-cycle';
+import { hasDataCycle } from '@zanzibar-ts/conformance/ir/data-cycle';
+import { oraclesEnabled } from '@zanzibar-ts/conformance/run/oracles-enabled';
+import type { Driver } from '@zanzibar-ts/conformance/driver/types';
 import { OursDriver } from '#driver/ours.ts';
 
 interface CheckQuery {

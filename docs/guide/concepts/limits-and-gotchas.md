@@ -1,6 +1,6 @@
 # Concept: limits & gotchas
 
-`@zts/core` is correctness-saturated on its common feature core, but — like any authorization engine — it has
+`@zanzibar-ts/core` is correctness-saturated on its common feature core, but — like any authorization engine — it has
 deliberate non-goals and a few behaviours that surprise newcomers. This page is the honest "what it won't do
 and what will trip you up" list. (It is the *user-facing* companion to [`TRUST.md`](../../../TRUST.md), which
 is the reviewer-facing residual-risk register.)
@@ -42,8 +42,8 @@ byte-identical fast path and the baked condition is **silently ignored** — the
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { condition, defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { condition, defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 const engine = createEngine(
   defineModel((t) => ({
@@ -72,7 +72,7 @@ assertEquals(
 
 To make it conditional, declare the conditioned type on the relation:
 `editor: t.assign(t.with('user', 'unexpired'))`. (OpenFGA *rejects* the conditioned write to an unconditioned
-relation at write time; `@zts/core` is more lenient at the model boundary and ignores it — the safe,
+relation at write time; `@zanzibar-ts/core` is more lenient at the model boundary and ignores it — the safe,
 never-over-reject direction.)
 
 ### Narrowing a model orphans tuples (read-time type restrictions)

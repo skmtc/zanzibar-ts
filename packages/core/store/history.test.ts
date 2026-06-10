@@ -9,15 +9,15 @@
 // forbids the engine RUNTIME from importing conformance, not the test suite. Offline; fast lane.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
-import type { OpenFgaJsonModel, Tuple } from '@zts/conformance/ir/types';
+import type { OpenFgaJsonModel, Tuple } from '@zanzibar-ts/conformance/ir/types';
 import {
   buildReferenceModel,
   check as referenceCheck,
   listObjects as referenceListObjects,
-} from '@zts/conformance/reference/evaluate';
-import { ReferenceStore } from '@zts/conformance/reference/store';
+} from '@zanzibar-ts/conformance/reference/evaluate';
+import { ReferenceStore } from '@zanzibar-ts/conformance/reference/store';
 import { parseObjectRef, parseSubject } from '#tuple/tuple.ts';
 import type { Tuple as CoreTuple } from '#tuple/types.ts';
 import { MemoryStore } from '#store/memory.ts';

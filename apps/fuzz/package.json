@@ -2,7 +2,7 @@
   "name": "zts-fuzz",
   "version": "0.0.0",
   "private": true,
-  "description": "§9.20 — coverage-guided (libFuzzer/Jazzer.js) fuzzing of the @zts/core bundle. Isolated Node project; not part of the Deno workspace.",
+  "description": "§9.20 — coverage-guided (libFuzzer/Jazzer.js) fuzzing of the @zanzibar-ts/core bundle. Isolated Node project; not part of the Deno workspace.",
   "type": "module",
   "scripts": {
     "build": "esbuild engine-entry.ts --bundle --format=esm --platform=neutral --main-fields=module,main --outfile=engine.mjs",
@@ -13,6 +13,6 @@
   },
   "devDependencies": {
     "@jazzer.js/core": "^2.1.0",
-    "@zts/core": "workspace:*"
+    "@zanzibar-ts/core": "workspace:*"
   }
 }

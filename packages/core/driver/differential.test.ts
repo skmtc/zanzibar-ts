@@ -3,25 +3,25 @@
 // live OpenFGA produced. Live (ORACLES=1): {reference, openfga, ours} must agree across every stream.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
-import type { TestSuite } from '@zts/conformance/ir/types';
-import type { BakedGoldens } from '@zts/conformance/golden/bake';
-import { commonCoreFixtures } from '@zts/conformance/fixtures/common-core';
-import { ttuFixtures } from '@zts/conformance/fixtures/ttu';
-import { curatedScenarios } from '@zts/conformance/corpus/curated';
-import { edgeCases } from '@zts/conformance/corpus/edge';
-import { runDifferential, runGolden } from '@zts/conformance/run/runner';
-import { ReferenceDriver } from '@zts/conformance/driver/reference';
-import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
-import { SpiceDbDriver } from '@zts/conformance/driver/spicedb';
-import { DatalogDriver } from '@zts/conformance/driver/datalog';
-import { hasSchemaCycle } from '@zts/conformance/ir/model-cycle';
-import { hasObjectDataCycle } from '@zts/conformance/ir/data-cycle';
-import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
-import type { OpenFgaJsonModel, TestCase } from '@zts/conformance/ir/types';
-import importedJson from '@zts/conformance/corpus/imported.json' with { type: 'json' };
-import goldenJson from '@zts/conformance/golden/common-core.golden.json' with { type: 'json' };
-import ttuGoldenJson from '@zts/conformance/golden/ttu.golden.json' with { type: 'json' };
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
+import type { TestSuite } from '@zanzibar-ts/conformance/ir/types';
+import type { BakedGoldens } from '@zanzibar-ts/conformance/golden/bake';
+import { commonCoreFixtures } from '@zanzibar-ts/conformance/fixtures/common-core';
+import { ttuFixtures } from '@zanzibar-ts/conformance/fixtures/ttu';
+import { curatedScenarios } from '@zanzibar-ts/conformance/corpus/curated';
+import { edgeCases } from '@zanzibar-ts/conformance/corpus/edge';
+import { runDifferential, runGolden } from '@zanzibar-ts/conformance/run/runner';
+import { ReferenceDriver } from '@zanzibar-ts/conformance/driver/reference';
+import { OpenFgaDriver } from '@zanzibar-ts/conformance/driver/openfga';
+import { SpiceDbDriver } from '@zanzibar-ts/conformance/driver/spicedb';
+import { DatalogDriver } from '@zanzibar-ts/conformance/driver/datalog';
+import { hasSchemaCycle } from '@zanzibar-ts/conformance/ir/model-cycle';
+import { hasObjectDataCycle } from '@zanzibar-ts/conformance/ir/data-cycle';
+import { oraclesEnabled } from '@zanzibar-ts/conformance/run/oracles-enabled';
+import type { OpenFgaJsonModel, TestCase } from '@zanzibar-ts/conformance/ir/types';
+import importedJson from '@zanzibar-ts/conformance/corpus/imported.json' with { type: 'json' };
+import goldenJson from '@zanzibar-ts/conformance/golden/common-core.golden.json' with { type: 'json' };
+import ttuGoldenJson from '@zanzibar-ts/conformance/golden/ttu.golden.json' with { type: 'json' };
 import { OursDriver } from '#driver/ours.ts';
 
 // `as` is fine in tests; both JSON blobs were produced by typed bakers/importers.

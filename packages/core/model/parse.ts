@@ -20,7 +20,7 @@ import type {
   OpenFgaTypeDefinition,
   OpenFgaTypeMetadata,
   OpenFgaUserset,
-} from '@zts/model/openfga-model';
+} from '@zanzibar-ts/model/openfga-model';
 import { err, ok, type Result } from '#result.ts';
 import { MAX_REWRITE_DEPTH, type ModelError } from '#model/build.ts';
 

@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import fc from 'fast-check';
-import { assert } from '@zts/testkit';
+import { assert } from '@zanzibar-ts/testkit';
 import type { TestSuite } from '#ir/types.ts';
 import { arbModel, arbScenario, buildModel } from '#generate/arbitraries.ts';
 import { validateAndLintSuite } from '#ir/scope-lint.ts';

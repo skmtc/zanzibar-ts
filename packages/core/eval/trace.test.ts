@@ -3,9 +3,9 @@
 // EXPONENTIAL without it linear in resolutions (the Workers CPU-budget safety net).
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
-import { curatedScenarios } from '@zts/conformance/corpus/curated';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '@zanzibar-ts/model/openfga-model';
+import { curatedScenarios } from '@zanzibar-ts/conformance/corpus/curated';
 import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';
 import { CollectingTracer } from '#eval/trace.ts';

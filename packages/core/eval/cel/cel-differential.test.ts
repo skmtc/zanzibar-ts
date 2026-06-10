@@ -14,7 +14,7 @@
 // here ours and cel-js agree by both erroring, the fail-closed direction).
 
 import { test } from 'vitest';
-import { assert } from '@zts/testkit';
+import { assert } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import { evaluate } from '@marcbachmann/cel-js';
 import { match } from 'ts-pattern';

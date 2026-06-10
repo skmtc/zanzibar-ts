@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
 import { SpiceDbDriver } from '#driver/spicedb.ts';
 import { runCoreContract } from '#driver/contract.ts';

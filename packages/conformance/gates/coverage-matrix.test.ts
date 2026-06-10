@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import type { ConstructTag } from '#ir/types.ts';
 import { cellIds, COVERAGE_CELLS } from '#gates/coverage-matrix.ts';
 

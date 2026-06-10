@@ -6,8 +6,8 @@
 // unaffected by (the absence/presence of) a context.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { buildModel } from '#model/build.ts';
 import { createEngine, type Engine } from '#engine.ts';
 

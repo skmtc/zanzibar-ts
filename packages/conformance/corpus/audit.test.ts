@@ -16,10 +16,10 @@
 // silently regress.
 
 import { test } from 'vitest';
-import { assert } from '@zts/testkit';
-import type { TestSuite } from '@zts/conformance/ir/types';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/conformance/ir/openfga-model';
-import importedJson from '@zts/conformance/corpus/imported.json' with { type: 'json' };
+import { assert } from '@zanzibar-ts/testkit';
+import type { TestSuite } from '@zanzibar-ts/conformance/ir/types';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '@zanzibar-ts/conformance/ir/openfga-model';
+import importedJson from '@zanzibar-ts/conformance/corpus/imported.json' with { type: 'json' };
 import { match, P } from 'ts-pattern';
 
 const imported = importedJson as unknown as TestSuite;

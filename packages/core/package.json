@@ -1,5 +1,5 @@
 {
-  "name": "@zts/core",
+  "name": "@zanzibar-ts/core",
   "version": "0.1.0",
   "license": "MIT",
   "files": [
@@ -167,12 +167,12 @@
   },
   "dependencies": {
     "@marcbachmann/cel-js": "^7.0.0",
-    "@zts/model": "workspace:*",
+    "@zanzibar-ts/model": "workspace:*",
     "ts-pattern": "^5.9.0"
   },
   "devDependencies": {
-    "@zts/conformance": "workspace:*",
-    "@zts/testkit": "workspace:*",
+    "@zanzibar-ts/conformance": "workspace:*",
+    "@zanzibar-ts/testkit": "workspace:*",
     "fast-check": "^3.23.1"
   },
   "peerDependencies": {

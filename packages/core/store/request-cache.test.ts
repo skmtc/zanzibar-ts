@@ -5,7 +5,7 @@
 // shared userset (`group:eng#member`) once across ALL candidates instead of once per candidate.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
 import { serializeObjectRef, subjectsEqual } from '#tuple/tuple.ts';
 import type { ObjectRelation, TupleStore } from '#store/types.ts';
@@ -13,7 +13,7 @@ import { MemoryStore } from '#store/memory.ts';
 import { RequestCache } from '#store/request-cache.ts';
 import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 
 const doc = (id: string): ObjectRef => ({ type: 'document', id });
 const user = (id: string): Subject => ({ kind: 'direct', type: 'user', id });

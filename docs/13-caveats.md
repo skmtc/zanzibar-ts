@@ -74,7 +74,7 @@ This is the dominant cost of the phase and the **primary fork** (below). Whateve
 
 ## Data-model changes (the ripple)
 
-1. **`@zts/model`** — `OpenFgaCondition` gains `parameters?: Record<string, ConditionParamType>` where
+1. **`@zanzibar-ts/model`** — `OpenFgaCondition` gains `parameters?: Record<string, ConditionParamType>` where
    `ConditionParamType = { type_name: string; generic_types?: ConditionParamType[] }` (`TYPE_NAME_INT`, …,
    `TYPE_NAME_LIST` with a generic). `parse.ts` (§12.2) extends `parseConditions` to read them.
 2. **Core `Tuple`** — gains `condition?: { name: string; context?: Record<string, unknown> }`. Ripples through
@@ -86,11 +86,11 @@ This is the dominant cost of the phase and the **primary fork** (below). Whateve
    and **contextual tuples**. Contextual tuples ride the existing per-request store seam (`RequestCache` /
    the §11 session): wrap the store in an overlay that adds the ephemeral tuples for the call's lifetime.
 5. **Error taxonomy** — a condition failure (missing/invalid param, CEL error) needs a category. **Fork:**
-   reuse `validation`, or add `condition_error` to the closed enum (`@zts/model/errors`).
+   reuse `validation`, or add `condition_error` to the closed enum (`@zanzibar-ts/model/errors`).
 
 ## Oracle strategy (the honest-oracle tension)
 
-The brute-force **reference** interprets the model *independently* of `@zts/core` — that is the boundary that
+The brute-force **reference** interprets the model *independently* of `@zanzibar-ts/core` — that is the boundary that
 makes `ours == reference` meaningful. But a second, independently-written CEL evaluator is a large duplicate
 effort for low marginal value (both would encode the same CEL spec). And **SpiceDB caveats are a different
 language** (not CEL) and **Datalog can't represent CEL** — both must be **fenced** from the caveat leg (matrix

@@ -6,11 +6,11 @@
 // D1-era enhancement; today the engine rethrows, which is still fail-closed.) Offline.
 
 import { test } from 'vitest';
-import { assert } from '@zts/testkit';
+import { assert } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
 import type { ObjectRelation, TupleStore } from '#store/types.ts';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { buildModel } from '#model/build.ts';
 import { MemoryStore } from '#store/memory.ts';
 import { createEngine, type TupleInput } from '#engine.ts';

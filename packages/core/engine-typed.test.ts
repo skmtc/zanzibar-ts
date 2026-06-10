@@ -4,7 +4,7 @@
 // `// @ts-expect-error` lines fail `deno check` if an invalid `(type, relation, subject-type)` ever compiles.
 
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
+import { assertEquals } from '@zanzibar-ts/testkit';
 import { defineModel } from '#model/define.ts';
 import { createEngine } from '#engine.ts';
 

@@ -6,10 +6,10 @@
 //       multi-type graphs, arrows, nested set-ops, intersection, difference, userset + wildcard
 //       restrictions, AND computed-userset cycles (the "potential loop" straddle §9.11 turns on). A
 //       generator that never emits these would make the acceptance differential vacuous.
-// Honest-oracle: imports only the generator + model types (no `@zts/core`).
+// Honest-oracle: imports only the generator + model types (no `@zanzibar-ts/core`).
 
 import { test } from 'vitest';
-import { assert } from '@zts/testkit';
+import { assert } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import { match, P } from 'ts-pattern';
 import {

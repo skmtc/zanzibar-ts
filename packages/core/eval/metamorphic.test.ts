@@ -8,24 +8,24 @@
 // This is a `core → conformance` import IN A TEST (the reference + the input generators) — allowed; the
 // honest-oracle boundary forbids the engine *runtime* from importing conformance, not the test suite.
 // It lives in `core/` rather than the CHECKLIST's suggested `conformance/properties/` BECAUSE it must
-// import `@zts/core` to exercise the engine, which the boundary grep (scripts/check-boundary.ts) forbids
+// import `@zanzibar-ts/core` to exercise the engine, which the boundary grep (scripts/check-boundary.ts) forbids
 // anywhere under `conformance/`. Offline, no Docker — wired into the fast lane.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import { match } from 'ts-pattern';
-import { arbScenario, arbTtuScenario, USERS } from '@zts/conformance/generate/arbitraries';
+import { arbScenario, arbTtuScenario, USERS } from '@zanzibar-ts/conformance/generate/arbitraries';
 import {
   buildReferenceModel,
   check as referenceCheck,
   expand as referenceExpand,
   listObjects as referenceListObjects,
-} from '@zts/conformance/reference/evaluate';
-import { ReferenceStore } from '@zts/conformance/reference/store';
-import { canonicalizeExpandTree } from '@zts/conformance/normalize/expand';
-import type { ExpandTree } from '@zts/model/expand-tree';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+} from '@zanzibar-ts/conformance/reference/evaluate';
+import { ReferenceStore } from '@zanzibar-ts/conformance/reference/store';
+import { canonicalizeExpandTree } from '@zanzibar-ts/conformance/normalize/expand';
+import type { ExpandTree } from '@zanzibar-ts/model/expand-tree';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';
 

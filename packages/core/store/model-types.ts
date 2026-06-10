@@ -4,7 +4,7 @@
 // Async by design (the same reason `TupleStore` is) so the in-memory impl and a D1 impl share one interface.
 // The store persists; it does NOT validate semantics — `buildModel` remains the semantic gate.
 
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 
 /** A stored model paired with its version id. */
 export interface StoredModel {

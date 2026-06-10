@@ -13,7 +13,7 @@
 // Re-record when the evaluator changes materially.
 
 import { bench } from 'vitest';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '@zanzibar-ts/model/openfga-model';
 import { buildModel } from '#model/build.ts';
 import { createEngine, type Engine, type TupleInput } from '#engine.ts';
 

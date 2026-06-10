@@ -1,15 +1,15 @@
 # Recipe: migrate an OpenFGA DSL model
 
 **Goal:** you already have an authorization model written in OpenFGA's DSL (the `model … schema 1.1 …` text)
-and you want to run it on `@zts/core` without rewriting it by hand.
+and you want to run it on `@zanzibar-ts/core` without rewriting it by hand.
 
-The optional **`@zts/dsl`** package lowers DSL text straight to a validated `@zts/core` model. It wraps
+The optional **`@zanzibar-ts/dsl`** package lowers DSL text straight to a validated `@zanzibar-ts/core` model. It wraps
 `@openfga/syntax-transformer`, so the parse is byte-faithful to what OpenFGA itself ingests.
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { modelFromDsl } from '@zts/dsl';
-import { createEngine } from '@zts/core';
+import { modelFromDsl } from '@zanzibar-ts/dsl';
+import { createEngine } from '@zanzibar-ts/core';
 
 // paste your existing OpenFGA DSL verbatim
 const model = modelFromDsl(`
@@ -45,17 +45,17 @@ without validating.
 
 ## Why this is a separate package
 
-`@zts/dsl` is **not** part of `@zts/core` and is never in its bundle — the syntax-transformer (and its OpenFGA
-SDK dependency) is large, and the edge bundle must stay small. Use `@zts/dsl` at build time, or once to port a
+`@zanzibar-ts/dsl` is **not** part of `@zanzibar-ts/core` and is never in its bundle — the syntax-transformer (and its OpenFGA
+SDK dependency) is large, and the edge bundle must stay small. Use `@zanzibar-ts/dsl` at build time, or once to port a
 model. For models authored fresh, prefer the typed
 [`defineModel` builder](../../../README.md#the-model) — it's checked by `tsc`, has no heavy dependency, and
 makes your queries [type-safe](../../../README.md#type-safety).
 
 ```sh
-npm install @zts/dsl @zts/core           # Node / Bun  (once published)
+npm install @zanzibar-ts/dsl @zanzibar-ts/core           # Node / Bun  (once published)
 ```
 
-> `@zts/dsl` bundles `@openfga/sdk` into its dependency closure (via a side-effect import) to work around an
+> `@zanzibar-ts/dsl` bundles `@openfga/sdk` into its dependency closure (via a side-effect import) to work around an
 > upstream bug: `@openfga/syntax-transformer` `require()`s the SDK internally but declares it in neither its
 > `dependencies` nor `peerDependencies`. So the install above is self-contained — no manual peer to add.
-> `@zts/dsl` is **pre-release and not yet on npm**; use it from a local checkout (`pnpm pack`) for now.
+> `@zanzibar-ts/dsl` is **pre-release and not yet on npm**; use it from a local checkout (`pnpm pack`) for now.

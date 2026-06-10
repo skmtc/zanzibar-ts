@@ -7,7 +7,7 @@
 // (+ SpiceDB) — no exclusion, so wildcard×exclusion stays out of scope (matrix §5).
 
 import { test } from 'vitest';
-import { assert } from '@zts/testkit';
+import { assert } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import type {
   CheckAssertion,
@@ -16,13 +16,13 @@ import type {
   Stage,
   TestSuite,
   Tuple,
-} from '@zts/conformance/ir/types';
-import { runDifferential } from '@zts/conformance/run/runner';
-import { ReferenceDriver } from '@zts/conformance/driver/reference';
-import { DatalogDriver } from '@zts/conformance/driver/datalog';
-import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
-import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
-import type { Driver } from '@zts/conformance/driver/types';
+} from '@zanzibar-ts/conformance/ir/types';
+import { runDifferential } from '@zanzibar-ts/conformance/run/runner';
+import { ReferenceDriver } from '@zanzibar-ts/conformance/driver/reference';
+import { DatalogDriver } from '@zanzibar-ts/conformance/driver/datalog';
+import { OpenFgaDriver } from '@zanzibar-ts/conformance/driver/openfga';
+import { oraclesEnabled } from '@zanzibar-ts/conformance/run/oracles-enabled';
+import type { Driver } from '@zanzibar-ts/conformance/driver/types';
 import { OursDriver } from '#driver/ours.ts';
 
 const userTypes = [

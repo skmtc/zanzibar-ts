@@ -1,23 +1,23 @@
 # AGENTS.md
 
-Orientation for AI agents — both those **using** `@zts/core` in an app and those **working on** this
+Orientation for AI agents — both those **using** `@zanzibar-ts/core` in an app and those **working on** this
 repo. (Conventions per [agents.md](https://agents.md).) The human entry point is
 [`README.md`](README.md); this file adds the context an agent needs to be productive and not violate
 the project's invariants.
 
-`@zts/core` is a TypeScript-native, Zanzibar-style **relationship-based authorization** (ReBAC)
+`@zanzibar-ts/core` is a TypeScript-native, Zanzibar-style **relationship-based authorization** (ReBAC)
 engine. It runs in-process (a check is a ~µs function call) and bundles small for Cloudflare Workers
 / the edge.
 
 ---
 
-## If you are USING `@zts/core` (building an app)
+## If you are USING `@zanzibar-ts/core` (building an app)
 
 Start at the [README quickstart](README.md), then the [recipes](docs/guide/recipes/) and
 [concepts](docs/guide/concepts/). **Every ` ```ts ` block in the docs is executed in CI**
 (`pnpm test:doc`), so copy them verbatim — they are verified-correct, not illustrative.
 
-Author models with the typed builder `defineModel` (from `@zts/core/model`) — `tsc` then checks your
+Author models with the typed builder `defineModel` (from `@zanzibar-ts/core/model`) — `tsc` then checks your
 queries against the schema. Decisions come back as a `Result` value (`{ ok: true, value }` /
 `{ ok: false, error }`).
 
@@ -57,7 +57,7 @@ Always get `pnpm verify` green before committing.
 
 ### Architecture invariants — do NOT violate
 
-- **Honest-oracle boundary:** nothing under `packages/conformance/` may import `@zts/core` (a CI grep,
+- **Honest-oracle boundary:** nothing under `packages/conformance/` may import `@zanzibar-ts/core` (a CI grep,
   `pnpm check:boundary`, enforces it). The only `core → conformance` bridge is the
   **ours-driver** (tests only). The reference / datalog / openfga / spicedb oracles are independent
   on purpose.
@@ -79,7 +79,7 @@ Always get `pnpm verify` green before committing.
   checks).
 - **Dispatch unions/`Result`s with `ts-pattern`** — `match(x).with(...).exhaustive()`, not
   `switch`/`if`-chains.
-- **pnpm workspace monorepo**, `@zts/*` scope, `#` subpath imports within a package, **no barrels** (except the one
+- **pnpm workspace monorepo**, `@zanzibar-ts/*` scope, `#` subpath imports within a package, **no barrels** (except the one
   sanctioned `packages/core/mod.ts` front door).
 - **Commits:** no `Co-Authored-By: Claude` trailer. Commit after each session/item with the gate
   green; **do not push unless asked.**
@@ -89,11 +89,11 @@ Always get `pnpm verify` green before committing.
 ### Where things live
 
 ```
-packages/model/        @zts/model       — shared vocab (OpenFGA JSON types, expand-tree, error categories)
-packages/core/         @zts/core        — the engine (mod.ts is the curated front door)
-packages/conformance/  @zts/conformance — honest-oracle harness; MUST NOT import @zts/core
-packages/dsl/          @zts/dsl         — opt-in OpenFGA-DSL → model bridge (never in the core bundle)
-packages/testkit/      @zts/testkit     — internal @std/assert-compatible test asserts
+packages/model/        @zanzibar-ts/model       — shared vocab (OpenFGA JSON types, expand-tree, error categories)
+packages/core/         @zanzibar-ts/core        — the engine (mod.ts is the curated front door)
+packages/conformance/  @zanzibar-ts/conformance — honest-oracle harness; MUST NOT import @zanzibar-ts/core
+packages/dsl/          @zanzibar-ts/dsl         — opt-in OpenFGA-DSL → model bridge (never in the core bundle)
+packages/testkit/      @zanzibar-ts/testkit     — internal @std/assert-compatible test asserts
 apps/worker/           Cloudflare Worker (HTTP over the engine + D1); bundled via esbuild
 apps/fuzz/             Jazzer.js/libFuzzer project (fuzzes the bundled engine artifact)
 apps/examples/         runnable example app (pnpm example) + the generated doc-tests
@@ -112,6 +112,6 @@ full rationale behind the invariants above.
 ### Publishing
 
 Packages publish to npm (`pnpm publish` per package after `pnpm build`), in dependency order
-**model → core → dsl** (`@zts/conformance` and `@zts/testkit` are internal and not published).
+**model → core → dsl** (`@zanzibar-ts/conformance` and `@zanzibar-ts/testkit` are internal and not published).
 `pnpm publish:dry` validates the publishable surface (publishConfig maps `exports` to `dist/`)
 without publishing; publint + attw run against the packed tarballs.

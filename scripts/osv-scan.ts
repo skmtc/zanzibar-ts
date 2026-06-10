@@ -3,7 +3,7 @@
 // npm dependency (direct + transitive). It needs only network access (the `security.yml` CI lane).
 // Exit 1 on any known vulnerability ⇒ a vulnerable dependency fails the build.
 //
-// Workspace-internal packages (`@zts/*`) never appear under `packages:` (they live under `importers:`),
+// Workspace-internal packages (`@zanzibar-ts/*`) never appear under `packages:` (they live under `importers:`),
 // so the scan covers exactly the third-party npm surface. An accepted/triaged advisory can be
 // allow-listed in IGNORE.
 

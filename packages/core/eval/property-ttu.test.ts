@@ -3,17 +3,17 @@
 // C9/C10 arrow model. Reference resolves the arrow independently (string-based); ours via the engine.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
-import { arbTtuScenario } from '@zts/conformance/generate/arbitraries';
+import { arbTtuScenario } from '@zanzibar-ts/conformance/generate/arbitraries';
 import {
   buildReferenceModel,
   check as referenceCheck,
   expand as referenceExpand,
   listObjects as referenceListObjects,
-} from '@zts/conformance/reference/evaluate';
-import { ReferenceStore } from '@zts/conformance/reference/store';
-import { expandTreesEqual } from '@zts/conformance/normalize/expand';
+} from '@zanzibar-ts/conformance/reference/evaluate';
+import { ReferenceStore } from '@zanzibar-ts/conformance/reference/store';
+import { expandTreesEqual } from '@zanzibar-ts/conformance/normalize/expand';
 import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';
 

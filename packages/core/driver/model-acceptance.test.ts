@@ -19,7 +19,7 @@
 // differential itself is ORACLES-gated (live OpenFGA), inert in the fast lane.
 
 import { test } from 'vitest';
-import { assert } from '@zts/testkit';
+import { assert } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import { buildModel } from '#model/build.ts';
 import {
@@ -28,10 +28,10 @@ import {
   DEFECTS,
   hasArrowAnywhere,
   hasDependencyCycleAnywhere,
-} from '@zts/conformance/generate/model-graph';
-import type { OpenFgaJsonModel } from '@zts/conformance/ir/openfga-model';
-import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
-import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
+} from '@zanzibar-ts/conformance/generate/model-graph';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/conformance/ir/openfga-model';
+import { OpenFgaDriver } from '@zanzibar-ts/conformance/driver/openfga';
+import { oraclesEnabled } from '@zanzibar-ts/conformance/run/oracles-enabled';
 
 const oursAccepts = (model: OpenFgaJsonModel): boolean => buildModel(model).ok;
 

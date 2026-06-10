@@ -2,7 +2,7 @@
 
 The uniform contract every engine and oracle implements, so the differential runner is
 engine-agnostic. Implemented by: the in-process **reference-driver** and **openfga-driver** (Phase 1),
-the **ours-driver** (Phase 3 — the single allowed `@zts/core → @zts/conformance` bridge), and the
+the **ours-driver** (Phase 3 — the single allowed `@zanzibar-ts/core → @zanzibar-ts/conformance` bridge), and the
 **spicedb-driver** (Phase 5). Types: `conformance/driver/types.ts`.
 
 This is `CHECKLIST.md §0.3`. It depends on the IR result types (`TriState`, `ExpandTree`,

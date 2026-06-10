@@ -5,14 +5,14 @@
 // consistency plumbing is proven backend-uniform offline (no Workers / Miniflare).
 
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
+import { assertEquals } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import { buildModel } from '#model/build.ts';
 import { createEngine, type Engine } from '#engine.ts';
 import { MemoryStore } from '#store/memory.ts';
 import { D1Store } from '#store/d1.ts';
 import { makeSqliteD1 } from '#store/d1-sqlite.ts';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 
 const MODEL: OpenFgaJsonModel = {
   schema_version: '1.1',

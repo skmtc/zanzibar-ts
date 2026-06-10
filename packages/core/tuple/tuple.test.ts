@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import type { Subject, Tuple } from '#tuple/types.ts';
 import {

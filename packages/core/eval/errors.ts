@@ -3,7 +3,7 @@
 // reference oracle's `ReferenceEvalError` shape independently. `category` maps to the tri-state
 // `error` (docs/05 §6); the message is diagnostic.
 
-import type { ErrorCategory } from '@zts/model/errors';
+import type { ErrorCategory } from '@zanzibar-ts/model/errors';
 
 export class EvalError extends Error {
   readonly category: ErrorCategory;

@@ -3,7 +3,7 @@
 Plain ReBAC answers "is there a relationship?" Sometimes the answer also depends on *request data*: access only
 during business hours, only below a spending limit, only from a given region, only until a deadline. A
 **condition** (OpenFGA calls it a caveat) attaches such a rule to a grant, turning a static edge into one that
-holds only when an expression is true. This is `@zts/core`'s **ABAC** layer.
+holds only when an expression is true. This is `@zanzibar-ts/core`'s **ABAC** layer.
 
 For the hands-on version see the [time-bound access recipe](../recipes/time-bound-access.md); this page
 explains the model, the language, and the trust story.
@@ -17,8 +17,8 @@ filled from two places — values **baked into the tuple** at write time, and va
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { condition, defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { condition, defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 const authz = defineModel((t) => ({
   user: t.type(),

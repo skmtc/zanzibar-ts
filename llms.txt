@@ -1,4 +1,4 @@
-# @zts/core
+# @zanzibar-ts/core
 
 > A TypeScript-native, Zanzibar-style relationship-based authorization (ReBAC) engine. You describe a
 > permission model, store relationships (tuples), and ask check / list questions. It runs in-process — a
@@ -7,7 +7,7 @@
 
 Key facts an agent should hold while using this library:
 
-- Author models with `defineModel((t) => …)` from `@zts/core/model`; `createEngine(model)` returns a
+- Author models with `defineModel((t) => …)` from `@zanzibar-ts/core/model`; `createEngine(model)` returns a
   schema-typed engine. A decision is a `Result` VALUE — `{ ok: true, value }` (allow/deny) or
   `{ ok: false, error }` (an error category) — `check` never throws for a decision.
 - Reads (`check`/`listObjects`/`listUsers`/`expand`/`explain`) return a `Result`; `write`/`delete` THROW on a
@@ -29,7 +29,7 @@ Key facts an agent should hold while using this library:
 - [Time-bound access](docs/guide/recipes/time-bound-access.md): expiring grants with a CEL condition; the `condition_error` case.
 - [Write tuples on resource create](docs/guide/recipes/write-on-resource-create.md): keep the authz graph in sync with your domain.
 - [Multi-tenant isolation](docs/guide/recipes/multi-tenant-isolation.md): engine-per-tenant in-process, or shared-D1 partitioning by `storeId`.
-- [Migrate an OpenFGA DSL model](docs/guide/recipes/migrate-from-openfga-dsl.md): `@zts/dsl` lowers OpenFGA DSL text to a `@zts/core` model.
+- [Migrate an OpenFGA DSL model](docs/guide/recipes/migrate-from-openfga-dsl.md): `@zanzibar-ts/dsl` lowers OpenFGA DSL text to a `@zanzibar-ts/core` model.
 
 ## Reference
 

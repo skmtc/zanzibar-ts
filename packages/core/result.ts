@@ -1,4 +1,4 @@
-// `Result<T, E>` — the value-not-exception channel used across `@zts/core` for outcomes that callers
+// `Result<T, E>` — the value-not-exception channel used across `@zanzibar-ts/core` for outcomes that callers
 // must handle (model validation, parsing, evaluation errors). Genuine programming/transport faults
 // still throw; this type is for *expected* failure that is part of the contract (docs/07-engine-api).
 

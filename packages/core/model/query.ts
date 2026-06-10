@@ -2,7 +2,7 @@
 // relation's rewrite, surfacing the canonical `type_not_found` / `relation_not_found` categories as
 // values (the evaluator lifts them into its error channel).
 
-import type { ErrorCategory } from '@zts/model/errors';
+import type { ErrorCategory } from '@zanzibar-ts/model/errors';
 import { err, ok, type Result } from '#result.ts';
 import type { Model, RelationDef } from '#model/types.ts';
 

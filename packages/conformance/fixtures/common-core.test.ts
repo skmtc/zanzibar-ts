@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import { validateSuite } from '#ir/validate.ts';
 import { commonCoreFixtures } from '#fixtures/common-core.ts';
 

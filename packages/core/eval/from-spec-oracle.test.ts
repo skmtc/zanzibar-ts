@@ -17,12 +17,12 @@
 //     it and contributes nothing (false) — a direct grant on the same query still resolves true.
 
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
-import type { OpenFgaJsonModel, TestSuite } from '@zts/conformance/ir/types';
-import { runGolden } from '@zts/conformance/run/runner';
-import { ReferenceDriver } from '@zts/conformance/driver/reference';
-import { DatalogDriver } from '@zts/conformance/driver/datalog';
-import type { Driver } from '@zts/conformance/driver/types';
+import { assertEquals } from '@zanzibar-ts/testkit';
+import type { OpenFgaJsonModel, TestSuite } from '@zanzibar-ts/conformance/ir/types';
+import { runGolden } from '@zanzibar-ts/conformance/run/runner';
+import { ReferenceDriver } from '@zanzibar-ts/conformance/driver/reference';
+import { DatalogDriver } from '@zanzibar-ts/conformance/driver/datalog';
+import type { Driver } from '@zanzibar-ts/conformance/driver/types';
 import { OursDriver } from '#driver/ours.ts';
 
 type EngineName = 'ours' | 'reference' | 'datalog';

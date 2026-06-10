@@ -3,7 +3,7 @@
 // the engine-level round-trip + monotonicity laws live in `engine-consistency.test.ts`.
 
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
+import { assertEquals } from '@zanzibar-ts/testkit';
 import type { ObjectRef, Tuple } from '#tuple/types.ts';
 import { MemoryStore } from '#store/memory.ts';
 import { D1Store } from '#store/d1.ts';

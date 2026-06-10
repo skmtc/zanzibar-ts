@@ -5,7 +5,7 @@
 // whose rewrites nest the full operator set (union / intersection / difference) to a random depth,
 // computed-userset references (cycles included), arrow chains across types, and userset / wildcard
 // type-restrictions. It is the input to the §9.11 model-ACCEPTANCE differential and the §9.12 SMT search.
-// Honest-oracle: no `@zts/core` import (lives in conformance).
+// Honest-oracle: no `@zanzibar-ts/core` import (lives in conformance).
 //
 // "Valid" here means STRUCTURALLY COHERENT, not "semantically accepted":
 //   • every type-restriction names a DECLARED type (and, for usersets, a declared relation on it);

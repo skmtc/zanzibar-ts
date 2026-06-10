@@ -4,8 +4,8 @@
 // property.test.ts.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';
 import { MemoryStore } from '#store/memory.ts';

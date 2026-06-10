@@ -24,9 +24,9 @@ rules:
     languages: [typescript]
     severity: ERROR
     message: >
-      Honest-oracle boundary: nothing under conformance/ may import @zts/core. The only allowed
+      Honest-oracle boundary: nothing under conformance/ may import @zanzibar-ts/core. The only allowed
       core→conformance bridge is the ours-driver, which lives in core/. Backs up scripts/check-boundary.ts.
-    pattern-regex: from\s+['"]@zts/core(/|['"])
+    pattern-regex: from\s+['"]@zanzibar-ts/core(/|['"])
     paths:
       include: [packages/conformance]
 

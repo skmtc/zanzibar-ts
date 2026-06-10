@@ -12,8 +12,8 @@ never exist in the other, so a check can only ever see its own tenant's graph.
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 const authz = defineModel((t) => ({
   user: t.type(),
@@ -51,8 +51,8 @@ by construction — a tenant can neither read nor overwrite another's tuples, an
 are an independent sequence.
 
 ```ts ignore
-import { createEngine } from '@zts/core';
-import { D1Store } from '@zts/core/store/d1';
+import { createEngine } from '@zanzibar-ts/core';
+import { D1Store } from '@zanzibar-ts/core/store/d1';
 
 // `env.DB` is the D1 binding; the second argument is the tenant's storeId.
 function engineForTenant(env: { DB: D1Database }, tenantId: string) {

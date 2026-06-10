@@ -3,7 +3,7 @@
 // evaluation error to the Outcome error channel exactly like `check`.
 
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
+import { assertEquals } from '@zanzibar-ts/testkit';
 import { createEngine, formatExplanation } from '#mod.ts';
 import { condition, defineModel } from '#model/define.ts';
 

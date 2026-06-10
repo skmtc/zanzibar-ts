@@ -1,7 +1,7 @@
 ---
 name: zts-docs
 description: >-
-  Produce or refresh GREAT user-facing docs for @zts/core (this repo) by a reliable,
+  Produce or refresh GREAT user-facing docs for @zanzibar-ts/core (this repo) by a reliable,
   repeatable method — not by vibes. Use when writing/updating the README, quickstart,
   tutorials, how-to guides, conceptual explanation, or API reference; when a new feature
   needs documenting; or when docs have drifted from the code. Encodes Diátaxis structure,
@@ -11,7 +11,7 @@ description: >-
   produces docs that teach a USER how to use it).
 ---
 
-# zts-docs — a reliable method for great @zts/core docs
+# zts-docs — a reliable method for great @zanzibar-ts/core docs
 
 ## The core principle
 
@@ -104,8 +104,8 @@ explanation-mode: what's proven, against which oracles, how every release is gat
 
 - Toolchain Node/pnpm; user docs are markdown + JSDoc. `oxfmt` does not format `docs/`, so prose
   line-wrapping is manual there; code that runs under `pnpm test:doc` still must satisfy `tsc`.
-- The honest-oracle boundary (`conformance ⇏ @zts/core`) is a *code* invariant — it does NOT constrain docs;
-  docs may import and show the real `@zts/core` public API freely.
+- The honest-oracle boundary (`conformance ⇏ @zanzibar-ts/core`) is a *code* invariant — it does NOT constrain docs;
+  docs may import and show the real `@zanzibar-ts/core` public API freely.
 - Canonical demo model (exercises C2–C6 + C9): users → groups (nested) → folders → documents with
   `viewer = direct ∪ editor ∪ parent→viewer`. Reuse it across tutorial/how-to so readers build one mental model.
 - Commit docs with the feature they document; keep `RESUME.md`/`CHECKLIST.md` (in `zanzibar-root/`, uncommitted)

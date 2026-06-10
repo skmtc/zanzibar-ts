@@ -3,7 +3,7 @@
 // §9.19-style judge. The cel-js differential lives in `cel-differential.test.ts`; the live cel-go leg in 15.6.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import { evalCel, evalCondition, freeVariables, MAX_CEL_DEPTH, parseCel } from '#eval/cel/cel.ts';
 import type { CelValue } from '#eval/cel/cel.ts';
 import type { CelType } from '#model/types.ts';

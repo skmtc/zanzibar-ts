@@ -5,9 +5,9 @@
 // Worker's behaviour is invariant under the swap.
 
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
+import { assertEquals } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { runModelStoreContract } from '#store/model-contract.ts';
 import { MemoryModelStore } from '#store/model-memory.ts';
 import { D1ModelStore } from '#store/model-d1.ts';

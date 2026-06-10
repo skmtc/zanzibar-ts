@@ -4,7 +4,7 @@
 //   - golden:       one driver vs the IR's baked expectations (the no-Docker fast lane).
 //   - differential: cross-driver agreement (reference + openfga + … ); fenced cases are skipped.
 //
-// Lives in conformance (no @zts/core import).
+// Lives in conformance (no @zanzibar-ts/core import).
 
 import type { Driver } from '#driver/types.ts';
 import type {

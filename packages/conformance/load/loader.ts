@@ -1,7 +1,7 @@
 // Test-edge loader (CHECKLIST §1.2, docs/06-loader.md). The ONLY place DSL is parsed: lowers `{dsl}`
 // stage models to `{json}` via @openfga/syntax-transformer (so our test models are byte-faithful to
 // what OpenFGA ingests — verified by the round-trip test), then validation runs downstream.
-// Lives in conformance (no @zts/core import).
+// Lives in conformance (no @zanzibar-ts/core import).
 
 import * as syntaxTransformer from '@openfga/syntax-transformer';
 import { match, P } from 'ts-pattern';

@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
+import { assertEquals } from '@zanzibar-ts/testkit';
 import { OPENFGA_URL, oraclesEnabled } from '#run/oracles-enabled.ts';
 
 // Gated behind ORACLES=1 (`pnpm test:differential`) so the offline fast lane skips it.

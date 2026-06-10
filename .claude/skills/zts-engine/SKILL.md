@@ -1,7 +1,7 @@
 ---
 name: zts-engine
 description: >-
-  Method (not reference) for WORKING ON the @zts/core authorization engine in this repo. Use when editing
+  Method (not reference) for WORKING ON the @zanzibar-ts/core authorization engine in this repo. Use when editing
   `packages/core/` or `packages/conformance/`, diagnosing a wrong or surprising `check`/`listObjects`/`listUsers` result, chasing
   a differential mismatch ("ours != openfga/reference/datalog"), adding an engine capability (a store, a
   consistency/model/tenancy layer, a new query, conditions), running the oracle differential, or deciding
@@ -11,7 +11,7 @@ description: >-
   to `AGENTS.md` for the invariant list and the gate commands rather than repeating them.
 ---
 
-# zts-engine — a method for working on the @zts/core engine
+# zts-engine — a method for working on the @zanzibar-ts/core engine
 
 The engine is **correctness-saturated**: proven across the C1–C11 common core by a five-way differential
 (`reference == openfga == ours == spicedb == datalog`) plus property/exhaustive/stateful/fuzz/mutation testing.
@@ -92,10 +92,10 @@ class is still a real bug — validate it against the hand-derived spec, not aga
 - **Dispatch with `ts-pattern`** `match().with().exhaustive()` — not `switch`/`if`-chains. An exhaustive match
   over a closed union (e.g. `ErrorCategory`, a rewrite node) is the house style and catches a missed case at
   compile time.
-- **Honest-oracle boundary:** nothing under `packages/conformance/` may import `@zts/core` (`pnpm check:boundary`
+- **Honest-oracle boundary:** nothing under `packages/conformance/` may import `@zanzibar-ts/core` (`pnpm check:boundary`
   greps for it). The only `core → conformance` bridge is the ours-driver, in tests.
 - **Keep the core bundle small** (~29KB ships to the edge). Heavy deps (the OpenFGA syntax-transformer, cel-js)
-  are dev/test-only or live in the separate `@zts/dsl` package — never import them from `packages/core/`.
+  are dev/test-only or live in the separate `@zanzibar-ts/dsl` package — never import them from `packages/core/`.
 
 ## Before you commit
 

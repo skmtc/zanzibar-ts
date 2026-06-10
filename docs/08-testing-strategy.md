@@ -61,7 +61,7 @@ engine grew toward a suite that already passed. The techniques in play today:
 | 13 | **CPU-budget / step-count gate** (G6) | Memoization keeps an exponential-shaped DAG linear; depth cap holds | `core/perf.test.ts` | ✅ |
 | 14 | **Coverage gates** | G1 (C1–C11 construct cells), G3 (core branch ≥90%), conformance self-coverage (≥82%) | `conformance/gates/`, `scripts/check-*coverage.ts` | ✅ |
 | 15 | **Version matrix** | Drift across OpenFGA v1.16.1 / v1.17.0 / v1.17.1 | `.github/workflows/ci.yml`, `docker-compose.yml` | ✅ |
-| 16 | **Architecture / boundary enforcement** | The honest-oracle boundary (no `conformance → @zts/core`) | `scripts/check-boundary.ts` | ✅ |
+| 16 | **Architecture / boundary enforcement** | The honest-oracle boundary (no `conformance → @zanzibar-ts/core`) | `scripts/check-boundary.ts` | ✅ |
 | 17 | **Static checks** | `deno check` (+ `no-any` / `no-as` house rules), `deno lint`, `deno fmt`, `publish --dry-run` | `deno task verify` / `ci` | ✅ |
 | 18 | **Benchmark baseline** | Latency regressions | `core/bench/eval.bench.ts` | ✅ |
 | 19 | **Regression / G4 loop** (freeze every real divergence as a golden + mutant) | Permanent immunity to any bug ever found | process (no divergence found yet) | ✅ (latent) |

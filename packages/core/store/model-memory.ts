@@ -3,7 +3,7 @@
 // differential's left-hand side (the D1 impl, which DOES serialize to TEXT, must match it). Versions are kept
 // in insertion order; the id is a monotonic zero-padded sequence (`formatModelId`), so newest == last.
 
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { formatModelId, type ModelStore, type StoredModel } from '#store/model-types.ts';
 
 /** In-memory {@link ModelStore} holding typed models directly; the contract reference impl (§12.1). */

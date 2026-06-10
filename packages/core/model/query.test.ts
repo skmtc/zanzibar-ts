@@ -1,6 +1,6 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
-import { commonCoreFixtures } from '@zts/conformance/fixtures/common-core';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
+import { commonCoreFixtures } from '@zanzibar-ts/conformance/fixtures/common-core';
 import { buildModel } from '#model/build.ts';
 import { isAssignable, relationDef } from '#model/query.ts';
 

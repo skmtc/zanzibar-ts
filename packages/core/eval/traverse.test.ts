@@ -2,8 +2,8 @@
 // and memoization (proven via a store-access counter on a diamond graph). Fan-out parity too.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '@zanzibar-ts/model/openfga-model';
 import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
 import { serializeObjectRef } from '#tuple/tuple.ts';
 import { MemoryStore } from '#store/memory.ts';

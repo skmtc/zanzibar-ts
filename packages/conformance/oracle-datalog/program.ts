@@ -19,7 +19,7 @@
 // condition. OpenFGA rejects negation cycles, so a valid model always stratifies; an unstratifiable
 // model throws (surfaced as an oracle error, never a silent wrong answer).
 //
-// Honest-oracle boundary: lives in conformance, imports nothing from `@zts/core`. Trustworthy by
+// Honest-oracle boundary: lives in conformance, imports nothing from `@zanzibar-ts/core`. Trustworthy by
 // inspection — naive per-stratum fixpoint, sets only, no clever indexing.
 
 import { match, P } from 'ts-pattern';

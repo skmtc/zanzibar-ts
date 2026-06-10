@@ -6,7 +6,7 @@
 // unchanged — flags the behavioural drift. Regenerate intentionally with `deno task bake:trace`.
 
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
+import { assertEquals } from '@zanzibar-ts/testkit';
 import { CASES, computeTrace, type TraceSnapshot } from '#eval/trace-cases.ts';
 import goldenJson from '#eval/trace.golden.json' with { type: 'json' };
 

@@ -1,5 +1,5 @@
 {
-  "name": "@zts/testkit",
+  "name": "@zanzibar-ts/testkit",
   "version": "0.0.0",
   "private": true,
   "description": "Internal test assertions — the four `@std/assert` functions this repo uses, signature-compatible, over `node:assert/strict`. Test files only; never a runtime dependency.",

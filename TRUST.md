@@ -1,4 +1,4 @@
-# Can you trust `@zts/core`?
+# Can you trust `@zanzibar-ts/core`?
 
 An authorization engine is the one library where a bug is a security incident, not a bug report. A
 wrong `allow` is privilege escalation; a check that never terminates is a denial-of-service vector.
@@ -31,7 +31,7 @@ core (C1–C11) is cross-checked against **five independent deciders** that must
 
 | Decider       | What it is                                         | Why it's independent                                      |
 | ------------- | -------------------------------------------------- | --------------------------------------------------------- |
-| **ours**      | this engine (`@zts/core`)                          | the thing under test                                      |
+| **ours**      | this engine (`@zanzibar-ts/core`)                  | the thing under test                                      |
 | **reference** | a brute-force, trustworthy-by-inspection evaluator | written to be obviously correct, not fast                 |
 | **OpenFGA**   | the canonical Zanzibar implementation, run live    | a real external engine (the spec we match)                |
 | **SpiceDB**   | a second real external engine, run live            | a _different_ codebase and team                           |

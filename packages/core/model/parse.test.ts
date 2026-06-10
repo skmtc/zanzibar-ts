@@ -4,8 +4,8 @@
 // from `buildModel` (structurally-valid but semantically-broken parses OK yet fails to build).
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { parseOpenFgaModel } from '#model/parse.ts';
 import { buildModel } from '#model/build.ts';
 

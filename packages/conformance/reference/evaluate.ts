@@ -1,7 +1,7 @@
 // Brute-force reference evaluator (CHECKLIST §1.4). Interprets OpenFGA JSON DIRECTLY and naively —
 // no clever caching beyond a per-query memo for diamond correctness + cycle termination. Trustworthy
 // by inspection; it is the in-process oracle the real engine is property-tested against. Independent
-// of @zts/core (honest-oracle boundary). C1–C8 only; tuple-to-userset is Phase 4.
+// of @zanzibar-ts/core (honest-oracle boundary). C1–C8 only; tuple-to-userset is Phase 4.
 
 import { match, P } from 'ts-pattern';
 import type {
@@ -342,7 +342,7 @@ export function listObjects(
 }
 
 // listUsers (§14, docs/12) — the mirror of listObjects: candidate DIRECT subjects of `userType`, admitted iff
-// check is true. Interprets the model independently of @zts/core (honest-oracle boundary).
+// check is true. Interprets the model independently of @zanzibar-ts/core (honest-oracle boundary).
 export function listUsers(
   ctx: EvalCtx,
   request: { object: string; relation: string; userType: string },

@@ -10,7 +10,7 @@
     "smoke": "node d1-smoke.test.mjs"
   },
   "dependencies": {
-    "@zts/core": "workspace:*"
+    "@zanzibar-ts/core": "workspace:*"
   },
   "devDependencies": {
     "miniflare": "^4.20250906.0"

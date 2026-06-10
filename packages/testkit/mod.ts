@@ -1,4 +1,4 @@
-// @zts/testkit — the four `@std/assert` functions this repo uses, signature-compatible with
+// @zanzibar-ts/testkit — the four `@std/assert` functions this repo uses, signature-compatible with
 // `@std/assert` so the Deno→Node migration only rewrote import specifiers, not call sites.
 import { deepStrictEqual, fail, ok } from 'node:assert/strict';
 

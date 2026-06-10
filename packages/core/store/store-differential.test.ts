@@ -6,7 +6,7 @@
 // (an object leaves `objectsOfType` exactly when its last tuple is deleted — in BOTH stores).
 
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
+import { assertEquals } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
 import { serializeObjectRef, serializeSubject } from '#tuple/tuple.ts';

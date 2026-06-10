@@ -1,6 +1,6 @@
 # Security Policy
 
-`@zts/core` is an **authorization** engine: a bug here can be a privilege-escalation or
+`@zanzibar-ts/core` is an **authorization** engine: a bug here can be a privilege-escalation or
 information-disclosure vulnerability, not just a defect. Security reports are taken seriously and
 prioritized over feature work.
 
@@ -15,7 +15,7 @@ Instead, report it privately by email to *****REMOVED***** with:
   it should `deny` — or a non-termination / resource-exhaustion vector);
 - a minimal reproduction: the model (JSON or `defineModel` code), the tuples written, the query, the
   expected result, and the observed result;
-- the version (`@zts/core` `VERSION`) and runtime (Deno / Node / Workers).
+- the version (`@zanzibar-ts/core` `VERSION`) and runtime (Deno / Node / Workers).
 
 A minimal failing case as a differential against OpenFGA or SpiceDB is the single most useful thing
 you can include — it is exactly the shape the test suite consumes.

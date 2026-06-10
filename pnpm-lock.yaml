@@ -55,13 +55,13 @@ importers:
 
   apps/examples:
     dependencies:
-      '@zts/core':
+      '@zanzibar-ts/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@zts/dsl':
+      '@zanzibar-ts/dsl':
         specifier: workspace:*
         version: link:../../packages/dsl
-      '@zts/testkit':
+      '@zanzibar-ts/testkit':
         specifier: workspace:*
         version: link:../../packages/testkit
 
@@ -70,13 +70,13 @@ importers:
       '@jazzer.js/core':
         specifier: ^2.1.0
         version: 2.1.0
-      '@zts/core':
+      '@zanzibar-ts/core':
         specifier: workspace:*
         version: link:../../packages/core
 
   apps/worker:
     dependencies:
-      '@zts/core':
+      '@zanzibar-ts/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
@@ -89,7 +89,7 @@ importers:
       '@openfga/syntax-transformer':
         specifier: 0.2.1
         version: 0.2.1
-      '@zts/model':
+      '@zanzibar-ts/model':
         specifier: workspace:*
         version: link:../model
       fast-check:
@@ -102,7 +102,7 @@ importers:
         specifier: ^2.6.0
         version: 2.9.0
     devDependencies:
-      '@zts/testkit':
+      '@zanzibar-ts/testkit':
         specifier: workspace:*
         version: link:../testkit
 
@@ -111,7 +111,7 @@ importers:
       '@marcbachmann/cel-js':
         specifier: ^7.0.0
         version: 7.6.1
-      '@zts/model':
+      '@zanzibar-ts/model':
         specifier: workspace:*
         version: link:../model
       ts-pattern:
@@ -121,10 +121,10 @@ importers:
         specifier: '>=3'
         version: 4.1.8(@opentelemetry/api@1.9.1)(@types/node@25.9.2)(@vitest/coverage-v8@4.1.8)(vite@8.0.16(@types/node@25.9.2)(esbuild@0.28.0)(tsx@4.22.4)(yaml@2.9.0))
     devDependencies:
-      '@zts/conformance':
+      '@zanzibar-ts/conformance':
         specifier: workspace:*
         version: link:../conformance
-      '@zts/testkit':
+      '@zanzibar-ts/testkit':
         specifier: workspace:*
         version: link:../testkit
       fast-check:
@@ -139,14 +139,14 @@ importers:
       '@openfga/syntax-transformer':
         specifier: 0.2.1
         version: 0.2.1
-      '@zts/core':
+      '@zanzibar-ts/core':
         specifier: workspace:*
         version: link:../core
-      '@zts/model':
+      '@zanzibar-ts/model':
         specifier: workspace:*
         version: link:../model
     devDependencies:
-      '@zts/testkit':
+      '@zanzibar-ts/testkit':
         specifier: workspace:*
         version: link:../testkit
 

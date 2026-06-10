@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import type { OpenFgaJsonModel, TestCase, TestSuite } from '#ir/types.ts';
 import { lintScope } from '#ir/scope-lint.ts';
 import { commonCoreFixtures } from '#fixtures/common-core.ts';

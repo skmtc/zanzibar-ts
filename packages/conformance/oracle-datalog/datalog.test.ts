@@ -4,7 +4,7 @@
 // shared misunderstanding can't leak in. Constructs C1–C8 + the TTU arrow + stratification + errors.
 
 import { test } from 'vitest';
-import { assertEquals, assertThrows } from '@zts/testkit';
+import { assertEquals, assertThrows } from '@zanzibar-ts/testkit';
 import type { OpenFgaJsonModel, OpenFgaUserset } from '#ir/openfga-model.ts';
 import type { Tuple } from '#ir/types.ts';
 import { DatalogEvalError, DatalogProgram } from '#oracle-datalog/program.ts';

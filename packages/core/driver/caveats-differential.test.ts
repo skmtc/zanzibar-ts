@@ -9,12 +9,12 @@
 // participate in this differential.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import { match } from 'ts-pattern';
-import type { Driver } from '@zts/conformance/driver/types';
-import type { OpenFgaJsonModel, Tuple } from '@zts/conformance/ir/types';
-import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
-import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
+import type { Driver } from '@zanzibar-ts/conformance/driver/types';
+import type { OpenFgaJsonModel, Tuple } from '@zanzibar-ts/conformance/ir/types';
+import { OpenFgaDriver } from '@zanzibar-ts/conformance/driver/openfga';
+import { oraclesEnabled } from '@zanzibar-ts/conformance/run/oracles-enabled';
 import { OursDriver } from '#driver/ours.ts';
 
 type Ctx = Record<string, unknown>;

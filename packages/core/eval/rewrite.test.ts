@@ -2,8 +2,8 @@
 // rewrite over a minimal model so its truth table is asserted directly. TTU is Phase 4.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '@zanzibar-ts/model/openfga-model';
 import { buildModel } from '#model/build.ts';
 import { createEngine, type TupleInput } from '#engine.ts';
 

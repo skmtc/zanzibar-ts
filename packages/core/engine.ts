@@ -4,8 +4,8 @@
 // Genuine programming faults still throw. The string surface mirrors OpenFGA's external shape so the
 // conformance ours-driver is a thin rename adapter (the one allowed `core → conformance` bridge).
 
-import type { ErrorCategory } from '@zts/model/errors';
-import type { ExpandTree } from '@zts/model/expand-tree';
+import type { ErrorCategory } from '@zanzibar-ts/model/errors';
+import type { ExpandTree } from '@zanzibar-ts/model/expand-tree';
 import { err, ok, type Result } from '#result.ts';
 import type { Model } from '#model/types.ts';
 import type { AssignableOf, Schema, TypedModel } from '#model/define.ts';

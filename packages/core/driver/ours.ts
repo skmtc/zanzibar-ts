@@ -1,4 +1,4 @@
-// The ours-driver (CHECKLIST §3.7): a thin adapter from `@zts/core`'s engine to the conformance
+// The ours-driver (CHECKLIST §3.7): a thin adapter from `@zanzibar-ts/core`'s engine to the conformance
 // `Driver` interface. This is the SINGLE allowed `core → conformance` bridge (architecture invariant);
 // the engine itself stays conformance-agnostic. The runner drives {reference, openfga, ours} through
 // this to reach three-way agreement.
@@ -14,11 +14,11 @@ import type {
   ExpandRequest,
   ListObjectsRequest,
   ListUsersRequest,
-} from '@zts/conformance/driver/types';
-import type { Tuple } from '@zts/conformance/ir/types';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import type { ExpandTree } from '@zts/model/expand-tree';
-import type { ErrorCategory } from '@zts/model/errors';
+} from '@zanzibar-ts/conformance/driver/types';
+import type { Tuple } from '@zanzibar-ts/conformance/ir/types';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
+import type { ExpandTree } from '@zanzibar-ts/model/expand-tree';
+import type { ErrorCategory } from '@zanzibar-ts/model/errors';
 import { buildModel } from '#model/build.ts';
 import { createEngine, type Engine, type Outcome, type TupleInput } from '#engine.ts';
 import { MemoryStore } from '#store/memory.ts';

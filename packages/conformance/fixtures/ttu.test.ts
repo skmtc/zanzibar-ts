@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import type { TestSuite } from '#ir/types.ts';
 import { ttuFixtures } from '#fixtures/ttu.ts';
 import { validateAndLintSuite } from '#ir/scope-lint.ts';

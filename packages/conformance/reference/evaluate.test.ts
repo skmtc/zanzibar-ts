@@ -5,7 +5,7 @@
 // reference is validated against independent ground truth, not just against the engines it judges.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import type { OpenFgaJsonModel, Tuple } from '#ir/types.ts';
 import { buildReferenceModel, check, listObjects } from '#reference/evaluate.ts';
 import { ReferenceStore } from '#reference/store.ts';

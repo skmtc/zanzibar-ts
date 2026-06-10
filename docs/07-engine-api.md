@@ -1,4 +1,4 @@
-# `@zts/core` public API (finalized — Phase 3)
+# `@zanzibar-ts/core` public API (finalized — Phase 3)
 
 The engine's public surface — the actual *product*. Finalized in Phase 3 (`CHECKLIST §3.7`) now that
 the evaluator exists and is three-way green (`ours == openfga == reference`). It reads naturally for an
@@ -9,16 +9,16 @@ in-process embed (the eventual Workers target) while leaving room for an async s
 ## Shape
 
 ```ts
-// @zts/core/model/build
+// @zanzibar-ts/core/model/build
 function buildModel(json: OpenFgaJsonModel): Result<Model, ModelError>;
 
-// @zts/core/engine
+// @zanzibar-ts/core/engine
 function createEngine(model: Model, options?: EngineOptions): Engine;
 
 interface EngineOptions {
-  store?: TupleStore;   // defaults to an in-memory store (@zts/core/store/memory)
+  store?: TupleStore;   // defaults to an in-memory store (@zanzibar-ts/core/store/memory)
   maxDepth?: number;    // resolution depth cap; defaults to 25 (OpenFGA's documented default)
-  tracer?: Tracer;      // optional resolution-path recorder (@zts/core/eval/trace); off by default
+  tracer?: Tracer;      // optional resolution-path recorder (@zanzibar-ts/core/eval/trace); off by default
 }
 
 interface Engine {
@@ -40,7 +40,7 @@ interface ListObjectsRequest extends RequestContext { subject; type; relation }
 interface ListUsersRequest extends RequestContext { object; relation; userType }
 ```
 
-- **Consistency / zookies (Phase 11, `@zts/core/store/session`, `docs/09`):** `write`/`delete` return a
+- **Consistency / zookies (Phase 11, `@zanzibar-ts/core/store/session`, `docs/09`):** `write`/`delete` return a
   `ConsistencyToken` (an opaque freshness floor — the D1 Session bookmark / a zedtoken); the read methods
   accept an optional `Consistency` (`minimize-latency` (default) · `at-least-as-fresh(token)` ·
   `full-consistency`). Both are additive supersets — callers that ignore the return and omit the argument
@@ -48,7 +48,7 @@ interface ListUsersRequest extends RequestContext { object; relation; userType }
   `SessionStore` capability; a plain store (e.g. `MemoryStore`) is wrapped always-fresh, so the in-memory
   embed pays nothing.
 
-- **Conditions / caveats — ABAC (Phase 15, `@zts/core/eval/cel`, `docs/13`):** a tuple may be written `with`
+- **Conditions / caveats — ABAC (Phase 15, `@zanzibar-ts/core/eval/cel`, `docs/13`):** a tuple may be written `with`
   a CEL `condition` (`TupleInput.condition`); the read methods accept an optional per-request `context`
   (parameter values) and ephemeral `contextualTuples` (request-only tuples, never persisted, via a read-only
   overlay store). The condition is evaluated at the direct-grant leaf: true → grant, false → skip the tuple, a
@@ -60,7 +60,7 @@ interface ListUsersRequest extends RequestContext { object; relation; userType }
   store resolves immediately. (A sync fast path for the pure in-memory Workers embed is deferred; it
   was an open question and is not needed for correctness — the Phase 6 baseline shows single-digit-µs
   in-process checks, ample headroom, so the sync path stays unbuilt.)
-- **Optional eval trace** (`@zts/core/eval/trace`, Phase 6): pass a `CollectingTracer` to record the
+- **Optional eval trace** (`@zanzibar-ts/core/eval/trace`, Phase 6): pass a `CollectingTracer` to record the
   resolution path (each `(object, relation, subject)` sub-check, memo hits, cycle fences) + derived
   stats (`resolves`, `memoHits`, `maxDepth`, `hitRate`). Off by default; used for triaging differential
   mismatches and as the CPU-budget gate (resolution-step count is the deterministic work proxy). The
@@ -75,8 +75,8 @@ interface ListUsersRequest extends RequestContext { object; relation; userType }
 
 ## Resolved Phase-3 questions
 
-- **Shared types live in `@zts/model`** (a tiny third workspace package). It owns `OpenFgaJsonModel`
-  (input), `ExpandTree` (output), and `ErrorCategory`. Both `@zts/core` and `@zts/conformance` depend
+- **Shared types live in `@zanzibar-ts/model`** (a tiny third workspace package). It owns `OpenFgaJsonModel`
+  (input), `ExpandTree` (output), and `ErrorCategory`. Both `@zanzibar-ts/core` and `@zanzibar-ts/conformance` depend
   on it; conformance re-exports the moved types so its public surface is unchanged. This keeps the
   engine off conformance entirely (`core ⇏ conformance`) except the ours-driver — sharing a *structural
   type* is not sharing *logic*, so the honest-oracle boundary holds (the reference still interprets
@@ -84,14 +84,14 @@ interface ListUsersRequest extends RequestContext { object; relation; userType }
 - **Sync vs async check:** kept async (store-agnostic). No sync surface in v1.
 - **`exports` map (no barrel):** `./engine`, `./result`, `./order`, `./tuple/*`, `./model/*`,
   `./store/*`, `./eval/*`, `./driver/ours`. The model JSON / expand-tree / error types are imported
-  from `@zts/model`.
+  from `@zanzibar-ts/model`.
 
 ## Internal IR (matrix §1)
 
 `buildModel` lowers each OpenFGA relation to `{ name, assignableTypes, rewrite }` on a single canonical
 name (the SpiceDB relation/permission split is reconstructed internally, never surfaced). It validates
 dangling computed/type references and the assignable⇔`this` invariant, returning the first failure as a
-categorized `ModelError`. See `@zts/core/model/types`.
+categorized `ModelError`. See `@zanzibar-ts/core/model/types`.
 
 ## Evaluator (CHECKLIST §3.4–3.6)
 
@@ -105,6 +105,6 @@ candidate objects of the requested type for which `check` resolves true (so
 
 ## Relationship to the driver interface
 
-The conformance **`ours-driver`** (`@zts/core/driver/ours`) is the thin adapter from this API to the
+The conformance **`ours-driver`** (`@zanzibar-ts/core/driver/ours`) is the thin adapter from this API to the
 `Driver` interface (`docs/04`). It is the single allowed `core → conformance` bridge; this API itself
 stays conformance-agnostic.

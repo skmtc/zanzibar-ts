@@ -16,8 +16,8 @@ import type {
   OpenFgaRelationReference,
   OpenFgaTypeDefinition,
   OpenFgaUserset,
-} from '@zts/model/openfga-model';
-import type { ErrorCategory } from '@zts/model/errors';
+} from '@zanzibar-ts/model/openfga-model';
+import type { ErrorCategory } from '@zanzibar-ts/model/errors';
 import { buildModel } from '#model/build.ts';
 import type { CelType, Model } from '#model/types.ts';
 
@@ -401,8 +401,8 @@ export interface TypedModel<S extends Schema = Schema> extends Model {
  * @example
  * ```ts
  * import { deepStrictEqual as assertEquals } from 'node:assert/strict';
- * import { defineModel } from '@zts/core/model';
- * import { createEngine } from '@zts/core';
+ * import { defineModel } from '@zanzibar-ts/core/model';
+ * import { createEngine } from '@zanzibar-ts/core';
  *
  * const authz = defineModel((t) => ({
  *   user: t.type(),

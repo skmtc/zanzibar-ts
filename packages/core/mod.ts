@@ -1,5 +1,5 @@
 /**
- * `@zts/core` — a TypeScript-native, Zanzibar-style **relationship-based authorization** (ReBAC) engine.
+ * `@zanzibar-ts/core` — a TypeScript-native, Zanzibar-style **relationship-based authorization** (ReBAC) engine.
  *
  * It runs **in-process**: a check is a ~microsecond function call, not a network round-trip, and the engine
  * bundles to ~29KB for Cloudflare Workers and the edge. You describe a permission *model*, store
@@ -7,16 +7,16 @@
  * VALUES — a decision never throws, so "deny" and "couldn't decide" stay distinct.
  *
  * This module is the curated front door — the one sanctioned barrel (every other path is imported directly,
- * e.g. `@zts/core/store/d1` for the Cloudflare D1 store). The headline symbols are {@link buildModel}
+ * e.g. `@zanzibar-ts/core/store/d1` for the Cloudflare D1 store). The headline symbols are {@link buildModel}
  * (OpenFGA JSON → validated {@link Model}), {@link createEngine} ({@link Model} + store → {@link Engine}), and
  * the {@link MemoryStore} default backend; {@link parseOpenFgaModel} hardens an untrusted-JSON boundary. For
  * a TypeScript-native, type-safe authoring experience use the {@link defineModel} builder (also at
- * `@zts/core/model`), which makes `createEngine` return a schema-typed {@link TypedEngine}.
+ * `@zanzibar-ts/core/model`), which makes `createEngine` return a schema-typed {@link TypedEngine}.
  *
  * @example A nested-group grant, end to end (in-memory)
  * ```ts
  * import { deepStrictEqual as assertEquals } from 'node:assert/strict';
- * import { buildModel, createEngine } from '@zts/core';
+ * import { buildModel, createEngine } from '@zanzibar-ts/core';
  *
  * // viewer = anyone directly assigned, OR a member of an assigned group.
  * const built = buildModel({
@@ -92,7 +92,7 @@ export { buildModel, MAX_REWRITE_DEPTH } from '#model/build.ts';
 export type { ModelError } from '#model/build.ts';
 export { parseOpenFgaModel } from '#model/parse.ts';
 
-// The typed model builder (§16.2) — also at `@zts/core/model`; author models in TypeScript, no OpenFGA JSON.
+// The typed model builder (§16.2) — also at `@zanzibar-ts/core/model`; author models in TypeScript, no OpenFGA JSON.
 export { condition, defineModel, ModelDefinitionError } from '#model/define.ts';
 export type {
   AssignableOf,
@@ -121,7 +121,7 @@ export type {
 } from '#model/types.ts';
 export type { CelAst, CelBinaryOp, CelCallee, CelParseError, CelUnaryOp } from '#eval/cel/ast.ts';
 export type { CelValue } from '#eval/cel/value.ts';
-export type { ExpandTree } from '@zts/model/expand-tree';
+export type { ExpandTree } from '@zanzibar-ts/model/expand-tree';
 
 // --- OpenFGA JSON authorization-model format (the input to `buildModel`) --------------------------------
 export type {
@@ -139,12 +139,12 @@ export type {
   OpenFgaTypeMetadata,
   OpenFgaUnion,
   OpenFgaUserset,
-} from '@zts/model/openfga-model';
+} from '@zanzibar-ts/model/openfga-model';
 
 // --- Tuples ---------------------------------------------------------------------------------------------
 export type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
 
-// --- Stores (the in-memory default; D1 lives at `@zts/core/store/d1`) -----------------------------------
+// --- Stores (the in-memory default; D1 lives at `@zanzibar-ts/core/store/d1`) -----------------------------------
 export { MemoryStore } from '#store/memory.ts';
 export type { ObjectRelation, TupleStore } from '#store/types.ts';
 
@@ -164,7 +164,7 @@ export type { Explanation, TraceEvent, TraceKind, Tracer, TraceStats } from '#ev
 // --- Errors & Result ------------------------------------------------------------------------------------
 export { err, ok } from '#result.ts';
 export type { Result } from '#result.ts';
-export { ERROR_CATEGORIES } from '@zts/model/errors';
-export type { ErrorCategory } from '@zts/model/errors';
+export { ERROR_CATEGORIES } from '@zanzibar-ts/model/errors';
+export type { ErrorCategory } from '@zanzibar-ts/model/errors';
 
 export { VERSION } from '#version.ts';

@@ -5,7 +5,7 @@
 // real divergences pass agreement. These pin the algebraic laws with fast-check. Offline.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import type { EngineResult, ExpandMode } from '#driver/types.ts';
 import type { ErrorCategory } from '#normalize/errors.ts';

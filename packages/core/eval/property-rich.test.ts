@@ -8,15 +8,15 @@
 // forbids the engine RUNTIME from importing conformance, not the test suite. Offline; fast lane.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
-import { arbRichScenario } from '@zts/conformance/generate/arbitraries';
+import { arbRichScenario } from '@zanzibar-ts/conformance/generate/arbitraries';
 import {
   buildReferenceModel,
   check as referenceCheck,
   listObjects as referenceListObjects,
-} from '@zts/conformance/reference/evaluate';
-import { ReferenceStore } from '@zts/conformance/reference/store';
+} from '@zanzibar-ts/conformance/reference/evaluate';
+import { ReferenceStore } from '@zanzibar-ts/conformance/reference/store';
 import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';
 

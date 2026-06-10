@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
+import { assertEquals } from '@zanzibar-ts/testkit';
 import { parseObject, parseSubject } from '#ir/subject.ts';
 
 test('parseSubject: direct subject', () => {

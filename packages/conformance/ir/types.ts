@@ -70,7 +70,7 @@ export type ModelSource = { readonly json: OpenFgaJsonModel } | { readonly dsl: 
 // --- Tuples -------------------------------------------------------------------------------------
 
 /** A condition attached to a tuple (§15, docs/13): the named condition that must hold, plus an optional
- * partial `context` baked at write time. Independent of `@zts/core`'s `TupleCondition` (honest-oracle
+ * partial `context` baked at write time. Independent of `@zanzibar-ts/core`'s `TupleCondition` (honest-oracle
  * boundary) but structurally the same wire shape. */
 export interface TupleCondition {
   readonly name: string;
@@ -88,11 +88,11 @@ export interface Tuple {
 
 // --- Expand tree (canonical, order-independent at set nodes — docs/03 §5) -----------------------
 
-// The Expand userset tree now lives in the neutral `@zts/model` package (shared output vocabulary,
+// The Expand userset tree now lives in the neutral `@zanzibar-ts/model` package (shared output vocabulary,
 // like the input model JSON) so the engine and the oracle independently construct the same shape
 // without the engine depending on conformance. Re-exported here so existing `@/ir/types.ts` import
-// sites and the `@zts/conformance/ir/types` public export remain stable.
-import type { ExpandTree } from '@zts/model/expand-tree';
+// sites and the `@zanzibar-ts/conformance/ir/types` public export remain stable.
+import type { ExpandTree } from '@zanzibar-ts/model/expand-tree';
 export type { ExpandTree };
 
 // --- Assertions -------------------------------------------------------------------------------

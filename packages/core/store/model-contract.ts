@@ -5,7 +5,7 @@
 
 import { test } from 'vitest';
 import { deepStrictEqual as assertEquals, ok as assert } from 'node:assert/strict';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import type { ModelStore } from '#store/model-types.ts';
 
 /** A minimal but distinct valid model, parameterized by the relation name so versions differ observably. */

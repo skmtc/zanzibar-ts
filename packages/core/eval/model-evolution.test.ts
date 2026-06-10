@@ -5,8 +5,8 @@
 // and assert `this` resolution filters it against the CURRENT `assignableTypes`.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
-import type { OpenFgaJsonModel, OpenFgaRelationReference } from '@zts/model/openfga-model';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
+import type { OpenFgaJsonModel, OpenFgaRelationReference } from '@zanzibar-ts/model/openfga-model';
 import type { ObjectRef, Subject } from '#tuple/types.ts';
 import { buildModel } from '#model/build.ts';
 import { MemoryStore } from '#store/memory.ts';

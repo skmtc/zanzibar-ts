@@ -4,7 +4,7 @@
 // applied at compare time by the conformance side; here we just build the tree.
 
 import { match } from 'ts-pattern';
-import type { ExpandTree } from '@zts/model/expand-tree';
+import type { ExpandTree } from '@zanzibar-ts/model/expand-tree';
 import type { ObjectRef } from '#tuple/types.ts';
 import type { RewriteExpr } from '#model/types.ts';
 import { serializeObjectRef, serializeSubject } from '#tuple/tuple.ts';

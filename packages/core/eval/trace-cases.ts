@@ -2,7 +2,7 @@
 // the SAME canonical (model, tuples, query) set. A `TraceSnapshot` is the answer + memo stats + the ordered
 // resolution path — the path is the B6 signal ("right answer, wrong path").
 
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import type { TupleInput } from '#engine.ts';
 import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';

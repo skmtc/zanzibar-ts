@@ -1,13 +1,13 @@
-// CHECKLIST §16.5 — `@zts/dsl` lowers OpenFGA DSL to a `@zts/core` model. It must (1) produce a model
+// CHECKLIST §16.5 — `@zanzibar-ts/dsl` lowers OpenFGA DSL to a `@zanzibar-ts/core` model. It must (1) produce a model
 // behaviorally identical to the hand-written JSON, (2) be IR-equal to `buildModel(equivalent JSON)`, and
 // (3) throw a `DslError` with the right category on a syntactically- or semantically-invalid model.
 
 import { test } from 'vitest';
-import { assertEquals, assertThrows } from '@zts/testkit';
+import { assertEquals, assertThrows } from '@zanzibar-ts/testkit';
 import { DslError, dslToJson, modelFromDsl } from '#mod.ts';
-import { buildModel } from '@zts/core/model/build';
-import { createEngine } from '@zts/core';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import { buildModel } from '@zanzibar-ts/core/model/build';
+import { createEngine } from '@zanzibar-ts/core';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 
 const DSL = `
   model

@@ -1,7 +1,7 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
-import { commonCoreFixtures } from '@zts/conformance/fixtures/common-core';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
+import { commonCoreFixtures } from '@zanzibar-ts/conformance/fixtures/common-core';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { buildModel } from '#model/build.ts';
 import { relationDef } from '#model/query.ts';
 

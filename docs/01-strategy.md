@@ -149,7 +149,7 @@ The external engines then verify our *semantics* are right, not merely internall
 ## 5. Repo layout
 
 A **Deno workspace (monorepo)**, structured like the `@std` library — one config at the root, each
-unit is its own package with a scoped `@zts/*` name and an explicit `exports` map (no barrel
+unit is its own package with a scoped `@zanzibar-ts/*` name and an explicit `exports` map (no barrel
 `mod.ts` files; modules are exported individually for isolation + faster resolution).
 
 ```
@@ -158,16 +158,16 @@ zanzibar-root/
   docker-compose.yml                      # openfga + spicedb, for differential mode
   zanzibar-ts/                            # === workspace root (deno.json: workspace + shared tasks/deps) ===
     docs/
-    core/                                 # @zts/core  — the engine (+ brute-force reference evaluator)
-    conformance/                          # @zts/conformance — portable corpus (IR) + drivers + generators + normalizer
+    core/                                 # @zanzibar-ts/core  — the engine (+ brute-force reference evaluator)
+    conformance/                          # @zanzibar-ts/conformance — portable corpus (IR) + drivers + generators + normalizer
 ```
 
 Conventions (enforced project-wide):
 
 - **Imports:** absolute via each package's `@/` alias (`@/ir/types.ts`), never deep relative `../../`.
-  Cross-package uses the scoped name (`@zts/core`).
+  Cross-package uses the scoped name (`@zanzibar-ts/core`).
 - **No barrel files.** Public surface is the `exports` map in each package's `deno.json`.
-- **Honest-oracle boundary:** `@zts/conformance` **must not import `@zts/core`**, so the
+- **Honest-oracle boundary:** `@zanzibar-ts/conformance` **must not import `@zanzibar-ts/core`**, so the
   harness stays independent of the engine it tests. Separate packages make a violation a loud,
   explicit cross-package import (CI-greppable) rather than a quiet relative path.
 
@@ -227,7 +227,7 @@ persisted/derived split), already internalized**":
    self-authored reference shares our blind spots — so it's worth keeping, but not worth paying its
    (translator-heavy) cost before the core is proven. Still satisfies "oracle before implementation"
    (OpenFGA + reference are both built first).
-5. **The brute-force reference lives in `@zts/conformance`** and interprets OpenFGA JSON
+5. **The brute-force reference lives in `@zanzibar-ts/conformance`** and interprets OpenFGA JSON
    *independently* (it does not reuse core's model layer), so it stays an honest oracle. The **only**
    `core → conformance` bridge is the `ours-driver` adapter (in core). Dependency direction is
    strictly `core → conformance`; conformance never imports core.

@@ -1,6 +1,6 @@
 # Deploy to Cloudflare Workers + D1
 
-`@zts/core` is designed for the edge: the engine bundles small and runs in-process inside a Cloudflare Worker,
+`@zanzibar-ts/core` is designed for the edge: the engine bundles small and runs in-process inside a Cloudflare Worker,
 with relationships and models persisted in **D1** (Cloudflare's SQLite). This guide takes you from nothing to a
 deployed, multi-tenant authorization service with a versioned model and consistency tokens.
 

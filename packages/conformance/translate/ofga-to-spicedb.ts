@@ -5,7 +5,7 @@
 // driver's `writeTuples` must remap blended-name writes to `<name>_assigned` — so this module also
 // exposes the set of blended `type#relation` keys.
 //
-// Honest-oracle boundary: conformance-side; does NOT import `@zts/core`. Works on OpenFGA JSON directly.
+// Honest-oracle boundary: conformance-side; does NOT import `@zanzibar-ts/core`. Works on OpenFGA JSON directly.
 
 import { match, P } from 'ts-pattern';
 import type {

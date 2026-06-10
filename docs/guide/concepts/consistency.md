@@ -2,7 +2,7 @@
 
 Authorization data changes — you grant access, then immediately check it. On a single in-memory store that is
 trivially consistent. On a distributed, replicated store (Cloudflare D1), a read might hit a replica that
-hasn't yet seen your write. This page explains how `@zts/core` lets you choose, per read, how fresh the data
+hasn't yet seen your write. This page explains how `@zanzibar-ts/core` lets you choose, per read, how fresh the data
 must be — without forcing every check to pay for strong consistency.
 
 ## The problem: "new enemy" and stale reads
@@ -23,8 +23,8 @@ marker meaning "the graph at least this fresh." You round-trip it back into a la
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 const engine = createEngine(defineModel((t) => ({
   user: t.type(),
@@ -74,7 +74,7 @@ consistency.**
   write's token reflects that write.
 - **D1 store:** the token *is* a D1 [Session] bookmark. `minimize-latency` reads with no constraint,
   `at-least-as-fresh` opens the session at your bookmark, and `full-consistency` pins to the primary. D1's
-  read-replication and bookmarks do the actual work; `@zts/core` just maps the mode onto them.
+  read-replication and bookmarks do the actual work; `@zanzibar-ts/core` just maps the mode onto them.
 
 [Session]: https://developers.cloudflare.com/d1/best-practices/read-replication/
 

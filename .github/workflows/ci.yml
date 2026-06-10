@@ -36,7 +36,7 @@ jobs:
       - run: pnpm verify
       # §9.15: re-run the suite in shuffled order to catch inter-test coupling / hidden global state.
       - run: pnpm test:shuffle
-      # honest-oracle boundary: conformance/ must not import @zts/core.
+      # honest-oracle boundary: conformance/ must not import @zanzibar-ts/core.
       - run: pnpm check:boundary
       # packaging: build dist (tsdown) + npm publish dry-run + exports/types coherence.
       - run: pnpm build

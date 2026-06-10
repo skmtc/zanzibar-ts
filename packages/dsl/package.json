@@ -1,5 +1,5 @@
 {
-  "name": "@zts/dsl",
+  "name": "@zanzibar-ts/dsl",
   "version": "0.1.1",
   "license": "MIT",
   "files": [
@@ -28,10 +28,10 @@
   "dependencies": {
     "@openfga/sdk": "0.9.6",
     "@openfga/syntax-transformer": "0.2.1",
-    "@zts/core": "workspace:*",
-    "@zts/model": "workspace:*"
+    "@zanzibar-ts/core": "workspace:*",
+    "@zanzibar-ts/model": "workspace:*"
   },
   "devDependencies": {
-    "@zts/testkit": "workspace:*"
+    "@zanzibar-ts/testkit": "workspace:*"
   }
 }

@@ -3,7 +3,7 @@
 // zero-padded sequence ids sort lexicographically in creation order (what `list` newest-first relies on).
 
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
+import { assertEquals } from '@zanzibar-ts/testkit';
 import { runModelStoreContract } from '#store/model-contract.ts';
 import { MemoryModelStore } from '#store/model-memory.ts';
 import { formatModelId } from '#store/model-types.ts';

@@ -1,6 +1,6 @@
 // In-memory tuple store for the brute-force reference oracle (CHECKLIST §1.4).
 // Deliberately simple — indexed by object#relation (for `this` resolution) and tracking the set of
-// objects (for listObjects candidate derivation). No dependency on @zts/core.
+// objects (for listObjects candidate derivation). No dependency on @zanzibar-ts/core.
 
 import { parseObject, parseSubject } from '#ir/subject.ts';
 import type { SubjectString, Tuple } from '#ir/types.ts';
@@ -39,7 +39,7 @@ export class ReferenceStore {
   }
 
   /** Distinct DIRECT subjects of `type` appearing in any tuple — the listUsers candidate set (§14, docs/12).
-   * Independent of @zts/core (honest-oracle boundary); the subject-side mirror of {@link objectsOfType}. */
+   * Independent of @zanzibar-ts/core (honest-oracle boundary); the subject-side mirror of {@link objectsOfType}. */
   subjectsOfType(type: string): readonly SubjectString[] {
     const out: SubjectString[] = [];
     for (const subject of this.#subjects) {

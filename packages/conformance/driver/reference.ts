@@ -1,5 +1,5 @@
 // Reference-driver: the brute-force oracle behind the uniform Driver interface (CHECKLIST §1.4).
-// In-process, no network. Lives in conformance (no @zts/core import).
+// In-process, no network. Lives in conformance (no @zanzibar-ts/core import).
 
 import type {
   CheckRequest,

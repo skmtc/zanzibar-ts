@@ -5,7 +5,7 @@
 // subtlety — and userset subjects round-tripping through the column encoding).
 
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
+import { assertEquals } from '@zanzibar-ts/testkit';
 import type { ObjectRef, Subject } from '#tuple/types.ts';
 import { runStoreContract } from '#store/contract.ts';
 import { D1Store } from '#store/d1.ts';

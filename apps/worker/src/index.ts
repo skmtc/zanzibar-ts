@@ -13,14 +13,14 @@
 //   model_id?} · POST /stores/:storeId/{check,list,list-users} {query, model_id?, consistency?}. For
 //   /list-users the query's `subject` field carries the userType to enumerate (§14, the reverse of /list).
 
-import { buildModel } from '@zts/core/model/build';
-import { parseOpenFgaModel } from '@zts/core/model/parse';
-import { createEngine, type Engine, type TupleInput } from '@zts/core/engine';
-import type { TupleCondition } from '@zts/core/tuple/types';
-import { D1_SCHEMA, type D1Database, D1Store } from '@zts/core/store/d1';
-import { D1_MODELS_SCHEMA, D1ModelStore } from '@zts/core/store/model-d1';
-import type { ModelStore } from '@zts/core/store/model-types';
-import type { Consistency } from '@zts/core/store/session';
+import { buildModel } from '@zanzibar-ts/core/model/build';
+import { parseOpenFgaModel } from '@zanzibar-ts/core/model/parse';
+import { createEngine, type Engine, type TupleInput } from '@zanzibar-ts/core/engine';
+import type { TupleCondition } from '@zanzibar-ts/core/tuple/types';
+import { D1_SCHEMA, type D1Database, D1Store } from '@zanzibar-ts/core/store/d1';
+import { D1_MODELS_SCHEMA, D1ModelStore } from '@zanzibar-ts/core/store/model-d1';
+import type { ModelStore } from '@zanzibar-ts/core/store/model-types';
+import type { Consistency } from '@zanzibar-ts/core/store/session';
 
 interface Env {
   readonly DB: D1Database;

@@ -1,6 +1,6 @@
 # Reference: errors
 
-`@zts/core` distinguishes a **decision** ("denied") from a **failure to decide** ("couldn't evaluate"), and it
+`@zanzibar-ts/core` distinguishes a **decision** ("denied") from a **failure to decide** ("couldn't evaluate"), and it
 uses two different mechanisms depending on the operation. This page is the exhaustive reference for both.
 
 ## Two contracts
@@ -27,7 +27,7 @@ Every read error and every `ModelError` / thrown engine error carries one of the
 | `relation_not_found` | a referenced **relation** is not defined on the type (e.g. a dangling computed userset) | `buildModel` / `defineModel` |
 | `invalid_tuple` | a tuple is structurally invalid, or written to a non-assignable relation | **thrown** by `write` / `delete` |
 | `max_depth_exceeded` | resolution exceeded the depth cap (`EngineOptions.maxDepth`) — a guard against pathological models | `check`/`list*` |
-| `cycle_detected` | a model or data cycle that cannot resolve to a definite answer | **reserved** — the evaluator fences a cut cycle to `deny` rather than erroring (the §9.3a soundness rule), so `@zts/core` does not currently emit this category |
+| `cycle_detected` | a model or data cycle that cannot resolve to a definite answer | **reserved** — the evaluator fences a cut cycle to `deny` rather than erroring (the §9.3a soundness rule), so `@zanzibar-ts/core` does not currently emit this category |
 | `unsupported` | a construct outside this engine's common core (the fence signal — e.g. out-of-subset CEL) | `buildModel` |
 | `condition_error` | a CEL condition could not be evaluated: a missing/invalid parameter, a type error, or division by zero (§15) | `check`/`list*` over conditioned tuples |
 | `internal` | an unmapped engine failure — should trend to zero; report it (see `SECURITY.md`) | any |
@@ -38,8 +38,8 @@ A **missing CEL parameter is a `condition_error`, not a silent `deny`** — fail
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { buildModel, createEngine } from '@zts/core';
-import { condition, defineModel } from '@zts/core/model';
+import { buildModel, createEngine } from '@zanzibar-ts/core';
+import { condition, defineModel } from '@zanzibar-ts/core/model';
 
 // --- reads: errors are VALUES -------------------------------------------------------------------
 
@@ -121,9 +121,9 @@ Route on `ok`, then on the category. The categories are a closed set (`ERROR_CAT
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
-import type { ErrorCategory } from '@zts/core';
+import { defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
+import type { ErrorCategory } from '@zanzibar-ts/core';
 
 const engine = createEngine(defineModel((t) => ({
   user: t.type(),

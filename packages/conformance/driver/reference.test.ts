@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import type { Driver } from '#driver/types.ts';
 import type { ExpandTree, TestCase } from '#ir/types.ts';
 import { ReferenceDriver } from '#driver/reference.ts';

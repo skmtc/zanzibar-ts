@@ -4,10 +4,10 @@
 // behavioral check through the engine, and the definition-time throw contract on an invalid model.
 
 import { describe, test } from 'vitest';
-import { assert, assertEquals, assertThrows } from '@zts/testkit';
+import { assert, assertEquals, assertThrows } from '@zanzibar-ts/testkit';
 import { buildModel } from '#model/build.ts';
 import type { Model } from '#model/types.ts';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { createEngine } from '#engine.ts';
 import { condition, defineModel, ModelDefinitionError } from '#model/define.ts';
 

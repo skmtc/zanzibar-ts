@@ -1,5 +1,5 @@
 /**
- * A runnable end-to-end example for `@zts/core` — the README quickstart as a real program.
+ * A runnable end-to-end example for `@zanzibar-ts/core` — the README quickstart as a real program.
  *
  * Run it from the repo root with:
  *
@@ -11,9 +11,9 @@
  * queries — asserting each result, so this file doubles as a smoke test of the public API surface.
  */
 
-import { assertEquals } from '@zts/testkit';
-import { condition, defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { assertEquals } from '@zanzibar-ts/testkit';
+import { condition, defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 // --- 1. Define the model (typed; checked by `tsc`) ------------------------------------------------------
 

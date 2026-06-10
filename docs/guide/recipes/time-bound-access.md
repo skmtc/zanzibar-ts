@@ -9,8 +9,8 @@ check against per-request data. When the deadline passes, the same stored tuple 
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { condition, defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { condition, defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 const authz = defineModel((t) => ({
   user: t.type(),
@@ -66,8 +66,8 @@ treated as "denied":
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { condition, defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { condition, defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 const engine = createEngine(
   defineModel((t) => ({

@@ -1,6 +1,6 @@
 // SpiceDB driver (CHECKLIST §5.3) — the independent third oracle, over SpiceDB's HTTP gateway via
 // fetch (no gRPC SDK; consistent with the no-SDK OpenFGA driver and robust under Deno). Lives in
-// conformance (honest-oracle boundary; no `@zts/core` import).
+// conformance (honest-oracle boundary; no `@zanzibar-ts/core` import).
 //
 // Two pieces of real translation logic (matrix §3): (1) the model is lowered to a zed schema with the
 // blended→split rule (`@/translate/ofga-to-spicedb.ts`); (2) `writeTuples` REMAPS a write aimed at a

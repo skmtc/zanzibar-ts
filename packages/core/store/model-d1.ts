@@ -9,7 +9,7 @@
 // rare, so the read-then-insert is not contended in practice. `storeId` (ctor; default `'default'`) partitions
 // every query so many tenants share one `models` table — see `docs/11-multi-tenancy`.
 
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { parseOpenFgaModel } from '#model/parse.ts';
 import type { D1Database } from '#store/d1.ts';
 import { formatModelId, type ModelStore, type StoredModel } from '#store/model-types.ts';

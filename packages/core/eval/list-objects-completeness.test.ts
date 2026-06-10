@@ -10,10 +10,10 @@
 // Offline.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
-import type { OpenFgaJsonModel, Tuple } from '@zts/conformance/ir/types';
-import { sortUnique } from '@zts/conformance/normalize/order';
+import type { OpenFgaJsonModel, Tuple } from '@zanzibar-ts/conformance/ir/types';
+import { sortUnique } from '@zanzibar-ts/conformance/normalize/order';
 import { OursDriver } from '#driver/ours.ts';
 
 // Documents inherit viewer from a parent folder (arrow) and from groups (userset) — so a document can be a

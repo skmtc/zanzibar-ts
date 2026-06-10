@@ -6,11 +6,14 @@
 // from importing conformance, not the test suite.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import { buildReferenceModel, check as referenceCheck } from '@zts/conformance/reference/evaluate';
-import { ReferenceStore } from '@zts/conformance/reference/store';
-import type { Tuple } from '@zts/conformance/ir/types';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
+import {
+  buildReferenceModel,
+  check as referenceCheck,
+} from '@zanzibar-ts/conformance/reference/evaluate';
+import { ReferenceStore } from '@zanzibar-ts/conformance/reference/store';
+import type { Tuple } from '@zanzibar-ts/conformance/ir/types';
 import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';
 

@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import type { OpenFgaJsonModel, TestSuite } from '#ir/types.ts';
 import { validateSuite } from '#ir/validate.ts';
 

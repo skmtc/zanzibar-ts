@@ -1,6 +1,6 @@
 # Concept: ReBAC & tuples
 
-This page builds the mental model behind `@zts/core`. It explains the *why*; for *how-to* see the
+This page builds the mental model behind `@zanzibar-ts/core`. It explains the *why*; for *how-to* see the
 [recipes](../recipes/github-repo-roles.md), and for the API see the [README](../../../README.md).
 
 ## The idea: permission is a graph question
@@ -14,7 +14,7 @@ relationships.
 exactly that graph and answers reachability questions over it. It generalizes the more familiar models:
 
 - **RBAC** (role-based) is ReBAC where the only relationships are `user → role` and `role → permission`.
-- **ABAC** (attribute-based) is ReBAC plus per-request data on the edges — which `@zts/core` supports as
+- **ABAC** (attribute-based) is ReBAC plus per-request data on the edges — which `@zanzibar-ts/core` supports as
   [conditions](./caveats-abac.md).
 
 So instead of scattering `if (user.role === 'admin' || …)` through your code, you describe the graph once (the
@@ -75,8 +75,8 @@ appearing in another group's `member`) is what makes nesting resolve transitivel
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 const engine = createEngine(defineModel((t) => ({
   user: t.type(),

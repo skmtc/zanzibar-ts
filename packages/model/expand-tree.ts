@@ -1,5 +1,5 @@
 // The canonical Expand userset tree — shared OUTPUT vocabulary, mirroring OpenFGA's `Expand`
-// UsersetTree. Lives in the neutral `@zts/model` package (like the input model JSON) so the engine
+// UsersetTree. Lives in the neutral `@zanzibar-ts/model` package (like the input model JSON) so the engine
 // and the oracle harness independently CONSTRUCT the same shape and can be compared, without the
 // engine depending on conformance (honest-oracle boundary: sharing a structural type ≠ sharing logic).
 //

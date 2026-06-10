@@ -1,17 +1,17 @@
 /**
- * `@zts/dsl` — an **opt-in** bridge from OpenFGA's DSL text to a `@zts/core` model, for teams migrating
+ * `@zanzibar-ts/dsl` — an **opt-in** bridge from OpenFGA's DSL text to a `@zanzibar-ts/core` model, for teams migrating
  * an existing OpenFGA authorization model. It wraps `@openfga/syntax-transformer` to lower DSL → the
- * OpenFGA JSON model, then runs `@zts/core`'s `buildModel` so all the same validation holds.
+ * OpenFGA JSON model, then runs `@zanzibar-ts/core`'s `buildModel` so all the same validation holds.
  *
  * It is a **separate package on purpose**: the syntax-transformer (and its OpenFGA SDK dependency) is large
- * and is NEVER pulled into the `@zts/core` bundle. Reach for this only at authoring/build time, or once to
- * port a model; author new models with the typed `defineModel` builder (`@zts/core/model`) instead.
+ * and is NEVER pulled into the `@zanzibar-ts/core` bundle. Reach for this only at authoring/build time, or once to
+ * port a model; author new models with the typed `defineModel` builder (`@zanzibar-ts/core/model`) instead.
  *
  * @example Lower an OpenFGA DSL model and run a check
  * ```ts
  * import { deepStrictEqual as assertEquals } from 'node:assert/strict';
- * import { modelFromDsl } from '@zts/dsl';
- * import { createEngine } from '@zts/core';
+ * import { modelFromDsl } from '@zanzibar-ts/dsl';
+ * import { createEngine } from '@zanzibar-ts/core';
  *
  * const model = modelFromDsl(`
  *   model
@@ -43,13 +43,13 @@ import * as syntaxTransformer from '@openfga/syntax-transformer';
 // `@openfga/syntax-transformer@0.2.1` has an UNDECLARED runtime dependency on `@openfga/sdk` — it does
 // `require('@openfga/sdk/dist/utils')` internally but lists the SDK in neither its `dependencies` nor its
 // `peerDependencies` (an upstream packaging bug). This side-effect import pulls `@openfga/sdk` into THIS
-// package's dependency closure so `@zts/dsl` installs and runs standalone — without it, a fresh consumer's
+// package's dependency closure so `@zanzibar-ts/dsl` installs and runs standalone — without it, a fresh consumer's
 // first `modelFromDsl`/`dslToJson` call throws `Cannot find module '@openfga/sdk/dist/utils'`.
 import '@openfga/sdk';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import type { ErrorCategory } from '@zts/model/errors';
-import { buildModel } from '@zts/core/model/build';
-import type { Model } from '@zts/core/model/types';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
+import type { ErrorCategory } from '@zanzibar-ts/model/errors';
+import { buildModel } from '@zanzibar-ts/core/model/build';
+import type { Model } from '@zanzibar-ts/core/model/types';
 
 /** Thrown when DSL text cannot be turned into a valid model — either it does not parse (`category:
  * 'syntax'`) or it parses but `buildModel` rejects it (carrying that `buildModel` error category). A setup
@@ -89,7 +89,7 @@ export function dslToJson(dsl: string): OpenFgaJsonModel {
 }
 
 /**
- * Lower OpenFGA DSL text and validate it into a `@zts/core` {@link Model}, ready for `createEngine`.
+ * Lower OpenFGA DSL text and validate it into a `@zanzibar-ts/core` {@link Model}, ready for `createEngine`.
  *
  * Equivalent to `buildModel(dslToJson(dsl))`, but throws on failure (a setup fault) instead of returning a
  * `Result` — a DSL string is authored input, so an invalid one is a fault to surface eagerly.

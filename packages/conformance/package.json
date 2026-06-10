@@ -1,5 +1,5 @@
 {
-  "name": "@zts/conformance",
+  "name": "@zanzibar-ts/conformance",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
@@ -50,12 +50,12 @@
   },
   "dependencies": {
     "@openfga/syntax-transformer": "0.2.1",
-    "@zts/model": "workspace:*",
+    "@zanzibar-ts/model": "workspace:*",
     "fast-check": "^3.23.1",
     "ts-pattern": "^5.9.0",
     "yaml": "^2.6.0"
   },
   "devDependencies": {
-    "@zts/testkit": "workspace:*"
+    "@zanzibar-ts/testkit": "workspace:*"
   }
 }

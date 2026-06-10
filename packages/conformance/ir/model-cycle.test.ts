@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert } from '@zts/testkit';
+import { assert } from '@zanzibar-ts/testkit';
 import type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
 import { commonCoreFixtures } from '#fixtures/common-core.ts';
 import { ttuFixtures } from '#fixtures/ttu.ts';

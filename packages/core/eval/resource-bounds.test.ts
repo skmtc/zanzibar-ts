@@ -5,9 +5,9 @@
 // pathological shapes. Offline.
 
 import { test } from 'vitest';
-import { assert } from '@zts/testkit';
+import { assert } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '@zanzibar-ts/model/openfga-model';
 import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';
 import { CollectingTracer } from '#eval/trace.ts';

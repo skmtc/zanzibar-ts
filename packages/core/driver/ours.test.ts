@@ -3,13 +3,16 @@
 // expectations — proving check / expand / listObjects against the proven corpus.
 
 import { test } from 'vitest';
-import { assertEquals } from '@zts/testkit';
-import { runCoreContract, runExpandStructuralContract } from '@zts/conformance/driver/contract';
-import { commonCoreFixtures } from '@zts/conformance/fixtures/common-core';
-import { curatedScenarios } from '@zts/conformance/corpus/curated';
-import { edgeCases } from '@zts/conformance/corpus/edge';
-import type { TestSuite } from '@zts/conformance/ir/types';
-import { runGolden } from '@zts/conformance/run/runner';
+import { assertEquals } from '@zanzibar-ts/testkit';
+import {
+  runCoreContract,
+  runExpandStructuralContract,
+} from '@zanzibar-ts/conformance/driver/contract';
+import { commonCoreFixtures } from '@zanzibar-ts/conformance/fixtures/common-core';
+import { curatedScenarios } from '@zanzibar-ts/conformance/corpus/curated';
+import { edgeCases } from '@zanzibar-ts/conformance/corpus/edge';
+import type { TestSuite } from '@zanzibar-ts/conformance/ir/types';
+import { runGolden } from '@zanzibar-ts/conformance/run/runner';
 import { OursDriver } from '#driver/ours.ts';
 
 runCoreContract('ours', () => new OursDriver());

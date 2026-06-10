@@ -2,7 +2,7 @@
 // engine/oracle implements so the runner is engine-agnostic: reference-driver, openfga-driver,
 // ours-driver (the one allowed core→conformance bridge), and later spicedb-driver.
 //
-// Lives in conformance; honest-oracle boundary applies (no import of @zts/core).
+// Lives in conformance; honest-oracle boundary applies (no import of @zanzibar-ts/core).
 
 import type { ExpandTree, OpenFgaJsonModel, SubjectString, Tuple } from '#ir/types.ts';
 import type { ErrorCategory } from '#normalize/errors.ts';

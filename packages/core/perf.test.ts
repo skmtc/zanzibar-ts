@@ -4,9 +4,9 @@
 // latency NUMBERS live in `core/bench/eval.bench.ts`; the budget GATE is here. Offline, no Docker.
 
 import { test } from 'vitest';
-import { assert } from '@zts/testkit';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
-import { curatedScenarios } from '@zts/conformance/corpus/curated';
+import { assert } from '@zanzibar-ts/testkit';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '@zanzibar-ts/model/openfga-model';
+import { curatedScenarios } from '@zanzibar-ts/conformance/corpus/curated';
 import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';
 import { CollectingTracer } from '#eval/trace.ts';

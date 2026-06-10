@@ -1,5 +1,5 @@
 import { test } from 'vitest';
-import { assert } from '@zts/testkit';
+import { assert } from '@zanzibar-ts/testkit';
 import type { Tuple } from '#ir/types.ts';
 import { hasDataCycle, hasObjectDataCycle } from '#ir/data-cycle.ts';
 

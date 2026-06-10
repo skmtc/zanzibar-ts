@@ -11,20 +11,20 @@
 // permission QUERY so the fast lane needs no `--allow-env`.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import {
   buildModel as buildOpsModel,
   type Op,
   OPS,
   TTU_MODEL,
-} from '@zts/conformance/generate/arbitraries';
+} from '@zanzibar-ts/conformance/generate/arbitraries';
 import {
   buildReferenceModel,
   check as referenceCheck,
   listObjects as referenceListObjects,
-} from '@zts/conformance/reference/evaluate';
-import { ReferenceStore } from '@zts/conformance/reference/store';
-import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
+} from '@zanzibar-ts/conformance/reference/evaluate';
+import { ReferenceStore } from '@zanzibar-ts/conformance/reference/store';
+import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { buildModel } from '#model/build.ts';
 import { createEngine, type Engine } from '#engine.ts';
 

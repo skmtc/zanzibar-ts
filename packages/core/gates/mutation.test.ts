@@ -10,23 +10,23 @@
 // `eval/traverse.test.ts`, the `[] ↔ error` tri-state mutant by `conformance/normalize/compare`.
 
 import { test } from 'vitest';
-import { assert, assertEquals } from '@zts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import { match, P } from 'ts-pattern';
 import type {
   OpenFgaJsonModel,
   OpenFgaTypeDefinition,
   OpenFgaUserset,
-} from '@zts/model/openfga-model';
-import type { ModelSource, Stage, TestCase, TestSuite } from '@zts/conformance/ir/types';
-import type { BakedGoldens } from '@zts/conformance/golden/bake';
-import { commonCoreFixtures } from '@zts/conformance/fixtures/common-core';
-import { ttuFixtures } from '@zts/conformance/fixtures/ttu';
-import { curatedScenarios } from '@zts/conformance/corpus/curated';
-import { edgeCases } from '@zts/conformance/corpus/edge';
-import { runGolden } from '@zts/conformance/run/runner';
-import { ReferenceDriver } from '@zts/conformance/driver/reference';
-import importedJson from '@zts/conformance/corpus/imported.json' with { type: 'json' };
-import goldenJson from '@zts/conformance/golden/common-core.golden.json' with { type: 'json' };
+} from '@zanzibar-ts/model/openfga-model';
+import type { ModelSource, Stage, TestCase, TestSuite } from '@zanzibar-ts/conformance/ir/types';
+import type { BakedGoldens } from '@zanzibar-ts/conformance/golden/bake';
+import { commonCoreFixtures } from '@zanzibar-ts/conformance/fixtures/common-core';
+import { ttuFixtures } from '@zanzibar-ts/conformance/fixtures/ttu';
+import { curatedScenarios } from '@zanzibar-ts/conformance/corpus/curated';
+import { edgeCases } from '@zanzibar-ts/conformance/corpus/edge';
+import { runGolden } from '@zanzibar-ts/conformance/run/runner';
+import { ReferenceDriver } from '@zanzibar-ts/conformance/driver/reference';
+import importedJson from '@zanzibar-ts/conformance/corpus/imported.json' with { type: 'json' };
+import goldenJson from '@zanzibar-ts/conformance/golden/common-core.golden.json' with { type: 'json' };
 import { OursDriver } from '#driver/ours.ts';
 
 const imported = importedJson as unknown as TestSuite;

@@ -1,4 +1,4 @@
-# `@zts/core`
+# `@zanzibar-ts/core`
 
 A TypeScript-native, Zanzibar-style **relationship-based authorization** (ReBAC) engine.
 
@@ -26,7 +26,7 @@ Cloudflare Workers and the edge.
 > that surface.
 
 ```sh
-npm install @zts/core       # Node / Bun  (once published)
+npm install @zanzibar-ts/core       # Node / Bun  (once published)
 ```
 
 ## Quickstart
@@ -37,8 +37,8 @@ readme**:
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 // 1. Define the model — types and how permissions are derived. Checked by `tsc`.
 const authz = defineModel((t) => ({
@@ -75,7 +75,7 @@ assertEquals(decision, { ok: true, value: true }); // ✅ anne views the readme 
 That is the whole loop. The rest of this page expands each piece.
 
 > The examples alias Node's `deepStrictEqual` to `assertEquals` only so they double as runnable tests — it
-> is **not** part of `@zts/core`. In your own code you'd branch on the returned `Result` (see
+> is **not** part of `@zanzibar-ts/core`. In your own code you'd branch on the returned `Result` (see
 > [Checking](#checking--the-result-shape)) instead of asserting.
 
 ## The model
@@ -108,8 +108,8 @@ viewer is anyone assigned directly, **or** an editor, **or** a viewer of the par
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 const authz = defineModel((t) => ({
   user: t.type(),
@@ -147,8 +147,8 @@ error category. It **never throws for a decision**, so "deny" (`{ ok: true, valu
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 const engine = createEngine(
   defineModel((t) => ({
@@ -175,8 +175,8 @@ this?". Both return a `Result` of string references.
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 const engine = createEngine(
   defineModel((t) => ({
@@ -211,8 +211,8 @@ declared with the standalone `condition` helper and referenced by name from `t.w
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { condition, defineModel } from '@zts/core/model';
-import { createEngine } from '@zts/core';
+import { condition, defineModel } from '@zanzibar-ts/core/model';
+import { createEngine } from '@zanzibar-ts/core';
 
 const authz = defineModel(
   (t) => ({
@@ -298,8 +298,8 @@ resolution path the engine walked — the same `Result` shape, with a structured
 
 ```ts
 import { deepStrictEqual as assertEquals } from 'node:assert/strict';
-import { defineModel } from '@zts/core/model';
-import { createEngine, formatExplanation } from '@zts/core';
+import { defineModel } from '@zanzibar-ts/core/model';
+import { createEngine, formatExplanation } from '@zanzibar-ts/core';
 
 const engine = createEngine(
   defineModel((t) => ({
@@ -348,7 +348,7 @@ with how it resolved — freshly computed, a memo hit, or fenced by a cycle.
 ## Persistence, consistency, multi-tenancy
 
 The quickstart uses the default in-memory store. On Cloudflare Workers, back the engine with the D1
-store (`import { D1Store } from '@zts/core/store/d1'`) for durable, multi-tenant storage with
+store (`import { D1Store } from '@zanzibar-ts/core/store/d1'`) for durable, multi-tenant storage with
 consistency tokens. See the
 [**Deploy to Cloudflare Workers + D1**](docs/guide/deploy/cloudflare-workers.md) guide, the
 [multi-tenant recipe](docs/guide/recipes/multi-tenant-isolation.md), and the
@@ -356,7 +356,7 @@ consistency tokens. See the
 
 ## Project
 
-- **[Limits & gotchas](docs/guide/concepts/limits-and-gotchas.md)** — what `@zts/core` deliberately
+- **[Limits & gotchas](docs/guide/concepts/limits-and-gotchas.md)** — what `@zanzibar-ts/core` deliberately
   does _not_ do, and the behaviours that surprise newcomers.
 - **[Error reference](docs/guide/reference/errors.md)** — every error category and how decisions vs
   failures are surfaced.

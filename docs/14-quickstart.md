@@ -1,4 +1,4 @@
-# Quickstart — `@zts/core`
+# Quickstart — `@zanzibar-ts/core`
 
 > **Status: SHIPPED (Phase 16.1–16.4).** This file was the aspirational design spec that drove Phase 16; the DX
 > it describes is now real. The shipped, executable quickstart lives in the repo-root **`README.md`** (every
@@ -14,8 +14,8 @@ and the edge. You define a permission *model*, store *relationships* (tuples), a
 ## Install
 
 ```sh
-deno add jsr:@zts/core      # Deno
-npx jsr add @zts/core       # Node / Bun
+deno add jsr:@zanzibar-ts/core      # Deno
+npx jsr add @zanzibar-ts/core       # Node / Bun
 ```
 
 ## 1. Define your model
@@ -24,7 +24,7 @@ Describe your types and how permissions are derived — in TypeScript, checked b
 no separate schema language to learn, and a typo in a relation name is a **compile error**.
 
 ```ts
-import { defineModel } from "@zts/core/model";
+import { defineModel } from "@zanzibar-ts/core/model";
 
 export const authz = defineModel((t) => ({
   user: t.type(),
@@ -62,11 +62,11 @@ definition time (a setup fault), with the dangling reference or bad rewrite name
 In-process with an in-memory store by default; on Workers, hand it a D1-backed store.
 
 ```ts
-import { createEngine } from "@zts/core";
+import { createEngine } from "@zanzibar-ts/core";
 
 const engine = createEngine(authz); // in-memory
 // On Cloudflare Workers, persisted in D1:
-//   import { D1Store } from "@zts/core/store/d1";
+//   import { D1Store } from "@zanzibar-ts/core/store/d1";
 //   const engine = createEngine(authz, { store: new D1Store(env.DB) });
 ```
 
@@ -127,7 +127,7 @@ the condition is true. (The condition language is a hand-rolled, bounded CEL sub
 arithmetic, logic, `timestamp()`/`duration()` — validated against OpenFGA's cel-go live.)
 
 ```ts
-import { condition, defineModel } from "@zts/core/model";
+import { condition, defineModel } from "@zanzibar-ts/core/model";
 
 export const authz = defineModel((t) => ({
   user: t.type(),
@@ -162,7 +162,7 @@ const decision = await engine.check({
 A **missing required parameter is an error, not a silent deny** — `decision.error === "condition_error"`. You
 can also pass **contextual tuples** (`contextualTuples: [...]`) that exist only for this one request.
 
-## Why `@zts/core`
+## Why `@zanzibar-ts/core`
 
 - **In-process / edge.** No server, no network hop — a check is a local function call (~µs), 29KB on Workers.
 - **TypeScript-native.** The model is code; queries are type-checked against it.
@@ -177,14 +177,14 @@ This quickstart is the **target**. Against the current `0.0.0`:
 
 | Quickstart shows | Today | Delivered by |
 | --- | --- | --- |
-| `deno add jsr:@zts/core` | unpublished | **16.1** publish + curated front door |
-| `import { createEngine } from "@zts/core"` | per-path imports (`@zts/core/engine`); exports map leaks test shims | **16.1** curated `mod.ts` |
-| `defineModel((t) => …)` typed builder | ✅ real at `@zts/core/model` (runtime-equivalent to `buildModel(json)`) | **16.2** typed model builder (done) |
+| `deno add jsr:@zanzibar-ts/core` | unpublished | **16.1** publish + curated front door |
+| `import { createEngine } from "@zanzibar-ts/core"` | per-path imports (`@zanzibar-ts/core/engine`); exports map leaks test shims | **16.1** curated `mod.ts` |
+| `defineModel((t) => …)` typed builder | ✅ real at `@zanzibar-ts/core/model` (runtime-equivalent to `buildModel(json)`) | **16.2** typed model builder (done) |
 | type-safe `check`/`list`/`listUsers` over the model | ✅ real (floor): `createEngine(defineModel(...))` checks object-type + relation; per-relation subject-type (the ceiling) is a follow-up | **16.3** type-flow into queries (done) |
 | this file as a tested README | ✅ shipped: repo-root `README.md` + `docs/guide/{recipes,concepts}` + a runnable `examples/`, all under `deno test --doc` | **16.4** Diátaxis docs + `deno test --doc` (done) |
 | `TRUST.md` | the five-way story lives only in `docs/08` | **16.5** trust page |
 
 What **already works today** (the substance the DX wraps): the engine, all of C1–C11 + conditions, `check` /
 `expand` / `listObjects` / `listUsers`, the in-memory + D1 stores, consistency tokens, versioned model storage,
-multi-tenancy, and the `Result`/`condition_error` semantics — all behind the (string-typed) `@zts/core/engine`
+multi-tenancy, and the `Result`/`condition_error` semantics — all behind the (string-typed) `@zanzibar-ts/core/engine`
 surface. Phase 16 is about the *reach*, not the engine.

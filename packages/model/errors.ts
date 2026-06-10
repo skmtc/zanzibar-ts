@@ -1,6 +1,6 @@
 // Error taxonomy (CHECKLIST §0.4 / G2). Each engine's raw error is normalized to one category so the
-// tri-state `error` is comparable across engines. Lives in the neutral `@zts/model` package so both
-// `@zts/core` (which re-derives categories independently) and `@zts/conformance` (which the drivers
+// tri-state `error` is comparable across engines. Lives in the neutral `@zanzibar-ts/model` package so both
+// `@zanzibar-ts/core` (which re-derives categories independently) and `@zanzibar-ts/conformance` (which the drivers
 // map into) share the closed enum without core importing conformance (honest-oracle boundary).
 //
 // Categories mirror OpenFGA's observable error surface (the canonical engine).

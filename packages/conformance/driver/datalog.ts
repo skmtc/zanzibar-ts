@@ -1,5 +1,5 @@
 // Datalog-driver: the stratified bottom-up relational oracle behind the uniform Driver interface
-// (CHECKLIST §8.4). In-process, no network. Lives in conformance (no @zts/core import). Expand is
+// (CHECKLIST §8.4). In-process, no network. Lives in conformance (no @zanzibar-ts/core import). Expand is
 // `flattened` (like SpiceDB) — the bottom-up evaluator materializes a resolved SET, not OpenFGA's
 // shallow pointer tree, so it corroborates check + listObjects (the portable signals) and the runner
 // skips expand-tree comparison for flattened-mode drivers.

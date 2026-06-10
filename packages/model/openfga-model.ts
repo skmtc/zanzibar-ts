@@ -1,9 +1,9 @@
-// OpenFGA JSON authorization model (schema 1.1) — the canonical model form, shared by `@zts/core`
-// (which consumes it, 01-strategy.md §7) and `@zts/conformance` (whose IR carries it). Lives in the
-// neutral `@zts/model` package so the engine and the oracle harness share one structural vocabulary
+// OpenFGA JSON authorization model (schema 1.1) — the canonical model form, shared by `@zanzibar-ts/core`
+// (which consumes it, 01-strategy.md §7) and `@zanzibar-ts/conformance` (whose IR carries it). Lives in the
+// neutral `@zanzibar-ts/model` package so the engine and the oracle harness share one structural vocabulary
 // WITHOUT the engine depending on conformance (the honest-oracle boundary — only the ours-driver
 // bridges `core → conformance`). This mirrors OpenFGA's JSON shape faithfully; it is NOT the internal
-// normalized IR (that is `{ assignableTypes, rewrite }`, matrix §1, modelled in `@zts/core` model layer).
+// normalized IR (that is `{ assignableTypes, rewrite }`, matrix §1, modelled in `@zanzibar-ts/core` model layer).
 //
 // OpenFGA's userset rewrite is an UNTAGGED union — each variant is distinguished by which single key
 // is present, not by a discriminant field. Narrowing is done with `in` guards / ts-pattern at use sites.

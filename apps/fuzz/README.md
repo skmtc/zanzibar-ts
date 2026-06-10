@@ -1,7 +1,7 @@
 # `fuzz/` — coverage-guided fuzzing (CHECKLIST §9.20, blind spot B5/B6)
 
 Coverage-guided (libFuzzer via [Jazzer.js](https://github.com/CodeIntelligenceTesting/jazzer.js)) fuzzing of the
-`@zts/core` **bundle**. This complements the project's generative property fuzzing (fast-check, §8.x): those
+`@zanzibar-ts/core` **bundle**. This complements the project's generative property fuzzing (fast-check, §8.x): those
 sample the input space randomly; libFuzzer **evolves inputs from coverage feedback**, reaching deep parser /
 builder / evaluator states random generation rarely hits — and it hunts a different bug class (**crashes,
 hangs, stack overflow, OOM** — i.e. robustness / DoS) rather than correctness divergences.
@@ -12,7 +12,7 @@ root `deno.json`). It fuzzes `engine.mjs`, the same code that ships, bundled fro
 ## Run
 
 ```sh
-deno task bundle:fuzz          # from zanzibar-ts/ — (re)build fuzz/engine.mjs from @zts/core
+deno task bundle:fuzz          # from zanzibar-ts/ — (re)build fuzz/engine.mjs from @zanzibar-ts/core
 cd fuzz && npm install         # once — pulls Jazzer.js + its libFuzzer binary
 npm run fuzz:build-model       # validation: deep-nesting / stack safety
 npm run fuzz:parse             # tuple/subject parsers on arbitrary strings
