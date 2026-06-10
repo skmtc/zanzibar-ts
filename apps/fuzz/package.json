@@ -2,14 +2,14 @@
   "name": "@zanzibar-ts/fuzz",
   "version": "0.0.0",
   "private": true,
-  "description": "§9.20 — coverage-guided (libFuzzer/Jazzer.js) fuzzing of the @zanzibar-ts/core bundle. Isolated Node project; not part of the Deno workspace.",
+  "description": "§9.20 — coverage-guided (libFuzzer/Jazzer.js) fuzzing of the @zanzibar-ts/core bundle. The corpus/ dirs are gitignored (they accumulate locally), so each target mkdir-ps its own — a fresh clone / CI runner starts from an empty corpus.",
   "type": "module",
   "scripts": {
     "build": "esbuild engine-entry.ts --bundle --format=esm --platform=neutral --main-fields=module,main --outfile=engine.mjs",
     "check": "tsc --noEmit",
-    "fuzz:build-model": "jazzer targets/build-model.fuzz.mjs corpus/build-model --sync -- -max_total_time=30 -rss_limit_mb=4096",
-    "fuzz:parse": "jazzer targets/parse.fuzz.mjs corpus/parse --sync -- -max_total_time=30",
-    "fuzz:evaluator": "jazzer targets/evaluator.fuzz.mjs corpus/evaluator -- -max_total_time=30 -rss_limit_mb=4096"
+    "fuzz:build-model": "mkdir -p corpus/build-model && jazzer targets/build-model.fuzz.mjs corpus/build-model --sync -- -max_total_time=30 -rss_limit_mb=4096",
+    "fuzz:parse": "mkdir -p corpus/parse && jazzer targets/parse.fuzz.mjs corpus/parse --sync -- -max_total_time=30",
+    "fuzz:evaluator": "mkdir -p corpus/evaluator && jazzer targets/evaluator.fuzz.mjs corpus/evaluator -- -max_total_time=30 -rss_limit_mb=4096"
   },
   "devDependencies": {
     "@jazzer.js/core": "^2.1.0",
