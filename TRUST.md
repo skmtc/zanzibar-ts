@@ -10,6 +10,36 @@ For the full internal audit artifact (every technique, every blind spot, the bug
 [`docs/08-testing-strategy.md`](docs/08-testing-strategy.md). This page is the summary a reviewer
 reads first.
 
+## How this was built (provenance)
+
+**This library was written by an AI coding agent** (Anthropic's Claude), working under human
+direction. The human set the goals, the architecture decisions, and the verification bar; the agent
+wrote the engine, the tests, and these documents. There has been **no line-by-line human code
+review**. You should weigh that fact directly — it is not hidden in a footnote precisely so that you
+can decide whether it changes the risk for your use case.
+
+The development methodology was chosen with that authorship in mind: **don't trust the author —
+trust the checks.** Concretely:
+
+- **The verification harness was built _before_ the engine** (test-first at the project level, not
+  just the function level). The oracle infrastructure existed and was validated against real
+  external engines before the first line of the evaluator.
+- **The decisive oracles are not AI-written.** OpenFGA and SpiceDB are production authorization
+  engines written by other teams, run live in CI. Agreement with them is the core correctness claim
+  — an author (human or AI) cannot bias an oracle they didn't write.
+- **The harness is mechanically firewalled from the engine.** Nothing under
+  `packages/conformance/` may import the engine (enforced by a CI check that is itself proven to
+  trip); the reference evaluator interprets OpenFGA JSON independently rather than reusing engine
+  code, so a single shared mistake cannot silently satisfy both sides.
+- **The suite is checked against sabotage.** Mutation testing plants deliberately-wrong engine
+  variants and requires the corpus to catch every one — guarding against the classic AI failure
+  mode of tests that mirror the implementation instead of constraining it.
+- **Every claim in the docs executes.** Each code block in the README and guides runs in CI; prose
+  cannot drift from behaviour unnoticed.
+
+What this does **not** buy you is stated in [the honest limits](#the-honest-limits-residual-risk)
+below — including the one risk that is specifically _worse_ under AI authorship.
+
 ## The threat model: failures aren't symmetric
 
 The test strategy is shaped by the fact that the failure modes are not equally bad:
@@ -99,6 +129,16 @@ Assurance includes stating what remains unproven:
   partly by engines we wrote. This is the top item on the assurance roadmap for exactly that reason.
 - **Test infrastructure is code too.** The runner, comparator, generators, and oracles can harbour
   bugs; mutation testing and judge-equivalence laws bound this but do not eliminate it.
+- **Correlated AI error.** The engine, the brute-force reference, the Datalog oracle, and the
+  harness were all written by the same AI agent. A misunderstanding of the spec could in principle
+  be baked into all of them consistently. The legs that are immune to this are the **live OpenFGA
+  and SpiceDB differentials** (independent codebases, independent authors) — which is why they are
+  the core argument and run across a version matrix. The corollary: in the **fenced classes**,
+  where the SpiceDB leg is excluded by design, the only fully-independent check is live OpenFGA
+  (where it admits the case) plus hand-derived from-spec truth tables. If your workload leans on
+  fenced behaviour (cyclic schemas/data, wildcard × exclusion, model-evolution narrowing), your
+  residual risk is higher than for the common core — that concentration is the honest cost of the
+  authorship model.
 
 ## How to audit this yourself
 

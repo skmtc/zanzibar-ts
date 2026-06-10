@@ -13,6 +13,13 @@ Cloudflare Workers and the edge.
 - **Trustworthy by construction.** Every release is proven by a five-way differential against
   OpenFGA, SpiceDB, a Datalog oracle, and an independent reference evaluator — plus property tests
   and fuzzing. See **[TRUST.md](TRUST.md)**.
+- **AI-authored, verification-first.** This library was written by an AI coding agent under human
+  direction, with no line-by-line human review — and the methodology assumes exactly that: the
+  correctness claim rests on agreement with live external engines (OpenFGA, SpiceDB) that the
+  author didn't write, behind a mechanically-enforced oracle firewall, mutation-tested so the
+  suite can't just mirror the implementation. **[TRUST.md](TRUST.md)** states the full provenance,
+  what the checks do and don't cover, and where residual risk concentrates — read it and judge
+  whether that risk profile fits your use case.
 
 > New to relationship-based authorization? Read
 > **[ReBAC & tuples](docs/guide/concepts/rebac-and-tuples.md)** first. Otherwise, start here.
@@ -360,7 +367,7 @@ consistency tokens. See the
   does _not_ do, and the behaviours that surprise newcomers.
 - **[Error reference](docs/guide/reference/errors.md)** — every error category and how decisions vs
   failures are surfaced.
-- **[TRUST.md](TRUST.md)** — how correctness is proven (and its honest limits).
+- **[TRUST.md](TRUST.md)** — provenance (AI-authored, verification-first), how correctness is proven, and its honest limits.
 - **[SECURITY.md](SECURITY.md)** — reporting a vulnerability. **[LICENSE](LICENSE)** — MIT.
 - **[AGENTS.md](AGENTS.md)** — orientation for AI agents (using the library, or working on the
   repo); **[llms.txt](llms.txt)** — a single-load doc index for LLMs.

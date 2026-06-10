@@ -14,6 +14,9 @@ Key facts an agent should hold while using this library:
   malformed tuple. A condition only applies if the relation declares it via `t.with(...)`. The CEL condition
   language is a bounded subset (no member access, macros, regex, lists/maps).
 - Every ` ```ts ` block in the docs below is executed in CI (`pnpm test:doc`) — they are verified-correct.
+- Provenance: this library was AI-authored (under human direction, no line-by-line human review);
+  correctness rests on live differentials against external engines (OpenFGA, SpiceDB) plus
+  property/mutation/fuzz testing. [TRUST.md](TRUST.md) discloses the methodology and residual risk.
 
 ## Docs
 
@@ -39,7 +42,7 @@ Key facts an agent should hold while using this library:
 
 ## Optional
 
-- [TRUST.md](TRUST.md): how correctness is proven (five-way differential + property/fuzz/mutation) and its honest limits.
+- [TRUST.md](TRUST.md): provenance (AI-authored, verification-first) + how correctness is proven (five-way differential + property/fuzz/mutation) and its honest limits.
 - [SECURITY.md](SECURITY.md): reporting a vulnerability.
 - [AGENTS.md](AGENTS.md): orientation for agents working ON this repo (the gate, invariants, house rules, layout).
 - [Internal design notebook](docs/01-strategy.md): `docs/NN-*.md` records HOW the engine was built — design rationale, not usage.
