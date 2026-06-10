@@ -3,10 +3,10 @@
 // resolution path — the path is the B6 signal ("right answer, wrong path").
 
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import type { TupleInput } from '@/engine.ts';
-import { buildModel } from '@/model/build.ts';
-import { createEngine } from '@/engine.ts';
-import { CollectingTracer, type TraceStats } from '@/eval/trace.ts';
+import type { TupleInput } from '#engine.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine } from '#engine.ts';
+import { CollectingTracer, type TraceStats } from '#eval/trace.ts';
 
 type Meta = { directly_related_user_types: readonly { type: string }[] };
 const userOnly: Meta = { directly_related_user_types: [{ type: 'user' }] };

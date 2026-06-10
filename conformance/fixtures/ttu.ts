@@ -3,12 +3,12 @@
 // the DSL→JSON lowering reproduces and the live OpenFGA oracle confirms (differential). C9/C10 use the
 // classic `document → folder` parent hierarchy; C11 is pure nesting (no TTU).
 
-import type { ConstructTag, TestCase } from '@/ir/types.ts';
+import type { ConstructTag, TestCase } from '#ir/types.ts';
 import type {
   OpenFgaRelationReference,
   OpenFgaTypeDefinition,
   OpenFgaUserset,
-} from '@/ir/openfga-model.ts';
+} from '#ir/openfga-model.ts';
 
 const THIS: OpenFgaUserset = { this: {} };
 const computed = (relation: string): OpenFgaUserset => ({ computedUserset: { relation } });

@@ -2,8 +2,8 @@
 // punctuation that the subset FENCES (`. [ ] { }`) and lets the parser reject those with an `unsupported`
 // message, so the fence has a precise diagnostic rather than a bare "unexpected character".
 
-import { err, ok, type Result } from '@/result.ts';
-import type { CelParseError } from '@/eval/cel/ast.ts';
+import { err, ok, type Result } from '#result.ts';
+import type { CelParseError } from '#eval/cel/ast.ts';
 
 /** Punctuation / operator lexemes the lexer emits verbatim (the parser interprets them). */
 export type Punct =

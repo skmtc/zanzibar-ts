@@ -8,7 +8,7 @@ check against per-request data. When the deadline passes, the same stored tuple 
 [caveats & ABAC concept](../concepts/caveats-abac.md) for the full condition language.
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { condition, defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 
@@ -65,7 +65,7 @@ distinct from a deny. This is fail-closed (no access) but observable, so a misco
 treated as "denied":
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { condition, defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 

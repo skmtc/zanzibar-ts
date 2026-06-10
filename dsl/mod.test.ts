@@ -2,8 +2,9 @@
 // behaviorally identical to the hand-written JSON, (2) be IR-equal to `buildModel(equivalent JSON)`, and
 // (3) throw a `DslError` with the right category on a syntactically- or semantically-invalid model.
 
-import { assertEquals, assertThrows } from '@std/assert';
-import { DslError, dslToJson, modelFromDsl } from '@/mod.ts';
+import { test } from 'vitest';
+import { assertEquals, assertThrows } from '@zts/testkit';
+import { DslError, dslToJson, modelFromDsl } from '#mod.ts';
 import { buildModel } from '@zts/core/model/build';
 import { createEngine } from '@zts/core';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
@@ -56,7 +57,7 @@ const EQUIVALENT_JSON: OpenFgaJsonModel = {
   ],
 };
 
-Deno.test('modelFromDsl builds a model whose checks match the intended semantics', async () => {
+test('modelFromDsl builds a model whose checks match the intended semantics', async () => {
   const engine = createEngine(modelFromDsl(DSL));
   await engine.write([
     { object: 'group:eng', relation: 'member', subject: 'user:anne' },
@@ -81,7 +82,7 @@ Deno.test('modelFromDsl builds a model whose checks match the intended semantics
   );
 });
 
-Deno.test('modelFromDsl is IR-equal to buildModel(equivalent JSON)', () => {
+test('modelFromDsl is IR-equal to buildModel(equivalent JSON)', () => {
   const fromDsl = modelFromDsl(DSL);
   const fromJson = buildModel(EQUIVALENT_JSON);
   assertEquals(fromJson.ok, true);
@@ -89,12 +90,12 @@ Deno.test('modelFromDsl is IR-equal to buildModel(equivalent JSON)', () => {
   assertEquals(fromDsl, fromJson.value);
 });
 
-Deno.test('dslToJson lowers to JSON that buildModel accepts', () => {
+test('dslToJson lowers to JSON that buildModel accepts', () => {
   const json = dslToJson(DSL);
   assertEquals(buildModel(json).ok, true);
 });
 
-Deno.test('a DSL syntax error throws DslError(category: syntax)', () => {
+test('a DSL syntax error throws DslError(category: syntax)', () => {
   const err = assertThrows(
     () => modelFromDsl('this is not a valid openfga model'),
     DslError,
@@ -102,7 +103,7 @@ Deno.test('a DSL syntax error throws DslError(category: syntax)', () => {
   assertEquals(err.category, 'syntax');
 });
 
-Deno.test('a parseable-but-invalid model throws DslError carrying the buildModel category', () => {
+test('a parseable-but-invalid model throws DslError carrying the buildModel category', () => {
   // `viewer` computes a relation `editor` that the type does not define → dangling computed userset
   const dangling = `
     model

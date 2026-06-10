@@ -8,7 +8,8 @@
 // `core → conformance` import IN A TEST (reference + parser) — allowed; the honest-oracle boundary
 // forbids the engine RUNTIME from importing conformance, not the test suite. Offline; fast lane.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
 import type { OpenFgaJsonModel, Tuple } from '@zts/conformance/ir/types';
 import {
@@ -17,12 +18,12 @@ import {
   listObjects as referenceListObjects,
 } from '@zts/conformance/reference/evaluate';
 import { ReferenceStore } from '@zts/conformance/reference/store';
-import { parseObjectRef, parseSubject } from '@/tuple/tuple.ts';
-import type { Tuple as CoreTuple } from '@/tuple/types.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { assertStoreCoherent } from '@/store/invariants.ts';
-import { buildModel } from '@/model/build.ts';
-import { createEngine, type Engine } from '@/engine.ts';
+import { parseObjectRef, parseSubject } from '#tuple/tuple.ts';
+import type { Tuple as CoreTuple } from '#tuple/types.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { assertStoreCoherent } from '#store/invariants.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine, type Engine } from '#engine.ts';
 
 // A model rich enough that write/delete interactions matter: recursion (group), the arrow (parent),
 // a blend (editor via group), and negation (banned), all feeding document.viewer.
@@ -280,7 +281,7 @@ const commandArb = fc.commands<ShadowModel, RealSystem, false>([
     .map(({ target, user }) => new ListObjectsCommand(target.type, target.relation, user)),
 ], { maxCommands: 40 });
 
-Deno.test('stateful: engine == reference over random write/delete/check/listObjects histories', async () => {
+test('stateful: engine == reference over random write/delete/check/listObjects histories', async () => {
   await fc.assert(
     fc.asyncProperty(commandArb, async (cmds) => {
       const built = buildModel(MODEL);

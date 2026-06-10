@@ -1,10 +1,11 @@
 // Rewrite operators in isolation (CHECKLIST §3.4). Each op is exercised as a single relation's
 // rewrite over a minimal model so its truth table is asserted directly. TTU is Phase 4.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
-import { buildModel } from '@/model/build.ts';
-import { createEngine, type TupleInput } from '@/engine.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine, type TupleInput } from '#engine.ts';
 
 const THIS: OpenFgaUserset = { this: {} };
 const computed = (relation: string): OpenFgaUserset => ({ computedUserset: { relation } });
@@ -52,33 +53,33 @@ const t = (relation: string, subject: string): TupleInput => ({
   subject,
 });
 
-Deno.test('this: resolves only directly-assigned tuples', async () => {
+test('this: resolves only directly-assigned tuples', async () => {
   const m = model(['viewer'], 'noop', computed('viewer'));
   assertEquals(await checkOn(m, [t('viewer', 'user:anne')], 'viewer', 'user:anne'), true);
   assertEquals(await checkOn(m, [], 'viewer', 'user:anne'), false);
 });
 
-Deno.test('computedUserset: follows another relation on the same object', async () => {
+test('computedUserset: follows another relation on the same object', async () => {
   const m = model(['viewer'], 'can_read', computed('viewer'));
   assertEquals(await checkOn(m, [t('viewer', 'user:anne')], 'can_read', 'user:anne'), true);
   assertEquals(await checkOn(m, [], 'can_read', 'user:anne'), false);
 });
 
-Deno.test('union: true iff any child true', async () => {
+test('union: true iff any child true', async () => {
   const m = model(['a', 'b'], 'u', { union: { child: [computed('a'), computed('b')] } });
   assertEquals(await checkOn(m, [t('a', 'user:x')], 'u', 'user:x'), true); // a only
   assertEquals(await checkOn(m, [t('b', 'user:x')], 'u', 'user:x'), true); // b only
   assertEquals(await checkOn(m, [], 'u', 'user:x'), false); // neither
 });
 
-Deno.test('intersection: true iff all children true', async () => {
+test('intersection: true iff all children true', async () => {
   const m = model(['a', 'b'], 'i', { intersection: { child: [computed('a'), computed('b')] } });
   assertEquals(await checkOn(m, [t('a', 'user:x'), t('b', 'user:x')], 'i', 'user:x'), true); // both
   assertEquals(await checkOn(m, [t('a', 'user:x')], 'i', 'user:x'), false); // one
   assertEquals(await checkOn(m, [], 'i', 'user:x'), false); // none
 });
 
-Deno.test('exclusion: base AND NOT subtract (truth table)', async () => {
+test('exclusion: base AND NOT subtract (truth table)', async () => {
   const m = model(['base', 'sub'], 'e', {
     difference: { base: computed('base'), subtract: computed('sub') },
   });

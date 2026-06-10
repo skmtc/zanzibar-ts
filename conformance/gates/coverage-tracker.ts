@@ -7,8 +7,8 @@ import type {
   OpenFgaJsonModel,
   OpenFgaRelationReference,
   OpenFgaUserset,
-} from '@/ir/openfga-model.ts';
-import { cellIds } from '@/gates/coverage-matrix.ts';
+} from '#ir/openfga-model.ts';
+import { cellIds } from '#gates/coverage-matrix.ts';
 
 function hasThis(userset: OpenFgaUserset): boolean {
   return match(userset)

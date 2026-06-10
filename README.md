@@ -19,16 +19,14 @@ the edge.
 
 ## Install
 
-> **Status: pre-release — not yet published to JSR.** The commands below are the intended install
-> _once it is_. Until then, use it from a local checkout: clone this repo and point your import map
-> at `core/mod.ts`, e.g. in your `deno.json` —
-> `"imports": { "@zts/core": "../zanzibar-ts/core/mod.ts", "@zts/core/model":
-> "../zanzibar-ts/core/model/define.ts" }`.
-> Every example below is run in this repo's CI against exactly that surface.
+> **Status: pre-release — not yet published to npm.** The command below is the intended install
+> _once it is_. Until then, use it from a local checkout: clone this repo, run `pnpm install` and
+> `pnpm build`, then `pnpm pack` inside `core/` (and `dsl/` if you use the DSL) and
+> `npm install <tarball>` in your app. Every example below is run in this repo's CI against exactly
+> that surface.
 
 ```sh
-deno add jsr:@zts/core      # Deno        (once published)
-npx jsr add @zts/core       # Node / Bun  (once published)
+npm install @zts/core       # Node / Bun  (once published)
 ```
 
 ## Quickstart
@@ -38,7 +36,7 @@ a member of the `eng` group, and the `eng` group is a viewer of the readme, so *
 readme**:
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 
@@ -76,7 +74,7 @@ assertEquals(decision, { ok: true, value: true }); // ✅ anne views the readme 
 
 That is the whole loop. The rest of this page expands each piece.
 
-> The examples import `assertEquals` from `@std/assert` only so they double as runnable tests — it
+> The examples alias Node's `deepStrictEqual` to `assertEquals` only so they double as runnable tests — it
 > is **not** part of `@zts/core`. In your own code you'd branch on the returned `Result` (see
 > [Checking](#checking--the-result-shape)) instead of asserting.
 
@@ -109,7 +107,7 @@ Putting the computed (`from`) and arrow combinators together gives the canonical
 viewer is anyone assigned directly, **or** an editor, **or** a viewer of the parent folder:
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 
@@ -148,7 +146,7 @@ error category. It **never throws for a decision**, so "deny" (`{ ok: true, valu
 `ok`:
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 
@@ -174,7 +172,7 @@ if (decision.ok && decision.value) throw new Error('unreachable');
 this?". Both return a `Result` of string references.
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 
@@ -208,7 +206,7 @@ over per-request values, so the grant holds only while the condition is true. Co
 declared with the standalone `condition` helper and referenced by name from `t.with(type, name)`:
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { condition, defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 
@@ -290,7 +288,7 @@ resolution path the engine walked — the same `Result` shape, with a structured
 `formatExplanation` renders it for a log or a debug panel:
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine, formatExplanation } from '@zts/core';
 
@@ -333,8 +331,8 @@ with how it resolved — freshly computed, a memo hit, or fenced by a cycle.
 - **Concepts** — [ReBAC & tuples](docs/guide/concepts/rebac-and-tuples.md) ·
   [the consistency model](docs/guide/concepts/consistency.md) ·
   [caveats & ABAC](docs/guide/concepts/caveats-abac.md)
-- **API reference** — generated from the source; run `deno doc @zts/core` or browse the JSR docs
-  tab.
+- **API reference** — the JSDoc on the curated `core/mod.ts` surface (every symbol is documented;
+  your editor shows it on hover).
 
 ## Persistence, consistency, multi-tenancy
 

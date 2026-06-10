@@ -15,10 +15,10 @@ import type {
   OpenFgaJsonModel,
   OpenFgaTypeDefinition,
   OpenFgaUserset,
-} from '@/ir/openfga-model.ts';
-import type { FenceReason, ModelSource, TestSuite } from '@/ir/types.ts';
-import { validateSuite } from '@/ir/validate.ts';
-import type { ValidationError, ValidationResult } from '@/ir/validate.ts';
+} from '#ir/openfga-model.ts';
+import type { FenceReason, ModelSource, TestSuite } from '#ir/types.ts';
+import { validateSuite } from '#ir/validate.ts';
+import type { ValidationError, ValidationResult } from '#ir/validate.ts';
 
 const nodeKey = (type: string, relation: string): string => `${type}#${relation}`;
 

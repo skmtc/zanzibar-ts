@@ -4,14 +4,15 @@
 // straight into the store (bypassing write-time validation, which is exactly the model-evolution situation)
 // and assert `this` resolution filters it against the CURRENT `assignableTypes`.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import type { OpenFgaJsonModel, OpenFgaRelationReference } from '@zts/model/openfga-model';
-import type { ObjectRef, Subject } from '@/tuple/types.ts';
-import { buildModel } from '@/model/build.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { check } from '@/eval/check.ts';
-import { listObjects } from '@/eval/list-objects.ts';
-import { DEFAULT_MAX_DEPTH, type EvalCtx } from '@/eval/context.ts';
+import type { ObjectRef, Subject } from '#tuple/types.ts';
+import { buildModel } from '#model/build.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { check } from '#eval/check.ts';
+import { listObjects } from '#eval/list-objects.ts';
+import { DEFAULT_MAX_DEPTH, type EvalCtx } from '#eval/context.ts';
 
 const DOC1: ObjectRef = { type: 'document', id: '1' };
 
@@ -49,7 +50,7 @@ async function ctxWith(
   return { model: built.value, store, maxDepth: DEFAULT_MAX_DEPTH };
 }
 
-Deno.test('model evolution: an orphaned DIRECT tuple is ignored (viewer narrowed [user]→[employee])', async () => {
+test('model evolution: an orphaned DIRECT tuple is ignored (viewer narrowed [user]→[employee])', async () => {
   const ctx = await ctxWith(viewerModel([{ type: 'employee' }]), [
     { relation: 'viewer', subject: { kind: 'direct', type: 'user', id: 'x' } }, // orphaned
     { relation: 'viewer', subject: { kind: 'direct', type: 'employee', id: 'e' } }, // still valid
@@ -80,7 +81,7 @@ Deno.test('model evolution: an orphaned DIRECT tuple is ignored (viewer narrowed
   );
 });
 
-Deno.test('model evolution: an orphaned WILDCARD tuple is ignored (viewer narrowed [user:*]→[user])', async () => {
+test('model evolution: an orphaned WILDCARD tuple is ignored (viewer narrowed [user:*]→[user])', async () => {
   const ctx = await ctxWith(viewerModel([{ type: 'user' }]), [
     { relation: 'viewer', subject: { kind: 'wildcard', type: 'user' } }, // orphaned (wildcard no longer allowed)
   ]);
@@ -94,7 +95,7 @@ Deno.test('model evolution: an orphaned WILDCARD tuple is ignored (viewer narrow
   );
 });
 
-Deno.test('model evolution: a still-valid WILDCARD grants (control)', async () => {
+test('model evolution: a still-valid WILDCARD grants (control)', async () => {
   const ctx = await ctxWith(viewerModel([{ type: 'user', wildcard: {} }]), [
     { relation: 'viewer', subject: { kind: 'wildcard', type: 'user' } },
   ]);
@@ -108,7 +109,7 @@ Deno.test('model evolution: a still-valid WILDCARD grants (control)', async () =
   );
 });
 
-Deno.test('model evolution: an orphaned USERSET tuple is ignored (group#member no longer assignable)', async () => {
+test('model evolution: an orphaned USERSET tuple is ignored (group#member no longer assignable)', async () => {
   // viewer: [user] only — a stored group#member userset subject is orphaned.
   const ctx = await ctxWith(viewerModel([{ type: 'user' }]), [
     {
@@ -131,7 +132,7 @@ Deno.test('model evolution: an orphaned USERSET tuple is ignored (group#member n
   );
 });
 
-Deno.test('model evolution: a still-valid USERSET grants (control)', async () => {
+test('model evolution: a still-valid USERSET grants (control)', async () => {
   const ctx = await ctxWith(
     viewerModel([{ type: 'user' }, { type: 'group', relation: 'member' }]),
     [

@@ -1,14 +1,15 @@
 // Traversal mechanics in isolation (CHECKLIST §3.5): cycle fencing, depth cap (off-by-one boundary),
 // and memoization (proven via a store-access counter on a diamond graph). Fan-out parity too.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
-import { serializeObjectRef } from '@/tuple/tuple.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import type { ObjectRelation, TupleStore } from '@/store/types.ts';
-import { buildModel } from '@/model/build.ts';
-import { createEngine, type TupleInput } from '@/engine.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
+import { serializeObjectRef } from '#tuple/tuple.ts';
+import { MemoryStore } from '#store/memory.ts';
+import type { ObjectRelation, TupleStore } from '#store/types.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine, type TupleInput } from '#engine.ts';
 
 const computed = (relation: string): OpenFgaUserset => ({ computedUserset: { relation } });
 const THIS: OpenFgaUserset = { this: {} };
@@ -48,7 +49,7 @@ class CountingStore implements TupleStore {
   }
 }
 
-Deno.test('cycle: mutually-computed relations terminate (fenced), no hang', async () => {
+test('cycle: mutually-computed relations terminate (fenced), no hang', async () => {
   const json: OpenFgaJsonModel = {
     schema_version: '1.1',
     type_definitions: [
@@ -80,7 +81,7 @@ function chain(length: number): OpenFgaJsonModel {
   };
 }
 
-Deno.test('depth cap: AT the limit resolves; ONE beyond is fenced (off-by-one, both sides)', async () => {
+test('depth cap: AT the limit resolves; ONE beyond is fenced (off-by-one, both sides)', async () => {
   const maxDepth = 4;
 
   const atLimit = buildModel(chain(maxDepth));
@@ -118,7 +119,7 @@ const diamond: OpenFgaJsonModel = {
   ],
 };
 
-Deno.test('memo: diamond shared sub-node (base) is resolved once (store hit counter)', async () => {
+test('memo: diamond shared sub-node (base) is resolved once (store hit counter)', async () => {
   const built = buildModel(diamond);
   assert(built.ok);
   const store = new CountingStore();
@@ -131,7 +132,7 @@ Deno.test('memo: diamond shared sub-node (base) is resolved once (store hit coun
   assertEquals(store.counts.get('document:1#base'), 1);
 });
 
-Deno.test('memo key: distinct (o,r,s) do not collide', async () => {
+test('memo key: distinct (o,r,s) do not collide', async () => {
   const built = buildModel(diamond);
   assert(built.ok);
   const engine = createEngine(built.value);
@@ -142,7 +143,7 @@ Deno.test('memo key: distinct (o,r,s) do not collide', async () => {
   assert(denied.ok && denied.value === false); // distinct subject ⇒ distinct key, not a memo hit
 });
 
-Deno.test('fan-out: wide union N children == serial OR of each', async () => {
+test('fan-out: wide union N children == serial OR of each', async () => {
   const n = 8;
   const child: OpenFgaUserset[] = [];
   const relations: Record<string, OpenFgaUserset> = {};

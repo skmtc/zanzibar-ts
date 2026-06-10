@@ -1,9 +1,10 @@
-import { assert, assertEquals } from '@std/assert';
-import type { OpenFgaJsonModel, TestSuite } from '@/ir/types.ts';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
+import type { OpenFgaJsonModel, TestSuite } from '#ir/types.ts';
 import importedJson from '../corpus/imported.json' with { type: 'json' };
-import { commonCoreFixtures } from '@/fixtures/common-core.ts';
-import { ttuFixtures } from '@/fixtures/ttu.ts';
-import { cellsHitByModel, CoverageTracker } from '@/gates/coverage-tracker.ts';
+import { commonCoreFixtures } from '#fixtures/common-core.ts';
+import { ttuFixtures } from '#fixtures/ttu.ts';
+import { cellsHitByModel, CoverageTracker } from '#gates/coverage-tracker.ts';
 
 const allFixtures = [...commonCoreFixtures, ...ttuFixtures];
 
@@ -14,7 +15,7 @@ function fixtureModel(tag: string): OpenFgaJsonModel {
   return stage.model.json;
 }
 
-Deno.test('analyzer detects the cell each fixture exercises', () => {
+test('analyzer detects the cell each fixture exercises', () => {
   assert(cellsHitByModel(fixtureModel('C2')).has('C2:direct-single'));
   assert(cellsHitByModel(fixtureModel('C3')).has('C3:direct-multi-type'));
   assert(cellsHitByModel(fixtureModel('C4')).has('C4:userset-subject'));
@@ -28,7 +29,7 @@ Deno.test('analyzer detects the cell each fixture exercises', () => {
 });
 
 // G1 gate: the corpus must hit every in-scope construct-combination cell — measured, not assumed.
-Deno.test('G1: fixtures + imported corpus saturate the coverage matrix', () => {
+test('G1: fixtures + imported corpus saturate the coverage matrix', () => {
   const tracker = new CoverageTracker();
   for (const { case: testCase } of allFixtures) {
     for (const stage of testCase.stages) {

@@ -3,17 +3,18 @@
 // unlike wall-clock) stays bounded across the realistic curated corpus and a pathological model. The
 // latency NUMBERS live in `core/bench/eval.bench.ts`; the budget GATE is here. Offline, no Docker.
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
 import { curatedScenarios } from '@zts/conformance/corpus/curated';
-import { buildModel } from '@/model/build.ts';
-import { createEngine } from '@/engine.ts';
-import { CollectingTracer } from '@/eval/trace.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine } from '#engine.ts';
+import { CollectingTracer } from '#eval/trace.ts';
 
 const THIS: OpenFgaUserset = { this: {} };
 const computed = (relation: string): OpenFgaUserset => ({ computedUserset: { relation } });
 
-Deno.test('budget: the whole curated corpus resolves within a bounded step count', async () => {
+test('budget: the whole curated corpus resolves within a bounded step count', async () => {
   let steps = 0;
   let checks = 0;
   for (const scenario of curatedScenarios) {
@@ -45,7 +46,7 @@ Deno.test('budget: the whole curated corpus resolves within a bounded step count
   );
 });
 
-Deno.test('budget: a wide+deep model stays within the depth cap and a bounded step count', async () => {
+test('budget: a wide+deep model stays within the depth cap and a bounded step count', async () => {
   // 20 relations, each a union of the previous two computed relations — broad fan-in over depth.
   const relations: Record<string, OpenFgaUserset> = { r0: THIS, r1: THIS };
   for (let i = 2; i <= 20; i++) {

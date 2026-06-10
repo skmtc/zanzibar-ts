@@ -1,16 +1,17 @@
+import { test } from 'vitest';
 import fc from 'fast-check';
-import { assert } from '@std/assert';
-import type { TestSuite } from '@/ir/types.ts';
-import { arbModel, arbScenario, buildModel } from '@/generate/arbitraries.ts';
-import { validateAndLintSuite } from '@/ir/scope-lint.ts';
-import { isCommonCore } from '@/corpus/scope.ts';
-import { ReferenceDriver } from '@/driver/reference.ts';
-import { OpenFgaDriver } from '@/driver/openfga.ts';
-import { toCheckTriState } from '@/normalize/compare.ts';
-import { oraclesEnabled } from '@/run/oracles-enabled.ts';
+import { assert } from '@zts/testkit';
+import type { TestSuite } from '#ir/types.ts';
+import { arbModel, arbScenario, buildModel } from '#generate/arbitraries.ts';
+import { validateAndLintSuite } from '#ir/scope-lint.ts';
+import { isCommonCore } from '#corpus/scope.ts';
+import { ReferenceDriver } from '#driver/reference.ts';
+import { OpenFgaDriver } from '#driver/openfga.ts';
+import { toCheckTriState } from '#normalize/compare.ts';
+import { oraclesEnabled } from '#run/oracles-enabled.ts';
 
 // Offline: the generator only ever emits structurally-valid, in-scope, acyclic C1–C8 models.
-Deno.test('generator: every model validates + is in-scope C1–C8', () => {
+test('generator: every model validates + is in-scope C1–C8', () => {
   fc.assert(
     fc.property(arbModel, (model) => {
       const suite: TestSuite = {
@@ -22,13 +23,13 @@ Deno.test('generator: every model validates + is in-scope C1–C8', () => {
   );
 });
 
-Deno.test('generator: all-computed ops still fall back to a direct base (r0 assignable)', () => {
+test('generator: all-computed ops still fall back to a direct base (r0 assignable)', () => {
   assert(buildModel(['intersection', 'exclusion', 'computed']).assignable.length >= 1);
 });
 
 // Heavy lane: the generated scenarios agree reference == OpenFGA; fast-check shrinks any divergence.
 if (oraclesEnabled()) {
-  Deno.test('generator: reference == openfga on random C1–C8 scenarios', async () => {
+  test('generator: reference == openfga on random C1–C8 scenarios', async () => {
     await fc.assert(
       fc.asyncProperty(arbScenario, async ({ model, tuples, checks }) => {
         const reference = new ReferenceDriver();

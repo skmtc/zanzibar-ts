@@ -13,13 +13,13 @@ import type {
   ListObjectsRequest,
   ListUsersRequest,
   RequestContext,
-} from '@/driver/types.ts';
-import type { ExpandTree, Tuple } from '@/ir/types.ts';
-import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
-import type { ErrorCategory } from '@/normalize/errors.ts';
+} from '#driver/types.ts';
+import type { ExpandTree, Tuple } from '#ir/types.ts';
+import type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
+import type { ErrorCategory } from '#normalize/errors.ts';
 import { match, P } from 'ts-pattern';
-import { sortUnique } from '@/normalize/order.ts';
-import { OPENFGA_URL } from '@/run/oracles-enabled.ts';
+import { sortUnique } from '#normalize/order.ts';
+import { OPENFGA_URL } from '#run/oracles-enabled.ts';
 
 class OpenFgaError extends Error {
   readonly category: ErrorCategory;

@@ -11,9 +11,9 @@
 // tuple whose object AND subject both appear in NO expected tuple is not detected (acceptable — fixed-pool
 // histories can't produce one without also touching a tracked object#relation or subject).
 
-import type { ObjectRelation, TupleStore } from '@/store/types.ts';
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
-import { serializeObjectRef, serializeSubject } from '@/tuple/tuple.ts';
+import type { ObjectRelation, TupleStore } from '#store/types.ts';
+import type { ObjectRef, Subject, Tuple } from '#tuple/types.ts';
+import { serializeObjectRef, serializeSubject } from '#tuple/tuple.ts';
 
 export class StoreInvariantError extends Error {
   constructor(message: string) {

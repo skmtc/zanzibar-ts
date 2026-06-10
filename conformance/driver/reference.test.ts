@@ -1,10 +1,11 @@
-import { assert, assertEquals } from '@std/assert';
-import type { Driver } from '@/driver/types.ts';
-import type { ExpandTree, TestCase } from '@/ir/types.ts';
-import { ReferenceDriver } from '@/driver/reference.ts';
-import { runCoreContract, runExpandStructuralContract } from '@/driver/contract.ts';
-import { commonCoreFixtures } from '@/fixtures/common-core.ts';
-import { expandTreesEqual } from '@/normalize/expand.ts';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
+import type { Driver } from '#driver/types.ts';
+import type { ExpandTree, TestCase } from '#ir/types.ts';
+import { ReferenceDriver } from '#driver/reference.ts';
+import { runCoreContract, runExpandStructuralContract } from '#driver/contract.ts';
+import { commonCoreFixtures } from '#fixtures/common-core.ts';
+import { expandTreesEqual } from '#normalize/expand.ts';
 
 // The reference passes the core contract AND (sharing our recursive expand convention) the structural-expand one.
 runCoreContract('reference', () => new ReferenceDriver());
@@ -22,7 +23,7 @@ async function load(driver: Driver, testCase: TestCase): Promise<void> {
 // Each C1–C8 fixture targets one construct; this validates the reference against the hand-known truth
 // (and exercises every rewrite op: this/computed/union/intersection/exclusion).
 for (const { tag, case: testCase } of commonCoreFixtures) {
-  Deno.test(`reference matches hand-known expectations for ${tag}`, async () => {
+  test(`reference matches hand-known expectations for ${tag}`, async () => {
     const d = new ReferenceDriver();
     await load(d, testCase);
     for (const stage of testCase.stages) {
@@ -39,7 +40,7 @@ for (const { tag, case: testCase } of commonCoreFixtures) {
   });
 }
 
-Deno.test('reference listObjects finds all granting objects (C6)', async () => {
+test('reference listObjects finds all granting objects (C6)', async () => {
   const c6 = commonCoreFixtures.find((f) => f.tag === 'C6');
   assert(c6 !== undefined);
   const d = new ReferenceDriver();
@@ -51,7 +52,7 @@ Deno.test('reference listObjects finds all granting objects (C6)', async () => {
   assertEquals(bob.value, ['document:1']); // via editor (union)
 });
 
-Deno.test('reference expand is the shallow tree (C6 viewer)', async () => {
+test('reference expand is the shallow tree (C6 viewer)', async () => {
   const c6 = commonCoreFixtures.find((f) => f.tag === 'C6');
   assert(c6 !== undefined);
   const d = new ReferenceDriver();

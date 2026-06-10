@@ -3,14 +3,15 @@
 // the direct-user candidate set, on hand-known models. The cross-oracle `ours == reference` property lives in
 // property.test.ts.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import { buildModel } from '@/model/build.ts';
-import { createEngine } from '@/engine.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { parseObjectRef, serializeSubject } from '@/tuple/tuple.ts';
-import { DEFAULT_MAX_DEPTH } from '@/eval/context.ts';
-import { listUsers } from '@/eval/list-users.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine } from '#engine.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { parseObjectRef, serializeSubject } from '#tuple/tuple.ts';
+import { DEFAULT_MAX_DEPTH } from '#eval/context.ts';
+import { listUsers } from '#eval/list-users.ts';
 
 // group.member = direct user OR group#member; document.viewer = (user|group#member) but not banned.
 const MODEL: OpenFgaJsonModel = {
@@ -63,7 +64,7 @@ function setup() {
   return { engine, ctx, store };
 }
 
-Deno.test('listUsers: direct + indirect (via group) users, exclusion subtracted', async () => {
+test('listUsers: direct + indirect (via group) users, exclusion subtracted', async () => {
   const { engine, ctx } = setup();
   await engine.write([
     { object: 'group:eng', relation: 'member', subject: 'user:anne' },
@@ -83,7 +84,7 @@ Deno.test('listUsers: direct + indirect (via group) users, exclusion subtracted'
   assertEquals([...users], ['user:anne', 'user:carol']);
 });
 
-Deno.test('listUsers: empty when no user holds the relation', async () => {
+test('listUsers: empty when no user holds the relation', async () => {
   const { engine, ctx } = setup();
   await engine.write([{ object: 'document:readme', relation: 'banned', subject: 'user:anne' }]);
   // anne appears (banned) but does not hold viewer.
@@ -95,7 +96,7 @@ Deno.test('listUsers: empty when no user holds the relation', async () => {
   assertEquals([...users], []);
 });
 
-Deno.test('listUsers == { s : check(s) } over the direct-user candidate set (definitional)', async () => {
+test('listUsers == { s : check(s) } over the direct-user candidate set (definitional)', async () => {
   const { engine, ctx, store } = setup();
   await engine.write([
     { object: 'group:eng', relation: 'member', subject: 'user:anne' },

@@ -1,6 +1,7 @@
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
-import type { Subject, Tuple } from '@/tuple/types.ts';
+import type { Subject, Tuple } from '#tuple/types.ts';
 import {
   parseSubject,
   parseTuple,
@@ -8,9 +9,9 @@ import {
   serializeTuple,
   subjectsEqual,
   tuplesEqual,
-} from '@/tuple/tuple.ts';
+} from '#tuple/tuple.ts';
 
-Deno.test('parse direct subject tuple: document:1#viewer@user:anne', () => {
+test('parse direct subject tuple: document:1#viewer@user:anne', () => {
   const r = parseTuple('document:1#viewer@user:anne');
   assert(r.ok);
   assertEquals(r.value, {
@@ -20,7 +21,7 @@ Deno.test('parse direct subject tuple: document:1#viewer@user:anne', () => {
   });
 });
 
-Deno.test('parse userset subject tuple: document:1#viewer@group:eng#member', () => {
+test('parse userset subject tuple: document:1#viewer@group:eng#member', () => {
   const r = parseTuple('document:1#viewer@group:eng#member');
   assert(r.ok);
   assertEquals(r.value, {
@@ -30,13 +31,13 @@ Deno.test('parse userset subject tuple: document:1#viewer@group:eng#member', () 
   });
 });
 
-Deno.test('parse wildcard subject: document:1#viewer@user:*', () => {
+test('parse wildcard subject: document:1#viewer@user:*', () => {
   const r = parseTuple('document:1#viewer@user:*');
   assert(r.ok);
   assertEquals(r.value.subject, { kind: 'wildcard', type: 'user' });
 });
 
-Deno.test('equality is structural (same fields ⇒ equal; different ⇒ unequal)', () => {
+test('equality is structural (same fields ⇒ equal; different ⇒ unequal)', () => {
   const a: Subject = { kind: 'userset', type: 'group', id: 'eng', relation: 'member' };
   const b: Subject = { kind: 'userset', type: 'group', id: 'eng', relation: 'member' };
   const c: Subject = { kind: 'userset', type: 'group', id: 'eng', relation: 'owner' };
@@ -51,49 +52,49 @@ Deno.test('equality is structural (same fields ⇒ equal; different ⇒ unequal)
   assert(!tuplesEqual(t1.value, t3.value));
 });
 
-Deno.test('reject malformed: missing "@"', () => {
+test('reject malformed: missing "@"', () => {
   const r = parseTuple('document:1#viewer');
   assert(!r.ok);
 });
 
-Deno.test('reject malformed: missing "#" before relation', () => {
+test('reject malformed: missing "#" before relation', () => {
   const r = parseTuple('document:1@user:anne');
   assert(!r.ok);
 });
 
-Deno.test('reject malformed: empty object id', () => {
+test('reject malformed: empty object id', () => {
   const r = parseTuple('document:#viewer@user:anne');
   assert(!r.ok);
 });
 
-Deno.test('reject malformed subject: empty id', () => {
+test('reject malformed subject: empty id', () => {
   const r = parseSubject('user:');
   assert(!r.ok);
 });
 
-Deno.test('reject malformed subject: no colon', () => {
+test('reject malformed subject: no colon', () => {
   const r = parseSubject('useranne');
   assert(!r.ok);
 });
 
-Deno.test('reject malformed subject: wildcard carrying a relation', () => {
+test('reject malformed subject: wildcard carrying a relation', () => {
   assert(!parseSubject('user:*#member').ok);
 });
 
-Deno.test('reject malformed subject: empty userset relation', () => {
+test('reject malformed subject: empty userset relation', () => {
   assert(!parseSubject('group:eng#').ok);
 });
 
-Deno.test('reject malformed subject: direct id containing a colon', () => {
+test('reject malformed subject: direct id containing a colon', () => {
   assert(!parseSubject('user:a:b').ok);
 });
 
-Deno.test('reject malformed object: wildcard id', () => {
+test('reject malformed object: wildcard id', () => {
   const r = parseTuple('document:*#viewer@user:anne');
   assert(!r.ok);
 });
 
-Deno.test('serializeSubject round-trips wildcard and userset forms', () => {
+test('serializeSubject round-trips wildcard and userset forms', () => {
   assertEquals(serializeSubject({ kind: 'wildcard', type: 'user' }), 'user:*');
   assertEquals(
     serializeSubject({ kind: 'userset', type: 'group', id: 'eng', relation: 'member' }),
@@ -129,7 +130,7 @@ const arbTuple: fc.Arbitrary<Tuple> = fc.record({
   subject: arbSubject,
 });
 
-Deno.test('property: parseTuple ∘ serializeTuple == identity (random valid tuples)', () => {
+test('property: parseTuple ∘ serializeTuple == identity (random valid tuples)', () => {
   fc.assert(
     fc.property(arbTuple, (tuple) => {
       const wire = serializeTuple(tuple);
@@ -141,7 +142,7 @@ Deno.test('property: parseTuple ∘ serializeTuple == identity (random valid tup
   );
 });
 
-Deno.test('property: parseSubject ∘ serializeSubject == identity (random valid subjects)', () => {
+test('property: parseSubject ∘ serializeSubject == identity (random valid subjects)', () => {
   fc.assert(
     fc.property(arbSubject, (subject) => {
       const back = parseSubject(serializeSubject(subject));

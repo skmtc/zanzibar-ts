@@ -3,8 +3,8 @@
 // the structured form (`@/tuple/types.ts`) and the canonical wire string `object#relation@subject`.
 
 import { match } from 'ts-pattern';
-import { err, ok, type Result } from '@/result.ts';
-import type { ObjectRef, Subject, Tuple } from '@/tuple/types.ts';
+import { err, ok, type Result } from '#result.ts';
+import type { ObjectRef, Subject, Tuple } from '#tuple/types.ts';
 
 export type ParseError = string;
 

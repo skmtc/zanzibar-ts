@@ -15,9 +15,9 @@
 //     (±Inf/NaN, no error); int/uint division/modulus by zero is an error.
 
 import { match, P } from 'ts-pattern';
-import { err, ok, type Result } from '@/result.ts';
-import type { CelType } from '@/model/types.ts';
-import type { CelAst, CelBinaryOp } from '@/eval/cel/ast.ts';
+import { err, ok, type Result } from '#result.ts';
+import type { CelType } from '#model/types.ts';
+import type { CelAst, CelBinaryOp } from '#eval/cel/ast.ts';
 import {
   celBool,
   celDouble,
@@ -31,7 +31,7 @@ import {
   parseDuration,
   parseTimestamp,
   typeName,
-} from '@/eval/cel/value.ts';
+} from '#eval/cel/value.ts';
 
 /** A request context: parameter name → raw JSON value. An explicit map (no prototype walking — docs/13). */
 export type CelContext = ReadonlyMap<string, unknown>;

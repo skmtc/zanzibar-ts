@@ -3,9 +3,10 @@
 // (typing is erased), and (2) a compile-time `_typeConstraints` function — never executed — whose
 // `// @ts-expect-error` lines fail `deno check` if an invalid `(type, relation, subject-type)` ever compiles.
 
-import { assertEquals } from '@std/assert';
-import { defineModel } from '@/model/define.ts';
-import { createEngine } from '@/engine.ts';
+import { test } from 'vitest';
+import { assertEquals } from '@zts/testkit';
+import { defineModel } from '#model/define.ts';
+import { createEngine } from '#engine.ts';
 
 const authz = defineModel((t) => ({
   user: t.type(),
@@ -29,7 +30,7 @@ const acl = defineModel((t) => ({
   }),
 }));
 
-Deno.test('§16.3 typed engine — valid queries compile and behave identically', async () => {
+test('§16.3 typed engine — valid queries compile and behave identically', async () => {
   const engine = createEngine(authz); // inferred TypedEngine<S>
 
   await engine.write([
@@ -58,7 +59,7 @@ Deno.test('§16.3 typed engine — valid queries compile and behave identically'
   assertEquals(expanded.ok, true);
 });
 
-Deno.test('§16.3 ceiling — per-relation subject typing is erased at runtime (wildcard + userset writes)', async () => {
+test('§16.3 ceiling — per-relation subject typing is erased at runtime (wildcard + userset writes)', async () => {
   const engine = createEngine(acl);
   await engine.write([
     { object: 'doc:a', relation: 'owner', subject: 'user:anne' },

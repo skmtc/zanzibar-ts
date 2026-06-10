@@ -1,7 +1,8 @@
-import { assert, assertEquals } from '@std/assert';
-import type { OpenFgaJsonModel, TestCase, TestSuite } from '@/ir/types.ts';
-import { lintScope } from '@/ir/scope-lint.ts';
-import { commonCoreFixtures } from '@/fixtures/common-core.ts';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
+import type { OpenFgaJsonModel, TestCase, TestSuite } from '#ir/types.ts';
+import { lintScope } from '#ir/scope-lint.ts';
+import { commonCoreFixtures } from '#fixtures/common-core.ts';
 
 function suite(...tests: TestCase[]): TestSuite {
   return { tests };
@@ -83,31 +84,31 @@ const folderRecursion: OpenFgaJsonModel = {
   ],
 };
 
-Deno.test('unfenced cyclic model is rejected', () => {
+test('unfenced cyclic model is rejected', () => {
   const result = lintScope(suite(caseOf('cyclic', cyclic)));
   assert(!result.ok);
   assert(result.errors.some((e) => e.message.includes('cycle')));
 });
 
-Deno.test('cyclic model fenced as cycle passes', () => {
+test('cyclic model fenced as cycle passes', () => {
   assertEquals(lintScope(suite(caseOf('cyclic', cyclic, 'cycle'))).ok, true);
 });
 
-Deno.test('unfenced wildcard×exclusion model is rejected', () => {
+test('unfenced wildcard×exclusion model is rejected', () => {
   const result = lintScope(suite(caseOf('wx', wildcardExclusion)));
   assert(!result.ok);
   assert(result.errors.some((e) => e.message.includes('wildcard-exclusion')));
 });
 
-Deno.test('wildcard×exclusion fenced appropriately passes', () => {
+test('wildcard×exclusion fenced appropriately passes', () => {
   assertEquals(lintScope(suite(caseOf('wx', wildcardExclusion, 'wildcard-exclusion'))).ok, true);
 });
 
-Deno.test('legal TTU recursion is NOT flagged as a cycle', () => {
+test('legal TTU recursion is NOT flagged as a cycle', () => {
   assertEquals(lintScope(suite(caseOf('folder', folderRecursion))).ok, true);
 });
 
-Deno.test('all C1–C8 fixtures pass the scope linter unfenced', () => {
+test('all C1–C8 fixtures pass the scope linter unfenced', () => {
   const result = lintScope({ tests: commonCoreFixtures.map((f) => f.case) });
   assertEquals(result, { ok: true });
 });

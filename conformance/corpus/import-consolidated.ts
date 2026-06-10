@@ -2,7 +2,7 @@
 // file read + DSL lowering + scope filtering happen in build-imported.ts. listUsersAssertions are
 // dropped (fenced, matrix §4). Models stay as `{ dsl }` here; the loader lowers them downstream.
 
-import { parse } from '@std/yaml';
+import { parse } from 'yaml';
 import type {
   CheckAssertion,
   ListObjectsAssertion,
@@ -10,7 +10,7 @@ import type {
   TestCase,
   TestSuite,
   Tuple,
-} from '@/ir/types.ts';
+} from '#ir/types.ts';
 
 function prop(value: unknown, key: string): unknown {
   return typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined;

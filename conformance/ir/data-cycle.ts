@@ -10,8 +10,8 @@
 // to keep SpiceDB in the five-way for the acyclic-data majority. Verified live: cyclic group data makes the
 // reference resolve listObjects while SpiceDB errors (`core/driver/fuzz-differential` triage, §8.2).
 
-import { parseSubject } from '@/ir/subject.ts';
-import type { Tuple } from '@/ir/types.ts';
+import { parseSubject } from '#ir/subject.ts';
+import type { Tuple } from '#ir/types.ts';
 
 function hasCycle(adjacency: ReadonlyMap<string, ReadonlySet<string>>): boolean {
   const gray = new Set<string>();

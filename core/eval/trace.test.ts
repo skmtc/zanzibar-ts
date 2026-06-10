@@ -2,12 +2,13 @@
 // the memo collapses a diamond, and — the budget headline — memoization keeps a DAG that would be
 // EXPONENTIAL without it linear in resolutions (the Workers CPU-budget safety net).
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
 import { curatedScenarios } from '@zts/conformance/corpus/curated';
-import { buildModel } from '@/model/build.ts';
-import { createEngine } from '@/engine.ts';
-import { CollectingTracer } from '@/eval/trace.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine } from '#engine.ts';
+import { CollectingTracer } from '#eval/trace.ts';
 
 const THIS: OpenFgaUserset = { this: {} };
 const computed = (relation: string): OpenFgaUserset => ({ computedUserset: { relation } });
@@ -28,7 +29,7 @@ function docModel(
   };
 }
 
-Deno.test('trace matches the expected resolution path of a known check (C5 computed alias)', async () => {
+test('trace matches the expected resolution path of a known check (C5 computed alias)', async () => {
   const model = buildModel(docModel({ viewer: THIS, can_read: computed('viewer') }, ['viewer']));
   assert(model.ok);
   const tracer = new CollectingTracer();
@@ -62,7 +63,7 @@ Deno.test('trace matches the expected resolution path of a known check (C5 compu
   ]);
 });
 
-Deno.test('memo: a diamond resolves the shared node once (one memo hit)', async () => {
+test('memo: a diamond resolves the shared node once (one memo hit)', async () => {
   // Intersection (not union) so BOTH branches are evaluated — union would short-circuit on the first
   // true child and never reach `right`, hence never re-visit `base`.
   const model = buildModel(
@@ -99,7 +100,7 @@ function exponentialDag(levels: number): OpenFgaJsonModel {
   return docModel(relations, [`r${levels}`]);
 }
 
-Deno.test('budget: memoization keeps an exponential-shaped DAG LINEAR in resolutions', async () => {
+test('budget: memoization keeps an exponential-shaped DAG LINEAR in resolutions', async () => {
   const levels = 12; // without memo: ~2^12 = 4096 resolutions; with memo: linear in levels.
   const model = buildModel(exponentialDag(levels));
   assert(model.ok);
@@ -114,7 +115,7 @@ Deno.test('budget: memoization keeps an exponential-shaped DAG LINEAR in resolut
   assertEquals(memoHits, levels); // the duplicate child of each union hits the memo
 });
 
-Deno.test('budget + depth: a pathological deep chain stays within the cap and is linear', async () => {
+test('budget + depth: a pathological deep chain stays within the cap and is linear', async () => {
   const maxDepth = 25;
   const relations: Record<string, OpenFgaUserset> = {};
   for (let i = 0; i < maxDepth; i++) relations[`r${i}`] = computed(`r${i + 1}`);
@@ -132,7 +133,7 @@ Deno.test('budget + depth: a pathological deep chain stays within the cap and is
   assertEquals(reached, maxDepth); // exactly at the cap, not beyond
 });
 
-Deno.test('memo hit-rate measurement over the curated scenarios (CHECKLIST §6)', async () => {
+test('memo hit-rate measurement over the curated scenarios (CHECKLIST §6)', async () => {
   let total = 0;
   let memoHits = 0;
   let resolves = 0;

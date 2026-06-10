@@ -24,7 +24,7 @@ import type {
   OpenFgaRelationReference,
   OpenFgaTypeDefinition,
   OpenFgaUserset,
-} from '@/ir/openfga-model.ts';
+} from '#ir/openfga-model.ts';
 
 /** Object (non-terminal) type names the grammar may declare. `user` is always added as the terminal. */
 export const OBJECT_TYPES: readonly string[] = ['group', 'folder', 'document', 'resource'];
@@ -290,8 +290,8 @@ function replaceRelation(
 ): OpenFgaJsonModel {
   const typeDefinitions = model.type_definitions.map((def) => {
     if (def.type !== typeName) return def;
-    const relations = { ...(def.relations ?? {}), [relName]: rewrite };
-    const metaRelations = { ...(def.metadata?.relations ?? {}) };
+    const relations = { ...def.relations, [relName]: rewrite };
+    const metaRelations = { ...def.metadata?.relations };
     if (restrictions.length > 0) {
       metaRelations[relName] = { directly_related_user_types: restrictions };
     } else {

@@ -4,18 +4,19 @@
 // Plus a couple of D1-specific checks (idempotent wildcard writes — the empty-string-sentinel / SQLite-NULL
 // subtlety — and userset subjects round-tripping through the column encoding).
 
-import { assertEquals } from '@std/assert';
-import type { ObjectRef, Subject } from '@/tuple/types.ts';
-import { runStoreContract } from '@/store/contract.ts';
-import { D1Store } from '@/store/d1.ts';
-import { makeSqliteD1 } from '@/store/d1-sqlite.ts';
-import { isSessionStore } from '@/store/session.ts';
+import { test } from 'vitest';
+import { assertEquals } from '@zts/testkit';
+import type { ObjectRef, Subject } from '#tuple/types.ts';
+import { runStoreContract } from '#store/contract.ts';
+import { D1Store } from '#store/d1.ts';
+import { makeSqliteD1 } from '#store/d1-sqlite.ts';
+import { isSessionStore } from '#store/session.ts';
 
 runStoreContract('D1Store', () => new D1Store(makeSqliteD1()));
 
 const doc = (id: string): ObjectRef => ({ type: 'document', id });
 
-Deno.test('D1Store: a wildcard write is idempotent (empty-string sentinels, not NULL)', async () => {
+test('D1Store: a wildcard write is idempotent (empty-string sentinels, not NULL)', async () => {
   const store = new D1Store(makeSqliteD1());
   const wildcard: Subject = { kind: 'wildcard', type: 'user' };
   await store.write([{ object: doc('1'), relation: 'viewer', subject: wildcard }]);
@@ -25,7 +26,7 @@ Deno.test('D1Store: a wildcard write is idempotent (empty-string sentinels, not 
   assertEquals(subjects[0], wildcard);
 });
 
-Deno.test('D1Store: userset + wildcard subjects round-trip through the column encoding', async () => {
+test('D1Store: userset + wildcard subjects round-trip through the column encoding', async () => {
   const store = new D1Store(makeSqliteD1());
   const userset: Subject = { kind: 'userset', type: 'group', id: 'eng', relation: 'member' };
   const wildcard: Subject = { kind: 'wildcard', type: 'user' };
@@ -46,7 +47,7 @@ Deno.test('D1Store: userset + wildcard subjects round-trip through the column en
   }
 });
 
-Deno.test('D1Store: two store_ids in one db are isolated (§13 multi-tenancy)', async () => {
+test('D1Store: two store_ids in one db are isolated (§13 multi-tenancy)', async () => {
   const db = makeSqliteD1();
   const a = new D1Store(db, 'storeA');
   const b = new D1Store(db, 'storeB');
@@ -74,7 +75,7 @@ Deno.test('D1Store: two store_ids in one db are isolated (§13 multi-tenancy)', 
   );
 });
 
-Deno.test('D1Store: is a SessionStore — a write through a session, then a token-fresh read sees it (§11)', async () => {
+test('D1Store: is a SessionStore — a write through a session, then a token-fresh read sees it (§11)', async () => {
   const store = new D1Store(makeSqliteD1());
   assertEquals(isSessionStore(store), true);
 

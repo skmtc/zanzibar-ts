@@ -1,0 +1,181 @@
+{
+  "name": "@zts/core",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "imports": {
+    "#*": "./*"
+  },
+  "exports": {
+    ".": "./mod.ts",
+    "./version": "./version.ts",
+    "./result": "./result.ts",
+    "./tuple/types": "./tuple/types.ts",
+    "./tuple/tuple": "./tuple/tuple.ts",
+    "./model": "./model/define.ts",
+    "./model/types": "./model/types.ts",
+    "./model/build": "./model/build.ts",
+    "./model/parse": "./model/parse.ts",
+    "./model/query": "./model/query.ts",
+    "./store/types": "./store/types.ts",
+    "./store/memory": "./store/memory.ts",
+    "./store/contract": "./store/contract.ts",
+    "./store/session": "./store/session.ts",
+    "./store/model-types": "./store/model-types.ts",
+    "./store/model-memory": "./store/model-memory.ts",
+    "./store/model-contract": "./store/model-contract.ts",
+    "./store/model-d1": "./store/model-d1.ts",
+    "./store/d1": "./store/d1.ts",
+    "./order": "./order.ts",
+    "./eval/context": "./eval/context.ts",
+    "./eval/errors": "./eval/errors.ts",
+    "./eval/trace": "./eval/trace.ts",
+    "./eval/cel": "./eval/cel/cel.ts",
+    "./eval/check": "./eval/check.ts",
+    "./eval/expand": "./eval/expand.ts",
+    "./eval/list-objects": "./eval/list-objects.ts",
+    "./eval/list-users": "./eval/list-users.ts",
+    "./engine": "./engine.ts"
+  },
+  "dependencies": {
+    "@marcbachmann/cel-js": "^7.0.0",
+    "@zts/model": "workspace:*",
+    "ts-pattern": "^5.9.0"
+  },
+  "peerDependencies": {
+    "vitest": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@zts/conformance": "workspace:*",
+    "@zts/testkit": "workspace:*",
+    "fast-check": "^3.23.1"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/mod.d.mts",
+        "default": "./dist/mod.mjs"
+      },
+      "./version": {
+        "types": "./dist/version.d.mts",
+        "default": "./dist/version.mjs"
+      },
+      "./result": {
+        "types": "./dist/result.d.mts",
+        "default": "./dist/result.mjs"
+      },
+      "./tuple/types": {
+        "types": "./dist/tuple/types.d.mts",
+        "default": "./dist/tuple/types.mjs"
+      },
+      "./tuple/tuple": {
+        "types": "./dist/tuple/tuple.d.mts",
+        "default": "./dist/tuple/tuple.mjs"
+      },
+      "./model": {
+        "types": "./dist/model/define.d.mts",
+        "default": "./dist/model/define.mjs"
+      },
+      "./model/types": {
+        "types": "./dist/model/types.d.mts",
+        "default": "./dist/model/types.mjs"
+      },
+      "./model/build": {
+        "types": "./dist/model/build.d.mts",
+        "default": "./dist/model/build.mjs"
+      },
+      "./model/parse": {
+        "types": "./dist/model/parse.d.mts",
+        "default": "./dist/model/parse.mjs"
+      },
+      "./model/query": {
+        "types": "./dist/model/query.d.mts",
+        "default": "./dist/model/query.mjs"
+      },
+      "./store/types": {
+        "types": "./dist/store/types.d.mts",
+        "default": "./dist/store/types.mjs"
+      },
+      "./store/memory": {
+        "types": "./dist/store/memory.d.mts",
+        "default": "./dist/store/memory.mjs"
+      },
+      "./store/contract": {
+        "types": "./dist/store/contract.d.mts",
+        "default": "./dist/store/contract.mjs"
+      },
+      "./store/session": {
+        "types": "./dist/store/session.d.mts",
+        "default": "./dist/store/session.mjs"
+      },
+      "./store/model-types": {
+        "types": "./dist/store/model-types.d.mts",
+        "default": "./dist/store/model-types.mjs"
+      },
+      "./store/model-memory": {
+        "types": "./dist/store/model-memory.d.mts",
+        "default": "./dist/store/model-memory.mjs"
+      },
+      "./store/model-contract": {
+        "types": "./dist/store/model-contract.d.mts",
+        "default": "./dist/store/model-contract.mjs"
+      },
+      "./store/model-d1": {
+        "types": "./dist/store/model-d1.d.mts",
+        "default": "./dist/store/model-d1.mjs"
+      },
+      "./store/d1": {
+        "types": "./dist/store/d1.d.mts",
+        "default": "./dist/store/d1.mjs"
+      },
+      "./order": {
+        "types": "./dist/order.d.mts",
+        "default": "./dist/order.mjs"
+      },
+      "./eval/context": {
+        "types": "./dist/eval/context.d.mts",
+        "default": "./dist/eval/context.mjs"
+      },
+      "./eval/errors": {
+        "types": "./dist/eval/errors.d.mts",
+        "default": "./dist/eval/errors.mjs"
+      },
+      "./eval/trace": {
+        "types": "./dist/eval/trace.d.mts",
+        "default": "./dist/eval/trace.mjs"
+      },
+      "./eval/cel": {
+        "types": "./dist/eval/cel/cel.d.mts",
+        "default": "./dist/eval/cel/cel.mjs"
+      },
+      "./eval/check": {
+        "types": "./dist/eval/check.d.mts",
+        "default": "./dist/eval/check.mjs"
+      },
+      "./eval/expand": {
+        "types": "./dist/eval/expand.d.mts",
+        "default": "./dist/eval/expand.mjs"
+      },
+      "./eval/list-objects": {
+        "types": "./dist/eval/list-objects.d.mts",
+        "default": "./dist/eval/list-objects.mjs"
+      },
+      "./eval/list-users": {
+        "types": "./dist/eval/list-users.d.mts",
+        "default": "./dist/eval/list-users.mjs"
+      },
+      "./engine": {
+        "types": "./dist/engine.d.mts",
+        "default": "./dist/engine.mjs"
+      }
+    }
+  }
+}

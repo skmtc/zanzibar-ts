@@ -5,11 +5,11 @@
 // uses the same brute-force candidate-then-check shape. Scope v1: concrete users of one type (userset/wildcard
 // filters are fenced — docs/12).
 
-import type { ObjectRef } from '@/tuple/types.ts';
-import { serializeSubject } from '@/tuple/tuple.ts';
-import { sortUnique } from '@/order.ts';
-import { newQueryState, resolveCheck } from '@/eval/check.ts';
-import type { EvalCtx } from '@/eval/context.ts';
+import type { ObjectRef } from '#tuple/types.ts';
+import { serializeSubject } from '#tuple/tuple.ts';
+import { sortUnique } from '#order.ts';
+import { newQueryState, resolveCheck } from '#eval/check.ts';
+import type { EvalCtx } from '#eval/context.ts';
 
 export async function listUsers(
   ctx: EvalCtx,

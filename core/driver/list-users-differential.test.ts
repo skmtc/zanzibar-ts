@@ -4,13 +4,14 @@
 // commit; OpenFGA joins when ORACLES=1. Scope v1: concrete users of one type — wildcard/userset-filter results
 // are out of scope (docs/12), so the curated models avoid wildcards.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import type { Driver, ListUsersRequest } from '@zts/conformance/driver/types';
 import type { OpenFgaJsonModel, Tuple } from '@zts/conformance/ir/types';
 import { ReferenceDriver } from '@zts/conformance/driver/reference';
 import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
 import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
-import { OursDriver } from '@/driver/ours.ts';
+import { OursDriver } from '#driver/ours.ts';
 
 interface Scenario {
   readonly label: string;
@@ -205,12 +206,12 @@ async function runListUsersDifferential(drivers: readonly Driver[]): Promise<voi
   }
 }
 
-Deno.test('listUsers differential [reference, ours] (offline, curated)', async () => {
+test('listUsers differential [reference, ours] (offline, curated)', async () => {
   await runListUsersDifferential([new ReferenceDriver(), new OursDriver()]);
 });
 
 if (oraclesEnabled()) {
-  Deno.test('listUsers differential [reference, openfga, ours] (live)', async () => {
+  test('listUsers differential [reference, openfga, ours] (live)', async () => {
     await runListUsersDifferential([new ReferenceDriver(), new OpenFgaDriver(), new OursDriver()]);
   });
 }

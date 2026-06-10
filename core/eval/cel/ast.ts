@@ -6,7 +6,7 @@
 // Pure leaf types: no imports beyond the `CelValue` literal payload, so `@/model/types.ts` can reference
 // `CelAst` on `ConditionDef` without a dependency cycle.
 
-import type { CelValue } from '@/eval/cel/value.ts';
+import type { CelValue } from '#eval/cel/value.ts';
 
 /** Binary operators in the in-scope subset. (`&&`/`||` carry cel-go's error-absorbing semantics — see eval.) */
 export type CelBinaryOp =

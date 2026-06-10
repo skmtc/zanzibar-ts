@@ -5,7 +5,7 @@ description: >-
   repeatable method — not by vibes. Use when writing/updating the README, quickstart,
   tutorials, how-to guides, conceptual explanation, or API reference; when a new feature
   needs documenting; or when docs have drifted from the code. Encodes Diátaxis structure,
-  executable (non-rotting) examples via `deno test --doc`, JSDoc→JSR-derived reference,
+  executable (non-rotting) examples via `pnpm test:doc` (extracted to vitest), JSDoc-derived reference,
   documentation-driven API design, and an agent-run fresh-eyes friction gate. Distinct from
   the internal `docs/NN-*` design notebook (that records HOW the engine was built; this skill
   produces docs that teach a USER how to use it).
@@ -29,7 +29,7 @@ Most bad docs mush four distinct jobs together. Each page is exactly ONE of:
 | --- | --- | --- | --- |
 | **Tutorial** (learning) | a beginner's first success | they finish with a working result, no dead ends | the README "Quickstart" (≤10 min to a passing `check`) |
 | **How-to** (a task) | someone who knows the basics, has a goal | solves the stated task, nothing extra | `docs/guide/recipes/*` — model GitHub roles, time-bound access, multi-tenant, write-on-create |
-| **Reference** (information) | someone who needs exact facts | exhaustive, dry, accurate, no opinions | generated from JSDoc (`deno doc` / the JSR docs tab) — never hand-written |
+| **Reference** (information) | someone who needs exact facts | exhaustive, dry, accurate, no opinions | derived from JSDoc (editor hover / future typedoc) — never hand-written |
 | **Explanation** (understanding) | someone building a mental model | honest, contextual, links the "why" | `docs/guide/concepts/*` — ReBAC & tuples, the consistency model, caveats/ABAC, **the trust story** |
 
 If you can't say which single mode a page is, split it. A tutorial that editorializes and a reference that
@@ -46,10 +46,10 @@ snippet, as if the API were perfect (see `docs/14-quickstart.md` for the worked 
 write, the API is wrong: fix the API, not the prose. This is the cheapest API feedback available and it makes
 the docs fall out naturally.
 
-### 2. Make every example executable (the anti-rot mechanism — native to Deno)
+### 2. Make every example executable (the anti-rot mechanism)
 - Write examples in ` ```ts ` fenced blocks in markdown and in JSDoc `@example` tags.
-- `deno test --doc` type-checks AND runs those blocks. Wire it into the gate so a doc example that stops
-  compiling or returning the asserted value **fails CI**. (Add to `deno task verify` / CI; mirror the project's
+- `pnpm test:doc` (scripts/extract-doc-tests.ts → vitest) type-checks AND runs those blocks. Wire it into
+  the gate so a doc example that stops compiling or returning the asserted value **fails CI**. (Part of `pnpm verify`; mirror the project's
   existing test discipline.)
 - Prefer examples that assert (`assertEquals(decision.value, true)`) over examples that just `console.log` —
   an asserting example is a test that also teaches.
@@ -59,8 +59,8 @@ the docs fall out naturally.
 ### 3. Derive the reference; never hand-write it
 - Put a JSDoc doc-comment on **every public symbol** (the curated `mod.ts` surface). One sentence of intent +
   `@param`/`@returns` + an `@example`.
-- `deno doc --lint` fails on missing/!malformed docs on the public surface — gate it.
-- JSR renders a documentation page from this JSDoc automatically on publish, and `deno doc` produces local
+- (Deno-era `deno doc --lint` is retired; packaging correctness is gated by publint + attw instead.)
+- npm consumers see this JSDoc on hover in their editor, and typedoc can produce local
   reference. The reference is then exhaustive-by-construction and can't desync. Hand-maintained API tables are
   forbidden — they rot.
 
@@ -82,10 +82,10 @@ explanation-mode: what's proven, against which oracles, how every release is gat
 ## Definition of done (the gate)
 
 - [ ] Each page is a single Diátaxis mode; the front door (README) reaches a working `check` in ≤10 min.
-- [ ] Every ` ```ts ` block and every `@example` passes `deno test --doc` in CI.
-- [ ] `deno doc --lint` passes on the public surface (every public symbol documented).
+- [ ] Every ` ```ts ` block and every `@example` passes `pnpm test:doc` in CI.
+- [ ] Every public symbol on the curated surface is documented (review on PR; no automated doc-lint).
 - [ ] A fresh-eyes agent completed the quickstart with **zero** unrecorded-and-unfixed friction.
-- [ ] No hand-written API reference tables; reference is `deno doc` / JSR-derived.
+- [ ] No hand-written API reference tables; reference is JSDoc-derived.
 - [ ] Terms are defined before use; every snippet is copy-paste runnable (imports included) or explicitly flagged otherwise.
 - [ ] Examples align with real engine semantics: `Result`/`Outcome` (not throws) for decisions; `condition_error`
       for a missing CEL param; the CEL subset (no member access/macros — don't show `request.time`).
@@ -102,8 +102,8 @@ explanation-mode: what's proven, against which oracles, how every release is gat
 
 ## Repo specifics
 
-- Toolchain Deno; user docs are markdown + JSDoc. `deno fmt` **excludes** `docs/` (see root `deno.json`), so
-  prose line-wrapping is manual there; code that runs under `deno test --doc` still must satisfy `deno check`.
+- Toolchain Node/pnpm; user docs are markdown + JSDoc. `oxfmt` does not format `docs/`, so prose
+  line-wrapping is manual there; code that runs under `pnpm test:doc` still must satisfy `tsc`.
 - The honest-oracle boundary (`conformance ⇏ @zts/core`) is a *code* invariant — it does NOT constrain docs;
   docs may import and show the real `@zts/core` public API freely.
 - Canonical demo model (exercises C2–C6 + C9): users → groups (nested) → folders → documents with

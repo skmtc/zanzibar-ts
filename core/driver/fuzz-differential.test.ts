@@ -18,7 +18,8 @@
 // (freeze it as a golden + a G2 mutant, the G4 loop) or a documented by-design divergence (fence it, e.g.
 // the SpiceDB cyclic / wildcard×exclusion classes in matrix §5). Cyclic-schema models are already fenced.
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import fc from 'fast-check';
 import type {
   CheckAssertion,
@@ -41,7 +42,7 @@ import { hasSchemaCycle } from '@zts/conformance/ir/model-cycle';
 import { hasDataCycle } from '@zts/conformance/ir/data-cycle';
 import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
 import type { Driver } from '@zts/conformance/driver/types';
-import { OursDriver } from '@/driver/ours.ts';
+import { OursDriver } from '#driver/ours.ts';
 
 interface CheckQuery {
   readonly object: string;
@@ -81,7 +82,7 @@ function divergence(model: OpenFgaJsonModel, tuples: readonly Tuple[], failures:
   }`;
 }
 
-const RUNS = oraclesEnabled() ? Number(Deno.env.get('FUZZ_RUNS') ?? '300') : 0;
+const RUNS = oraclesEnabled() ? Number(process.env.FUZZ_RUNS ?? '300') : 0;
 
 if (oraclesEnabled()) {
   // One shared driver set, reused across scenarios — the runner resets + reloads the model per case.
@@ -111,7 +112,7 @@ if (oraclesEnabled()) {
     }
   };
 
-  Deno.test(`fuzz five-way differential [${names}]: C1–C8 generated models (${RUNS} seeds)`, async () => {
+  test(`fuzz five-way differential [${names}]: C1–C8 generated models (${RUNS} seeds)`, async () => {
     await fc.assert(
       fc.asyncProperty(arbScenario, async (s) => {
         fc.pre(!hasSchemaCycle(s.model)); // cyclic schemas are a documented divergence (matrix §5)
@@ -136,7 +137,7 @@ if (oraclesEnabled()) {
     );
   });
 
-  Deno.test(`fuzz five-way differential [${names}]: TTU generated models (${RUNS} seeds)`, async () => {
+  test(`fuzz five-way differential [${names}]: TTU generated models (${RUNS} seeds)`, async () => {
     await fc.assert(
       fc.asyncProperty(arbTtuScenario, async (s) => {
         fc.pre(!hasSchemaCycle(s.model));
@@ -155,7 +156,7 @@ if (oraclesEnabled()) {
     );
   });
 
-  Deno.test(`fuzz five-way differential [${names}]: rich generated models (${RUNS} seeds)`, async () => {
+  test(`fuzz five-way differential [${names}]: rich generated models (${RUNS} seeds)`, async () => {
     await fc.assert(
       fc.asyncProperty(arbRichScenario, async (s) => {
         // RICH_MODEL is a FIXED, legal schema (nested-group recursion is supported by all five engines —
@@ -171,4 +172,10 @@ if (oraclesEnabled()) {
       { numRuns: RUNS },
     );
   });
+}
+
+// Offline fast lane: register an explicit skip so the file is not empty (vitest rejects
+// test files that register nothing; Deno reported these as ignored).
+if (!oraclesEnabled()) {
+  test.skip('requires live oracles (ORACLES=1)', () => {});
 }

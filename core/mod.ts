@@ -15,7 +15,7 @@
  *
  * @example A nested-group grant, end to end (in-memory)
  * ```ts
- * import { assertEquals } from '@std/assert';
+ * import { deepStrictEqual as assertEquals } from 'node:assert/strict';
  * import { buildModel, createEngine } from '@zts/core';
  *
  * // viewer = anyone directly assigned, OR a member of an assigned group.
@@ -59,7 +59,7 @@
  */
 
 // --- Primary API ----------------------------------------------------------------------------------------
-export { createEngine } from '@/engine.ts';
+export { createEngine } from '#engine.ts';
 export type {
   CheckRequest,
   Engine,
@@ -70,7 +70,7 @@ export type {
   Outcome,
   RequestContext,
   TupleInput,
-} from '@/engine.ts';
+} from '#engine.ts';
 
 // The schema-typed query surface (§16.3) — `createEngine(defineModel(...))` returns a `TypedEngine<S>`.
 export type {
@@ -86,14 +86,14 @@ export type {
   TypedTuple,
   TypedWriteTuple,
   TypeName,
-} from '@/engine.ts';
+} from '#engine.ts';
 
-export { buildModel, MAX_REWRITE_DEPTH } from '@/model/build.ts';
-export type { ModelError } from '@/model/build.ts';
-export { parseOpenFgaModel } from '@/model/parse.ts';
+export { buildModel, MAX_REWRITE_DEPTH } from '#model/build.ts';
+export type { ModelError } from '#model/build.ts';
+export { parseOpenFgaModel } from '#model/parse.ts';
 
 // The typed model builder (§16.2) — also at `@zts/core/model`; author models in TypeScript, no OpenFGA JSON.
-export { condition, defineModel, ModelDefinitionError } from '@/model/define.ts';
+export { condition, defineModel, ModelDefinitionError } from '#model/define.ts';
 export type {
   AssignableOf,
   AssignRef,
@@ -107,7 +107,7 @@ export type {
   TypedModel,
   TypeSpec,
   WithRef,
-} from '@/model/define.ts';
+} from '#model/define.ts';
 
 // --- Model IR (the validated, normalized shape `buildModel` returns) ------------------------------------
 export type {
@@ -118,9 +118,9 @@ export type {
   RewriteExpr,
   TypeDef,
   TypeRestriction,
-} from '@/model/types.ts';
-export type { CelAst, CelBinaryOp, CelCallee, CelParseError, CelUnaryOp } from '@/eval/cel/ast.ts';
-export type { CelValue } from '@/eval/cel/value.ts';
+} from '#model/types.ts';
+export type { CelAst, CelBinaryOp, CelCallee, CelParseError, CelUnaryOp } from '#eval/cel/ast.ts';
+export type { CelValue } from '#eval/cel/value.ts';
 export type { ExpandTree } from '@zts/model/expand-tree';
 
 // --- OpenFGA JSON authorization-model format (the input to `buildModel`) --------------------------------
@@ -142,29 +142,29 @@ export type {
 } from '@zts/model/openfga-model';
 
 // --- Tuples ---------------------------------------------------------------------------------------------
-export type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
+export type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
 
 // --- Stores (the in-memory default; D1 lives at `@zts/core/store/d1`) -----------------------------------
-export { MemoryStore } from '@/store/memory.ts';
-export type { ObjectRelation, TupleStore } from '@/store/types.ts';
+export { MemoryStore } from '#store/memory.ts';
+export type { ObjectRelation, TupleStore } from '#store/types.ts';
 
 // --- Consistency / zookies (§11) ------------------------------------------------------------------------
-export { FreshSessionStore, isSessionStore } from '@/store/session.ts';
-export type { Consistency, ConsistencyToken, SessionStore, StoreSession } from '@/store/session.ts';
+export { FreshSessionStore, isSessionStore } from '#store/session.ts';
+export type { Consistency, ConsistencyToken, SessionStore, StoreSession } from '#store/session.ts';
 
 // --- Versioned model storage (§12) ----------------------------------------------------------------------
-export { MemoryModelStore } from '@/store/model-memory.ts';
-export { formatModelId } from '@/store/model-types.ts';
-export type { ModelStore, StoredModel } from '@/store/model-types.ts';
+export { MemoryModelStore } from '#store/model-memory.ts';
+export { formatModelId } from '#store/model-types.ts';
+export type { ModelStore, StoredModel } from '#store/model-types.ts';
 
 // --- Tracing & explanations (off by default; `explain` opts in per call) --------------------------------
-export { CollectingTracer, formatExplanation } from '@/eval/trace.ts';
-export type { Explanation, TraceEvent, TraceKind, Tracer, TraceStats } from '@/eval/trace.ts';
+export { CollectingTracer, formatExplanation } from '#eval/trace.ts';
+export type { Explanation, TraceEvent, TraceKind, Tracer, TraceStats } from '#eval/trace.ts';
 
 // --- Errors & Result ------------------------------------------------------------------------------------
-export { err, ok } from '@/result.ts';
-export type { Result } from '@/result.ts';
+export { err, ok } from '#result.ts';
+export type { Result } from '#result.ts';
 export { ERROR_CATEGORIES } from '@zts/model/errors';
 export type { ErrorCategory } from '@zts/model/errors';
 
-export { VERSION } from '@/version.ts';
+export { VERSION } from '#version.ts';

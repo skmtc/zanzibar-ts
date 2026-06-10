@@ -1,10 +1,11 @@
-import { assert, assertEquals } from '@std/assert';
-import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
-import { SpiceDbDriver } from '@/driver/spicedb.ts';
-import { runCoreContract } from '@/driver/contract.ts';
-import { commonCoreFixtures } from '@/fixtures/common-core.ts';
-import { oraclesEnabled } from '@/run/oracles-enabled.ts';
-import { assignedName, spiceRel, spiceType } from '@/translate/ofga-to-spicedb.ts';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
+import type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
+import { SpiceDbDriver } from '#driver/spicedb.ts';
+import { runCoreContract } from '#driver/contract.ts';
+import { commonCoreFixtures } from '#fixtures/common-core.ts';
+import { oraclesEnabled } from '#run/oracles-enabled.ts';
+import { assignedName, spiceRel, spiceType } from '#translate/ofga-to-spicedb.ts';
 
 // Gated: registered only with ORACLES=1 against live SpiceDB. Expand is `flattened` (matrix §5), so
 // the structural-expand contract is NOT run for SpiceDB — it is corroborated on check + listObjects.
@@ -47,7 +48,7 @@ if (oraclesEnabled()) {
     return stage.model.json;
   };
 
-  Deno.test('spicedb: a write to a blended relation is remapped to <name>_assigned (read-back)', async () => {
+  test('spicedb: a write to a blended relation is remapped to <name>_assigned (read-back)', async () => {
     const driver = new SpiceDbDriver();
     await driver.reset();
     await driver.loadModel(modelOf('C6')); // viewer = [user] or editor ⇒ blended
@@ -58,7 +59,7 @@ if (oraclesEnabled()) {
     await driver.reset();
   });
 
-  Deno.test('spicedb: C6 blended check truth table (direct grant, computed grant, neither)', async () => {
+  test('spicedb: C6 blended check truth table (direct grant, computed grant, neither)', async () => {
     const driver = new SpiceDbDriver();
     await driver.reset();
     await driver.loadModel(modelOf('C6'));
@@ -82,4 +83,10 @@ if (oraclesEnabled()) {
     assert(carol.ok && carol.value === false); // neither
     await driver.reset();
   });
+}
+
+// Offline fast lane: register an explicit skip so the file is not empty (vitest rejects
+// test files that register nothing; Deno reported these as ignored).
+if (!oraclesEnabled()) {
+  test.skip('requires live oracles (ORACLES=1)', () => {});
 }

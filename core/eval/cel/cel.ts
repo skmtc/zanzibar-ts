@@ -9,16 +9,16 @@
 // ONLY by `cel-differential.test.ts`, never by this module — so the shipped bundle never pulls it in.
 
 import { match } from 'ts-pattern';
-import { err, ok, type Result } from '@/result.ts';
-import type { CelAst, CelParseError } from '@/eval/cel/ast.ts';
-import { tokenize } from '@/eval/cel/lexer.ts';
-import { MAX_CEL_DEPTH, parse } from '@/eval/cel/parser.ts';
+import { err, ok, type Result } from '#result.ts';
+import type { CelAst, CelParseError } from '#eval/cel/ast.ts';
+import { tokenize } from '#eval/cel/lexer.ts';
+import { MAX_CEL_DEPTH, parse } from '#eval/cel/parser.ts';
 
-export type { CelAst, CelParseError } from '@/eval/cel/ast.ts';
-export type { CelValue } from '@/eval/cel/value.ts';
-export type { CelContext } from '@/eval/cel/eval.ts';
-export { evalCel, evalCondition, freeVariables } from '@/eval/cel/eval.ts';
-export { MAX_CEL_DEPTH } from '@/eval/cel/parser.ts';
+export type { CelAst, CelParseError } from '#eval/cel/ast.ts';
+export type { CelValue } from '#eval/cel/value.ts';
+export type { CelContext } from '#eval/cel/eval.ts';
+export { evalCel, evalCondition, freeVariables } from '#eval/cel/eval.ts';
+export { MAX_CEL_DEPTH } from '#eval/cel/parser.ts';
 
 /** Parse an in-scope CEL expression. Out-of-subset constructs yield `{kind:'unsupported'}` (the fence
  * signal); malformed input yields `{kind:'syntax'}`. The resulting tree's total depth is bounded by

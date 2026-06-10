@@ -4,13 +4,14 @@
 // today, so this is the only systematic check that it stays consistent (it underpins §9.4). Falsification
 // lanes prove the contract actually trips on a corrupted store.
 
-import { assert, assertRejects } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertRejects } from '@zts/testkit';
 import fc from 'fast-check';
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
-import type { ObjectRelation, TupleStore } from '@/store/types.ts';
-import { serializeTuple } from '@/tuple/tuple.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { assertStoreCoherent, StoreInvariantError } from '@/store/invariants.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
+import type { ObjectRelation, TupleStore } from '#store/types.ts';
+import { serializeTuple } from '#tuple/tuple.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { assertStoreCoherent, StoreInvariantError } from '#store/invariants.ts';
 
 const obj = (type: string, id: string): ObjectRef => ({ type, id });
 const direct = (type: string, id: string): Subject => ({ kind: 'direct', type, id });
@@ -46,7 +47,7 @@ const opArb: fc.Arbitrary<Op> = fc.record({
   tuple: fc.constantFrom(...POOL),
 });
 
-Deno.test('§9.1 store stays coherent after every write/delete (forward + reverse + objects)', async () => {
+test('§9.1 store stays coherent after every write/delete (forward + reverse + objects)', async () => {
   await fc.assert(
     fc.asyncProperty(fc.array(opArb, { maxLength: 40 }), async (ops) => {
       const store = new MemoryStore();
@@ -127,21 +128,21 @@ class DropsForwardStore implements TupleStore {
   }
 }
 
-Deno.test('§9.1 falsification: a dropped REVERSE index is caught', async () => {
+test('§9.1 falsification: a dropped REVERSE index is caught', async () => {
   const store = new DropsReverseStore();
   const t = POOL[0]!;
   await store.write([t]);
   await assertRejects(() => assertStoreCoherent(store, [t]), StoreInvariantError, 'reverse');
 });
 
-Deno.test('§9.1 falsification: a dropped FORWARD subject is caught', async () => {
+test('§9.1 falsification: a dropped FORWARD subject is caught', async () => {
   const store = new DropsForwardStore();
   const tuples = [POOL[0]!, POOL[1]!]; // same object#relation, two subjects
   await store.write(tuples);
   await assertRejects(() => assertStoreCoherent(store, tuples), StoreInvariantError, 'forward');
 });
 
-Deno.test('§9.1 control: a correct MemoryStore is coherent (no false positive)', async () => {
+test('§9.1 control: a correct MemoryStore is coherent (no false positive)', async () => {
   const store = new MemoryStore();
   await store.write([...POOL]);
   await assertStoreCoherent(store, [...POOL]);
@@ -150,7 +151,7 @@ Deno.test('§9.1 control: a correct MemoryStore is coherent (no false positive)'
   assert(true);
 });
 
-Deno.test('§9.1a: the object index RETRACTS when an object loses its last tuple', async () => {
+test('§9.1a: the object index RETRACTS when an object loses its last tuple', async () => {
   const store = new MemoryStore();
   const onlyTuple = T(obj('document', '9'), 'viewer', direct('user', 'z'));
   await store.write([onlyTuple]);

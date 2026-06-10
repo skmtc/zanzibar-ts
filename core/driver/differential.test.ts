@@ -2,7 +2,8 @@
 // and the OpenFGA-baked common-core goldens in golden mode (no Docker) — grounding ours in answers a
 // live OpenFGA produced. Live (ORACLES=1): {reference, openfga, ours} must agree across every stream.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import type { TestSuite } from '@zts/conformance/ir/types';
 import type { BakedGoldens } from '@zts/conformance/golden/bake';
 import { commonCoreFixtures } from '@zts/conformance/fixtures/common-core';
@@ -21,32 +22,32 @@ import type { OpenFgaJsonModel, TestCase } from '@zts/conformance/ir/types';
 import importedJson from '@zts/conformance/corpus/imported.json' with { type: 'json' };
 import goldenJson from '@zts/conformance/golden/common-core.golden.json' with { type: 'json' };
 import ttuGoldenJson from '@zts/conformance/golden/ttu.golden.json' with { type: 'json' };
-import { OursDriver } from '@/driver/ours.ts';
+import { OursDriver } from '#driver/ours.ts';
 
 // `as` is fine in tests; both JSON blobs were produced by typed bakers/importers.
 const imported = importedJson as unknown as TestSuite;
 const golden = goldenJson as unknown as BakedGoldens;
 const ttuGolden = ttuGoldenJson as unknown as BakedGoldens;
 
-Deno.test('ours: golden replay of the imported OpenFGA corpus (offline)', async () => {
+test('ours: golden replay of the imported OpenFGA corpus (offline)', async () => {
   const report = await runGolden(imported, new OursDriver());
   assertEquals(report.failures, []);
   assert(report.total >= 30);
 });
 
-Deno.test('ours: golden replay of the OpenFGA-baked common-core goldens (offline)', async () => {
+test('ours: golden replay of the OpenFGA-baked common-core goldens (offline)', async () => {
   const report = await runGolden(golden.suite, new OursDriver());
   assertEquals(report.failures, []);
   assert(report.total >= 12);
 });
 
-Deno.test('ours: golden replay of the C9–C11 TTU fixtures (offline)', async () => {
+test('ours: golden replay of the C9–C11 TTU fixtures (offline)', async () => {
   const report = await runGolden({ tests: ttuFixtures.map((f) => f.case) }, new OursDriver());
   assertEquals(report.failures, []);
   assert(report.total >= 12);
 });
 
-Deno.test('ours: golden replay of the OpenFGA-baked C9–C11 TTU goldens (offline)', async () => {
+test('ours: golden replay of the OpenFGA-baked C9–C11 TTU goldens (offline)', async () => {
   const report = await runGolden(ttuGolden.suite, new OursDriver());
   assertEquals(report.failures, []);
   assert(report.total >= 12);
@@ -116,7 +117,7 @@ const liveEligible = (suite: TestSuite): TestSuite => ({
 // cases are excluded for parity with the live lane (the structural three-way still covers them).
 for (const { label, suite } of allStreams) {
   const filtered = acyclic(suite);
-  Deno.test(`offline differential [reference, ours, datalog]: ${label}`, async () => {
+  test(`offline differential [reference, ours, datalog]: ${label}`, async () => {
     const report = await runDifferential(filtered, [
       new ReferenceDriver(),
       new OursDriver(),
@@ -134,7 +135,7 @@ if (oraclesEnabled()) {
   for (const { label, suite } of allStreams) {
     const filtered = liveEligible(suite);
     const excluded = suite.tests.length - filtered.tests.length;
-    Deno.test(`five-way differential [reference, openfga, ours, spicedb, datalog]: ${label} (${excluded} fenced: cyclic + model-evolution + wildcard + parent-data-cycle)`, async () => {
+    test(`five-way differential [reference, openfga, ours, spicedb, datalog]: ${label} (${excluded} fenced: cyclic + model-evolution + wildcard + parent-data-cycle)`, async () => {
       const report = await runDifferential(filtered, [
         new ReferenceDriver(),
         new OpenFgaDriver(),
@@ -153,7 +154,7 @@ if (oraclesEnabled()) {
   // canonical leg the five-way had to drop. Restricted to non-schema-cyclic cases (those OpenFGA terminates;
   // the schema-cyclic ones are covered by the golden replays above). The offline three-way also covers them.
   const fencedButValid = imported.tests.filter((t) => !stageCyclic(t) && spiceFenced(t));
-  Deno.test(`four-way differential [reference, openfga, ours, datalog]: SpiceDB-fenced cases (${fencedButValid.length})`, async () => {
+  test(`four-way differential [reference, openfga, ours, datalog]: SpiceDB-fenced cases (${fencedButValid.length})`, async () => {
     assert(fencedButValid.length > 0, 'expected SpiceDB-fenced cases in the imported corpus');
     const report = await runDifferential({ tests: fencedButValid }, [
       new ReferenceDriver(),

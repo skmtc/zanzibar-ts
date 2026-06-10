@@ -6,8 +6,8 @@
 // imported + curated streams.
 
 import fc from 'fast-check';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@/ir/openfga-model.ts';
-import type { Tuple } from '@/ir/types.ts';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '#ir/openfga-model.ts';
+import type { Tuple } from '#ir/types.ts';
 
 export type Op = 'direct' | 'computed' | 'union' | 'intersection' | 'exclusion';
 export const OPS: readonly Op[] = ['direct', 'computed', 'union', 'intersection', 'exclusion'];

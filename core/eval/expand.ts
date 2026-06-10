@@ -5,13 +5,13 @@
 
 import { match } from 'ts-pattern';
 import type { ExpandTree } from '@zts/model/expand-tree';
-import type { ObjectRef } from '@/tuple/types.ts';
-import type { RewriteExpr } from '@/model/types.ts';
-import { serializeObjectRef, serializeSubject } from '@/tuple/tuple.ts';
-import { relationDef } from '@/model/query.ts';
-import { sortUnique } from '@/order.ts';
-import { EvalError } from '@/eval/errors.ts';
-import type { EvalCtx } from '@/eval/context.ts';
+import type { ObjectRef } from '#tuple/types.ts';
+import type { RewriteExpr } from '#model/types.ts';
+import { serializeObjectRef, serializeSubject } from '#tuple/tuple.ts';
+import { relationDef } from '#model/query.ts';
+import { sortUnique } from '#order.ts';
+import { EvalError } from '#eval/errors.ts';
+import type { EvalCtx } from '#eval/context.ts';
 
 export function expand(
   ctx: EvalCtx,

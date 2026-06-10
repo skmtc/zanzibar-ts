@@ -7,7 +7,8 @@
 // `core → conformance` import IN A TEST (reference + generator) — allowed; the honest-oracle boundary
 // forbids the engine RUNTIME from importing conformance, not the test suite. Offline; fast lane.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
 import { arbRichScenario } from '@zts/conformance/generate/arbitraries';
 import {
@@ -16,12 +17,12 @@ import {
   listObjects as referenceListObjects,
 } from '@zts/conformance/reference/evaluate';
 import { ReferenceStore } from '@zts/conformance/reference/store';
-import { buildModel } from '@/model/build.ts';
-import { createEngine } from '@/engine.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine } from '#engine.ts';
 
 const SEEDS = 1000;
 
-Deno.test('property (rich): ours == reference on a multi-type/recursive/arrow/nested model (1000 seeds)', async () => {
+test('property (rich): ours == reference on a multi-type/recursive/arrow/nested model (1000 seeds)', async () => {
   await fc.assert(
     fc.asyncProperty(arbRichScenario, async (scenario) => {
       const built = buildModel(scenario.model);

@@ -2,9 +2,10 @@
 // It must (1) agree with `check` on the decision, (2) record the resolution path, and (3) route an
 // evaluation error to the Outcome error channel exactly like `check`.
 
-import { assertEquals } from '@std/assert';
-import { createEngine, formatExplanation } from '@/mod.ts';
-import { condition, defineModel } from '@/model/define.ts';
+import { test } from 'vitest';
+import { assertEquals } from '@zts/testkit';
+import { createEngine, formatExplanation } from '#mod.ts';
+import { condition, defineModel } from '#model/define.ts';
 
 const model = defineModel((t) => ({
   user: t.type(),
@@ -15,7 +16,7 @@ const model = defineModel((t) => ({
   }),
 }));
 
-Deno.test('explain agrees with check and records the granting path (allow)', async () => {
+test('explain agrees with check and records the granting path (allow)', async () => {
   const engine = createEngine(model);
   await engine.write([
     { object: 'group:eng', relation: 'member', subject: 'user:anne' },
@@ -55,7 +56,7 @@ Deno.test('explain agrees with check and records the granting path (allow)', asy
   assertEquals(explained.value.stats.total, explained.value.path.length);
 });
 
-Deno.test('explain renders a human-readable verdict header', async () => {
+test('explain renders a human-readable verdict header', async () => {
   const engine = createEngine(model);
   await engine.write([{ object: 'document:readme', relation: 'editor', subject: 'user:bob' }]);
 
@@ -79,7 +80,7 @@ Deno.test('explain renders a human-readable verdict header', async () => {
   }
 });
 
-Deno.test('explain routes an evaluation error to the Outcome error channel (like check)', async () => {
+test('explain routes an evaluation error to the Outcome error channel (like check)', async () => {
   const conditioned = defineModel((t) => ({
     user: t.type(),
     document: t.type({ viewer: t.assign(t.with('user', 'unexpired')) }),
@@ -105,7 +106,7 @@ Deno.test('explain routes an evaluation error to the Outcome error channel (like
   );
 });
 
-Deno.test('a per-call explain tracer is independent of an engine-wide tracer', async () => {
+test('a per-call explain tracer is independent of an engine-wide tracer', async () => {
   // even with no engine tracer configured, explain still records its own path
   const engine = createEngine(model);
   await engine.write([{ object: 'document:readme', relation: 'editor', subject: 'user:bob' }]);

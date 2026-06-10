@@ -9,11 +9,12 @@
 // incomplete (an information-disclosure-shaped gap if it OVER-lists, a broken-result gap if it UNDER-lists).
 // Offline.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
 import type { OpenFgaJsonModel, Tuple } from '@zts/conformance/ir/types';
 import { sortUnique } from '@zts/conformance/normalize/order';
-import { OursDriver } from '@/driver/ours.ts';
+import { OursDriver } from '#driver/ours.ts';
 
 // Documents inherit viewer from a parent folder (arrow) and from groups (userset) — so a document can be a
 // viewer with NO direct viewer tuple of its own, exercising indirect reachability.
@@ -114,7 +115,7 @@ const arbTuple: fc.Arbitrary<Tuple> = fc.oneof(
   ): Tuple => ({ object: g, relation: 'member', user: u })),
 );
 
-Deno.test('§9.4 ours.listObjects == universe-filtered-by-check (document & folder viewer)', async () => {
+test('§9.4 ours.listObjects == universe-filtered-by-check (document & folder viewer)', async () => {
   await fc.assert(
     fc.asyncProperty(
       fc.array(arbTuple, { maxLength: 16 }),
@@ -149,7 +150,7 @@ Deno.test('§9.4 ours.listObjects == universe-filtered-by-check (document & fold
   );
 });
 
-Deno.test('§9.4 anchor: a document that is a viewer ONLY via its parent IS listed (indirect grant)', async () => {
+test('§9.4 anchor: a document that is a viewer ONLY via its parent IS listed (indirect grant)', async () => {
   const ours = new OursDriver();
   await ours.loadModel(MODEL);
   await ours.writeTuples([
@@ -160,7 +161,7 @@ Deno.test('§9.4 anchor: a document that is a viewer ONLY via its parent IS list
   assert(r.ok && r.value.includes('document:d0'), 'd0 is a viewer via parent → must be listed');
 });
 
-Deno.test('§9.4 anchor: an object with no tuples is never a candidate (sound exclusion)', async () => {
+test('§9.4 anchor: an object with no tuples is never a candidate (sound exclusion)', async () => {
   const ours = new OursDriver();
   await ours.loadModel(MODEL);
   await ours.writeTuples([{ object: 'document:d0', relation: 'editor', user: 'user:u0' }]);

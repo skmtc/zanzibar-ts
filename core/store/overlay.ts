@@ -8,9 +8,9 @@
 // RequestCache above this still collapses repeated coordinate reads. A contextual tuple takes precedence over
 // a stored tuple with the same key for `conditionFor` (OpenFGA dedupes by key; the request-supplied edge wins).
 
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
-import { serializeObjectRef, serializeSubject, subjectsEqual } from '@/tuple/tuple.ts';
-import type { ObjectRelation, TupleStore } from '@/store/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
+import { serializeObjectRef, serializeSubject, subjectsEqual } from '#tuple/tuple.ts';
+import type { ObjectRelation, TupleStore } from '#store/types.ts';
 
 const READ_ONLY = 'OverlayStore is read-only (contextual tuples are ephemeral)';
 

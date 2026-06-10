@@ -10,21 +10,20 @@ on:
   schedule:
     - cron: '0 7 * * 1' # weekly, Monday 07:00 UTC
 
-defaults:
-  run:
-    working-directory: zanzibar-ts
-
 jobs:
   deps:
     name: supply-chain (OSV.dev)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
-          deno-version: v2.x
-      # Parses deno.lock and queries OSV.dev for the npm dependency graph; exits 1 on any known advisory.
-      - run: deno task audit:deps
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Parses pnpm-lock.yaml and queries OSV.dev for the npm dependency graph; exits 1 on any known advisory.
+      - run: pnpm audit:deps
 
   sast:
     name: SAST (Semgrep — project invariants)
@@ -44,18 +43,13 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: deno task bundle:fuzz
-      - run: npm install
-        working-directory: zanzibar-ts/fuzz
-      - run: npm run fuzz:build-model
-        working-directory: zanzibar-ts/fuzz
-      - run: npm run fuzz:parse
-        working-directory: zanzibar-ts/fuzz
-      - run: npm run fuzz:evaluator
-        working-directory: zanzibar-ts/fuzz
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm bundle:fuzz
+      - run: pnpm --filter zts-fuzz run fuzz:build-model
+      - run: pnpm --filter zts-fuzz run fuzz:parse
+      - run: pnpm --filter zts-fuzz run fuzz:evaluator

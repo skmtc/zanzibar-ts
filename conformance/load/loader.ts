@@ -5,8 +5,8 @@
 
 import * as syntaxTransformer from '@openfga/syntax-transformer';
 import { match, P } from 'ts-pattern';
-import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
-import type { ModelSource, TestSuite } from '@/ir/types.ts';
+import type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
+import type { ModelSource, TestSuite } from '#ir/types.ts';
 
 /**
  * Lower OpenFGA DSL text → the JSON authorization model (the canonical core form).

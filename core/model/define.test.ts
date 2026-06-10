@@ -3,12 +3,13 @@
 // the hand-written equivalent JSON (so every existing correctness property transfers for free). Plus: a
 // behavioral check through the engine, and the definition-time throw contract on an invalid model.
 
-import { assert, assertEquals, assertThrows } from '@std/assert';
-import { buildModel } from '@/model/build.ts';
-import type { Model } from '@/model/types.ts';
+import { describe, test } from 'vitest';
+import { assert, assertEquals, assertThrows } from '@zts/testkit';
+import { buildModel } from '#model/build.ts';
+import type { Model } from '#model/types.ts';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import { createEngine } from '@/engine.ts';
-import { condition, defineModel, ModelDefinitionError } from '@/model/define.ts';
+import { createEngine } from '#engine.ts';
+import { condition, defineModel, ModelDefinitionError } from '#model/define.ts';
 
 /** Build a reference IR from hand-written JSON, asserting it is valid. */
 function ir(json: OpenFgaJsonModel): Model {
@@ -246,18 +247,16 @@ const cases: readonly { name: string; built: Model; json: OpenFgaJsonModel }[] =
   },
 ];
 
-Deno.test('§16.2 builder ≡ buildModel(equivalent JSON)', async (t) => {
+describe('§16.2 builder ≡ buildModel(equivalent JSON)', () => {
   for (const c of cases) {
     // Compare the IR fields (`types`/`conditions`); the builder result also carries an inert `__typed` brand
     // (§16.3) that the hand-built reference lacks, so compare the model proper, not the wrapper object.
-    await t.step(
-      c.name,
-      () => assertEquals({ types: c.built.types, conditions: c.built.conditions }, ir(c.json)),
-    );
+    test(c.name, () =>
+      assertEquals({ types: c.built.types, conditions: c.built.conditions }, ir(c.json)));
   }
 });
 
-Deno.test('§16.2 authored model works through the engine (behavioral)', async () => {
+test('§16.2 authored model works through the engine (behavioral)', async () => {
   const authz = defineModel((tk) => ({
     user: tk.type(),
     group: tk.type({ member: tk.assign('user', 'group#member') }),
@@ -288,8 +287,8 @@ Deno.test('§16.2 authored model works through the engine (behavioral)', async (
   );
 });
 
-Deno.test('§16.2 invalid model throws ModelDefinitionError at definition', async (t) => {
-  await t.step('dangling computed userset → relation_not_found', () => {
+describe('§16.2 invalid model throws ModelDefinitionError at definition', () => {
+  test('dangling computed userset → relation_not_found', () => {
     const e = assertThrows(
       () =>
         defineModel((tk) => ({ user: tk.type(), document: tk.type({ viewer: tk.from('ghost') }) })),
@@ -298,7 +297,7 @@ Deno.test('§16.2 invalid model throws ModelDefinitionError at definition', asyn
     assertEquals(e.category, 'relation_not_found');
   });
 
-  await t.step('dangling type restriction → type_not_found', () => {
+  test('dangling type restriction → type_not_found', () => {
     const e = assertThrows(
       () => defineModel((tk) => ({ document: tk.type({ viewer: tk.assign('ghost') }) })),
       ModelDefinitionError,
@@ -306,7 +305,7 @@ Deno.test('§16.2 invalid model throws ModelDefinitionError at definition', asyn
     assertEquals(e.category, 'type_not_found');
   });
 
-  await t.step('condition over an undeclared parameter → validation', () => {
+  test('condition over an undeclared parameter → validation', () => {
     const e = assertThrows(
       () =>
         defineModel((tk) => ({
@@ -318,7 +317,7 @@ Deno.test('§16.2 invalid model throws ModelDefinitionError at definition', asyn
     assertEquals(e.category, 'validation');
   });
 
-  await t.step('restriction referencing an undeclared condition → validation', () => {
+  test('restriction referencing an undeclared condition → validation', () => {
     const e = assertThrows(
       () =>
         defineModel((tk) => ({
@@ -330,7 +329,7 @@ Deno.test('§16.2 invalid model throws ModelDefinitionError at definition', asyn
     assertEquals(e.category, 'validation');
   });
 
-  await t.step('malformed assignable reference → validation', () => {
+  test('malformed assignable reference → validation', () => {
     assertThrows(
       () => defineModel((tk) => ({ document: tk.type({ viewer: tk.assign('user:bob') }) })),
       ModelDefinitionError,

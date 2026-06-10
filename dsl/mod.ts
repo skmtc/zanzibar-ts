@@ -9,7 +9,7 @@
  *
  * @example Lower an OpenFGA DSL model and run a check
  * ```ts
- * import { assertEquals } from '@std/assert';
+ * import { deepStrictEqual as assertEquals } from 'node:assert/strict';
  * import { modelFromDsl } from '@zts/dsl';
  * import { createEngine } from '@zts/core';
  *

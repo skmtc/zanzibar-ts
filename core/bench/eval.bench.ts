@@ -12,9 +12,10 @@
 // Single-digit-µs in-process checks leave ample headroom under a Workers CPU budget.
 // Re-record when the evaluator changes materially.
 
+import { bench } from 'vitest';
 import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
-import { buildModel } from '@/model/build.ts';
-import { createEngine, type Engine, type TupleInput } from '@/engine.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine, type Engine, type TupleInput } from '#engine.ts';
 
 const THIS: OpenFgaUserset = { this: {} };
 const computed = (relation: string): OpenFgaUserset => ({ computedUserset: { relation } });
@@ -51,11 +52,11 @@ const direct = await engineFor(docModel({ viewer: THIS }, ['viewer']), [
   { object: 'document:1', relation: 'viewer', subject: 'user:anne' },
 ]);
 
-Deno.bench('check: direct grant (true)', async () => {
+bench('check: direct grant (true)', async () => {
   await direct.check({ object: 'document:1', relation: 'viewer', subject: 'user:anne' });
 });
 
-Deno.bench('check: direct miss (false)', async () => {
+bench('check: direct miss (false)', async () => {
   await direct.check({ object: 'document:1', relation: 'viewer', subject: 'user:nobody' });
 });
 
@@ -67,7 +68,7 @@ const cascade = await engineFor(docModel(cascadeRelations, ['r5']), [
   { object: 'document:1', relation: 'r5', subject: 'user:anne' },
 ]);
 
-Deno.bench('check: 5-deep computed cascade', async () => {
+bench('check: 5-deep computed cascade', async () => {
   await cascade.check({ object: 'document:1', relation: 'r0', subject: 'user:anne' });
 });
 
@@ -85,7 +86,7 @@ const fanout = await engineFor(docModel(fanRelations, fanAssignable), [
   { object: 'document:1', relation: 'c7', subject: 'user:anne' }, // only the last child grants
 ]);
 
-Deno.bench('check: union-of-8 fan-out (last grants)', async () => {
+bench('check: union-of-8 fan-out (last grants)', async () => {
   await fanout.check({ object: 'document:1', relation: 'any', subject: 'user:anne' });
 });
 
@@ -96,6 +97,6 @@ for (let i = 0; i < 50; i++) {
 }
 const list = await engineFor(docModel({ viewer: THIS }, ['viewer']), listTuples);
 
-Deno.bench('listObjects: 50 objects', async () => {
+bench('listObjects: 50 objects', async () => {
   await list.listObjects({ subject: 'user:anne', type: 'document', relation: 'viewer' });
 });

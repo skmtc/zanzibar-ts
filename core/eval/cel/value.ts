@@ -10,8 +10,8 @@
 //     nanosecond precision is a documented subset limitation — the offline oracle cel-js is also ms).
 
 import { match } from 'ts-pattern';
-import { err, ok, type Result } from '@/result.ts';
-import type { CelType } from '@/model/types.ts';
+import { err, ok, type Result } from '#result.ts';
+import type { CelType } from '#model/types.ts';
 
 /** Lower bound of the CEL `int` (int64) range. */
 export const INT64_MIN = -(2n ** 63n);

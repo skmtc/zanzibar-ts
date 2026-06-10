@@ -16,7 +16,7 @@ the behaviour is exercised end-to-end against real `workerd` + real D1 by `worke
 
 - A Cloudflare account and [`wrangler`](https://developers.cloudflare.com/workers/wrangler/) installed
   (`npm i -g wrangler`, then `wrangler login`).
-- [Deno](https://deno.com) (to build the Worker bundle).
+- [Node 24+](https://nodejs.org) and [pnpm](https://pnpm.io) (to build the Worker bundle).
 
 ## 2. Create the D1 database
 
@@ -54,7 +54,7 @@ Alternatively, once the Worker is deployed you can create the tables by hitting 
 ## 4. Build and deploy
 
 ```sh
-deno task bundle:worker     # bundles worker/src/index.ts → worker/dist/index.mjs
+pnpm bundle:worker          # bundles worker/src/index.ts → worker/dist/index.mjs
 cd worker && wrangler deploy
 ```
 

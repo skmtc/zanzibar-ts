@@ -9,9 +9,9 @@ import type {
   ExpandRequest,
   ListObjectsRequest,
   ListUsersRequest,
-} from '@/driver/types.ts';
-import type { ExpandTree, Tuple } from '@/ir/types.ts';
-import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
+} from '#driver/types.ts';
+import type { ExpandTree, Tuple } from '#ir/types.ts';
+import type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
 import {
   buildReferenceModel,
   check,
@@ -20,8 +20,8 @@ import {
   listUsers,
   ReferenceEvalError,
   type ReferenceModel,
-} from '@/reference/evaluate.ts';
-import { ReferenceStore } from '@/reference/store.ts';
+} from '#reference/evaluate.ts';
+import { ReferenceStore } from '#reference/store.ts';
 
 export class ReferenceDriver implements Driver {
   readonly name = 'reference';

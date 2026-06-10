@@ -1,4 +1,5 @@
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import type {
   CheckRequest,
   Driver,
@@ -6,11 +7,11 @@ import type {
   ExpandMode,
   ExpandRequest,
   ListObjectsRequest,
-} from '@/driver/types.ts';
-import type { ExpandTree, TestCase, TestSuite } from '@/ir/types.ts';
-import { ReferenceDriver } from '@/driver/reference.ts';
-import { commonCoreFixtures } from '@/fixtures/common-core.ts';
-import { runDifferential, runGolden } from '@/run/runner.ts';
+} from '#driver/types.ts';
+import type { ExpandTree, TestCase, TestSuite } from '#ir/types.ts';
+import { ReferenceDriver } from '#driver/reference.ts';
+import { commonCoreFixtures } from '#fixtures/common-core.ts';
+import { runDifferential, runGolden } from '#run/runner.ts';
 
 const fixtureSuite: TestSuite = { tests: commonCoreFixtures.map((f) => f.case) };
 
@@ -41,14 +42,14 @@ class AlwaysAllowDriver implements Driver {
   }
 }
 
-Deno.test('golden: reference passes the full C1–C8 fixture corpus', async () => {
+test('golden: reference passes the full C1–C8 fixture corpus', async () => {
   const result = await runGolden(fixtureSuite, new ReferenceDriver());
   assertEquals(result.failures, []);
   assert(result.total >= 12); // C2..C8 check assertions
   assertEquals(result.passed, result.total);
 });
 
-Deno.test('golden: a planted wrong expectation fails red', async () => {
+test('golden: a planted wrong expectation fails red', async () => {
   const c2 = commonCoreFixtures.find((f) => f.tag === 'C2');
   assert(c2 !== undefined);
   // Flip the first check expectation from true → false.
@@ -70,7 +71,7 @@ Deno.test('golden: a planted wrong expectation fails red', async () => {
   assertEquals(result.failures[0]?.detail, 'expected false, got true');
 });
 
-Deno.test('differential: a driver agrees with itself (no failures)', async () => {
+test('differential: a driver agrees with itself (no failures)', async () => {
   const result = await runDifferential(fixtureSuite, [
     new ReferenceDriver(),
     new ReferenceDriver(),
@@ -79,7 +80,7 @@ Deno.test('differential: a driver agrees with itself (no failures)', async () =>
   assert(result.total >= 12);
 });
 
-Deno.test('differential: a divergent driver is caught', async () => {
+test('differential: a divergent driver is caught', async () => {
   const result = await runDifferential(fixtureSuite, [
     new ReferenceDriver(),
     new AlwaysAllowDriver(),
@@ -87,7 +88,7 @@ Deno.test('differential: a divergent driver is caught', async () => {
   assert(result.failures.length > 0); // e.g. C2 document:2 viewer = false vs true
 });
 
-Deno.test('differential: fenced cases are skipped from cross-compare', async () => {
+test('differential: fenced cases are skipped from cross-compare', async () => {
   const c2 = commonCoreFixtures.find((f) => f.tag === 'C2');
   assert(c2 !== undefined);
   const fenced: TestCase = { ...c2.case, name: 'c2-fenced', fenced: 'cycle' };

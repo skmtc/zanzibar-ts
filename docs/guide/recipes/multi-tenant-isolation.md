@@ -11,7 +11,7 @@ The simplest isolation is structural: each tenant gets its own engine over its o
 never exist in the other, so a check can only ever see its own tenant's graph.
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 

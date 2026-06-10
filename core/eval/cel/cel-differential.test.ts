@@ -13,13 +13,14 @@
 // cel-js returns a bool); (b) cross-type numeric equality `1 == 1.0` (cel-go is true, cel-js/ours error —
 // here ours and cel-js agree by both erroring, the fail-closed direction).
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import fc from 'fast-check';
 import { evaluate } from '@marcbachmann/cel-js';
 import { match } from 'ts-pattern';
-import { evalCel, parseCel } from '@/eval/cel/cel.ts';
-import type { CelValue } from '@/eval/cel/cel.ts';
-import type { CelType } from '@/model/types.ts';
+import { evalCel, parseCel } from '#eval/cel/cel.ts';
+import type { CelValue } from '#eval/cel/cel.ts';
+import type { CelType } from '#model/types.ts';
 
 // Fixed parameter universe for the fuzzer: int x,y · double p,q · bool b,c · string s,t.
 const PARAM_TYPES: ReadonlyMap<string, CelType> = new Map([
@@ -85,7 +86,7 @@ function celjsOutcome(expr: string, ctx: Context): string {
 
 // --- curated cases (breadth, including the error-producing corners) ----------------------------------
 
-Deno.test('CEL differential: curated cases agree ours == cel-js', () => {
+test('CEL differential: curated cases agree ours == cel-js', () => {
   const cases: ReadonlyArray<readonly [string, Context]> = [
     // arithmetic
     ['1 + 2', {}],
@@ -235,7 +236,7 @@ const arbContext = fc.record({
   t: fc.constantFrom('a', 'b', 'ab', '', 'z'),
 });
 
-Deno.test('CEL differential: ours == cel-js over generated boolean expressions (2000 runs)', () => {
+test('CEL differential: ours == cel-js over generated boolean expressions (2000 runs)', () => {
   fc.assert(
     fc.property(boolExpr, arbContext, (expr, ctx) => {
       const ours = oursOutcome(expr, ctx);

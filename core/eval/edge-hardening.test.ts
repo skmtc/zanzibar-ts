@@ -5,13 +5,14 @@
 // `core → conformance` import IN A TEST (reference) — allowed; the boundary forbids the engine RUNTIME
 // from importing conformance, not the test suite.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
 import { buildReferenceModel, check as referenceCheck } from '@zts/conformance/reference/evaluate';
 import { ReferenceStore } from '@zts/conformance/reference/store';
 import type { Tuple } from '@zts/conformance/ir/types';
-import { buildModel } from '@/model/build.ts';
-import { createEngine } from '@/engine.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine } from '#engine.ts';
 
 const DIRECT_MODEL: OpenFgaJsonModel = {
   schema_version: '1.1',
@@ -40,7 +41,7 @@ function referenceWith(model: OpenFgaJsonModel, tuples: readonly Tuple[]) {
   return { model: buildReferenceModel(model), store };
 }
 
-Deno.test('edge: unicode object and subject ids resolve and match the reference', async () => {
+test('edge: unicode object and subject ids resolve and match the reference', async () => {
   const tuples: Tuple[] = [
     { object: 'document:文書', relation: 'viewer', user: 'user:ünïcödé' },
     { object: 'document:문서', relation: 'viewer', user: 'user:🦊' },
@@ -64,7 +65,7 @@ Deno.test('edge: unicode object and subject ids resolve and match the reference'
   }
 });
 
-Deno.test('edge: very long ids round-trip through the store', async () => {
+test('edge: very long ids round-trip through the store', async () => {
   const longId = 'a'.repeat(4000);
   const tuples: Tuple[] = [{
     object: `document:${longId}`,
@@ -87,7 +88,7 @@ Deno.test('edge: very long ids round-trip through the store', async () => {
   assertEquals(miss.value, false);
 });
 
-Deno.test('edge: empty / minimal models surface the right errors', async () => {
+test('edge: empty / minimal models surface the right errors', async () => {
   // a model with only `user` (no document type) — checking a document errors as type_not_found.
   const userOnly: OpenFgaJsonModel = {
     schema_version: '1.1',
@@ -116,7 +117,7 @@ Deno.test('edge: empty / minimal models surface the right errors', async () => {
   assertEquals(r2.error, 'relation_not_found');
 });
 
-Deno.test('edge: huge fan-out (5000 direct subjects) — check + listObjects stay correct', async () => {
+test('edge: huge fan-out (5000 direct subjects) — check + listObjects stay correct', async () => {
   const N = 5000;
   const tuples: Tuple[] = Array.from({ length: N }, (_, i) => ({
     object: 'document:1',
@@ -142,7 +143,7 @@ Deno.test('edge: huge fan-out (5000 direct subjects) — check + listObjects sta
   assertEquals([...lo.value], ['document:1']); // candidate set is the single object, regardless of fan-out
 });
 
-Deno.test('edge: concurrent checks are isolated (per-query memo) — match sequential', async () => {
+test('edge: concurrent checks are isolated (per-query memo) — match sequential', async () => {
   // A model whose resolution shares sub-relations across queries, so a leaked memo would corrupt
   // neighbouring concurrent checks: viewer = editor ∪ owner; editor = owner.
   const model: OpenFgaJsonModel = {

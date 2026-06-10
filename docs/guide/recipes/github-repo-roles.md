@@ -8,7 +8,7 @@ This uses three building blocks from the [model toolkit](../../../README.md#the-
 userset (grant a role to an entire team).
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 

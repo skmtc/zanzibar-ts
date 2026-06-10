@@ -11,7 +11,7 @@
  * queries — asserting each result, so this file doubles as a smoke test of the public API surface.
  */
 
-import { assertEquals } from '@std/assert';
+import { assertEquals } from '@zts/testkit';
 import { condition, defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 

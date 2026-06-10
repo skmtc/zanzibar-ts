@@ -10,9 +10,9 @@
 // every query so many tenants share one `models` table — see `docs/11-multi-tenancy`.
 
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import { parseOpenFgaModel } from '@/model/parse.ts';
-import type { D1Database } from '@/store/d1.ts';
-import { formatModelId, type ModelStore, type StoredModel } from '@/store/model-types.ts';
+import { parseOpenFgaModel } from '#model/parse.ts';
+import type { D1Database } from '#store/d1.ts';
+import { formatModelId, type ModelStore, type StoredModel } from '#store/model-types.ts';
 
 /** The canonical schema. `store_id` leads the PK so version ids are per-store sequences (§13). Kept in sync
  * with migrations/0002_init_models.sql. */

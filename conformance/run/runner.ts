@@ -6,22 +6,22 @@
 //
 // Lives in conformance (no @zts/core import).
 
-import type { Driver } from '@/driver/types.ts';
+import type { Driver } from '#driver/types.ts';
 import type {
   ExpandAssertion,
   ListObjectsAssertion,
   Stage,
   TestCase,
   TestSuite,
-} from '@/ir/types.ts';
+} from '#ir/types.ts';
 import {
   compareCheck,
   compareExpand,
   compareListObjects,
   toCheckTriState,
-} from '@/normalize/compare.ts';
-import { idSetsEqual } from '@/normalize/order.ts';
-import { expandTreesEqual } from '@/normalize/expand.ts';
+} from '#normalize/compare.ts';
+import { idSetsEqual } from '#normalize/order.ts';
+import { expandTreesEqual } from '#normalize/expand.ts';
 
 export interface RunFailure {
   readonly case: string;

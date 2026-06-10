@@ -121,7 +121,7 @@ export async function fuzz(data) {
   // A type-invalid write may throw (write isn't the target); swallow that and keep fuzzing the evaluator.
   try {
     await engine.write(tuples);
-  } catch (_) { /* write-time rejection is out of scope for this target */ }
+  } catch { /* write-time rejection is out of scope for this target */ }
 
   assertOutcome(await engine.check({ object: pick(fdp, OBJECTS), relation: pick(fdp, RELATIONS), subject: pick(fdp, SUBJECTS) }), "check");
   assertOutcome(

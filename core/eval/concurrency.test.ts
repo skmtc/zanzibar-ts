@@ -7,14 +7,15 @@
 // pre-write or post-write value, never a torn in-between). This is the prerequisite signal for the async
 // D1 store. Offline.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
-import type { ObjectRelation, TupleStore } from '@/store/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
+import type { ObjectRelation, TupleStore } from '#store/types.ts';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import { buildModel } from '@/model/build.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { createEngine, type TupleInput } from '@/engine.ts';
+import { buildModel } from '#model/build.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { createEngine, type TupleInput } from '#engine.ts';
 
 // A store whose every async op is gated through the scheduler: the real read/write happens only when the
 // scheduler releases the task, so the scheduler's chosen order IS the linearization of store operations.
@@ -157,7 +158,7 @@ async function loadedStore(tuples: readonly TupleInput[]): Promise<MemoryStore> 
   return store;
 }
 
-Deno.test('§9.6 concurrent checks stay isolated under adversarial scheduler interleavings', async () => {
+test('§9.6 concurrent checks stay isolated under adversarial scheduler interleavings', async () => {
   const expected = await sequentialResults(BASE_TUPLES);
   await fc.assert(
     fc.asyncProperty(fc.scheduler(), async (s) => {
@@ -180,7 +181,7 @@ Deno.test('§9.6 concurrent checks stay isolated under adversarial scheduler int
   );
 });
 
-Deno.test('§9.6 a check concurrent with a write is LINEARIZABLE (pre- or post-, never torn)', async () => {
+test('§9.6 a check concurrent with a write is LINEARIZABLE (pre- or post-, never torn)', async () => {
   const before = await sequentialResults(BASE_TUPLES);
   const WRITE: TupleInput = { object: 'document:d0', relation: 'editor', subject: 'user:u2' };
   const after = await sequentialResults([...BASE_TUPLES, WRITE]); // u2 becomes a viewer via editor

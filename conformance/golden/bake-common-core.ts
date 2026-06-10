@@ -3,10 +3,11 @@
 //   deno run --allow-net --allow-env --allow-write conformance/golden/bake-common-core.ts
 // Commit the resulting JSON; the offline replay test then checks the reference against it.
 
-import { commonCoreFixtures } from '@/fixtures/common-core.ts';
-import { OpenFgaDriver } from '@/driver/openfga.ts';
-import { bakeGoldens } from '@/golden/bake.ts';
-import { ENGINE_VERSIONS } from '@/golden/versions.ts';
+import { writeFile } from 'node:fs/promises';
+import { commonCoreFixtures } from '#fixtures/common-core.ts';
+import { OpenFgaDriver } from '#driver/openfga.ts';
+import { bakeGoldens } from '#golden/bake.ts';
+import { ENGINE_VERSIONS } from '#golden/versions.ts';
 
 const suite = { tests: commonCoreFixtures.map((f) => f.case) };
 const baked = await bakeGoldens(suite, new OpenFgaDriver(), {
@@ -15,5 +16,5 @@ const baked = await bakeGoldens(suite, new OpenFgaDriver(), {
 });
 
 const path = new URL('./common-core.golden.json', import.meta.url);
-await Deno.writeTextFile(path, `${JSON.stringify(baked, null, 2)}\n`);
+await writeFile(path, `${JSON.stringify(baked, null, 2)}\n`);
 console.log(`baked ${baked.suite.tests.length} cases from ${baked.source} ${baked.stamp.openfga}`);

@@ -4,20 +4,21 @@
 // equivalence relation — e.g. a future "close enough" compare that loses transitivity — would silently let
 // real divergences pass agreement. These pin the algebraic laws with fast-check. Offline.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
-import type { EngineResult, ExpandMode } from '@/driver/types.ts';
-import type { ErrorCategory } from '@/normalize/errors.ts';
-import type { ExpandTree } from '@/ir/types.ts';
-import { idSetsEqual, sortUnique } from '@/normalize/order.ts';
-import { compareCheck, compareExpand, compareListObjects } from '@/normalize/compare.ts';
+import type { EngineResult, ExpandMode } from '#driver/types.ts';
+import type { ErrorCategory } from '#normalize/errors.ts';
+import type { ExpandTree } from '#ir/types.ts';
+import { idSetsEqual, sortUnique } from '#normalize/order.ts';
+import { compareCheck, compareExpand, compareListObjects } from '#normalize/compare.ts';
 
 const ALPHA = ['a', 'b', 'c', 'document:1', 'user:x', 'user:y'] as const;
 const arbStrings = fc.array(fc.constantFrom(...ALPHA), { maxLength: 10 });
 
 // --- sortUnique -----------------------------------------------------------------------------------
 
-Deno.test('§9.9 sortUnique: idempotent, permutation-invariant, sorted, deduped', () => {
+test('§9.9 sortUnique: idempotent, permutation-invariant, sorted, deduped', () => {
   fc.assert(fc.property(arbStrings, (xs) => {
     const s = sortUnique(xs);
     assertEquals([...sortUnique(s)], [...s], 'not idempotent');
@@ -36,7 +37,7 @@ Deno.test('§9.9 sortUnique: idempotent, permutation-invariant, sorted, deduped'
 
 // --- idSetsEqual is an equivalence relation -------------------------------------------------------
 
-Deno.test('§9.9 idSetsEqual: reflexive, symmetric, transitive, order/dup-independent', () => {
+test('§9.9 idSetsEqual: reflexive, symmetric, transitive, order/dup-independent', () => {
   fc.assert(fc.property(arbStrings, arbStrings, arbStrings, (a, b, c) => {
     assert(idSetsEqual(a, a), 'not reflexive');
     assertEquals(idSetsEqual(a, b), idSetsEqual(b, a), 'not symmetric');
@@ -77,11 +78,11 @@ function assertEquivalence<T>(
   );
 }
 
-Deno.test('§9.9 compareCheck is an equivalence relation', () => {
+test('§9.9 compareCheck is an equivalence relation', () => {
   assertEquivalence(arbCheck, (a, b) => compareCheck(a, b).equal, 'compareCheck');
 });
 
-Deno.test('§9.9 compareListObjects is an equivalence relation', () => {
+test('§9.9 compareListObjects is an equivalence relation', () => {
   assertEquivalence(arbList, (a, b) => compareListObjects(a, b).equal, 'compareListObjects');
 });
 
@@ -100,7 +101,7 @@ const arbExpand: fc.Arbitrary<EngineResult<ExpandTree>> = fc.oneof(
 );
 const S: ExpandMode = 'structural';
 
-Deno.test('§9.9 compareExpand (structural) is reflexive + symmetric', () => {
+test('§9.9 compareExpand (structural) is reflexive + symmetric', () => {
   fc.assert(
     fc.property(arbExpand, arbExpand, (a, b) => {
       assert(compareExpand(a, a, S, S).equal, 'not reflexive');

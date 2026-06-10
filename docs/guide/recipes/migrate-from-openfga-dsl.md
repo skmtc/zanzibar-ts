@@ -7,7 +7,7 @@ The optional **`@zts/dsl`** package lowers DSL text straight to a validated `@zt
 `@openfga/syntax-transformer`, so the parse is byte-faithful to what OpenFGA itself ingests.
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { modelFromDsl } from '@zts/dsl';
 import { createEngine } from '@zts/core';
 
@@ -52,11 +52,10 @@ model. For models authored fresh, prefer the typed
 makes your queries [type-safe](../../../README.md#type-safety).
 
 ```sh
-deno add jsr:@zts/dsl jsr:@zts/core      # Deno        (once published)
-npx jsr add @zts/dsl @zts/core           # Node / Bun  (once published)
+npm install @zts/dsl @zts/core           # Node / Bun  (once published)
 ```
 
 > `@zts/dsl` bundles `@openfga/sdk` into its dependency closure (via a side-effect import) to work around an
 > upstream bug: `@openfga/syntax-transformer` `require()`s the SDK internally but declares it in neither its
 > `dependencies` nor `peerDependencies`. So the install above is self-contained — no manual peer to add.
-> `@zts/dsl` is **pre-release and not yet on public JSR**; use it from a local checkout / private registry for now.
+> `@zts/dsl` is **pre-release and not yet on npm**; use it from a local checkout (`pnpm pack`) for now.

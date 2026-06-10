@@ -8,7 +8,7 @@ The pattern is simple: wrap `engine.write` in a small domain function that your 
 the same transaction-ish flow. The tuples are the data; write them as the resource comes into existence.
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 

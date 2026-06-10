@@ -8,12 +8,12 @@ import type {
   OpenFgaJsonModel,
   OpenFgaRelationReference,
   OpenFgaUserset,
-} from '@/ir/openfga-model.ts';
-import type { ExpandTree, Subject, SubjectString } from '@/ir/types.ts';
-import type { ErrorCategory } from '@/normalize/errors.ts';
-import { parseObject, parseSubject } from '@/ir/subject.ts';
-import { sortUnique } from '@/normalize/order.ts';
-import type { ReferenceStore } from '@/reference/store.ts';
+} from '#ir/openfga-model.ts';
+import type { ExpandTree, Subject, SubjectString } from '#ir/types.ts';
+import type { ErrorCategory } from '#normalize/errors.ts';
+import { parseObject, parseSubject } from '#ir/subject.ts';
+import { sortUnique } from '#normalize/order.ts';
+import type { ReferenceStore } from '#reference/store.ts';
 
 /** Thrown for evaluation errors; the driver maps `category` into the tri-state `error`. */
 export class ReferenceEvalError extends Error {

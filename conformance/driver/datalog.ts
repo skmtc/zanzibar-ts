@@ -11,10 +11,10 @@ import type {
   ExpandMode,
   ExpandRequest,
   ListObjectsRequest,
-} from '@/driver/types.ts';
-import type { ExpandTree, Tuple } from '@/ir/types.ts';
-import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
-import { DatalogEvalError, DatalogProgram } from '@/oracle-datalog/program.ts';
+} from '#driver/types.ts';
+import type { ExpandTree, Tuple } from '#ir/types.ts';
+import type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
+import { DatalogEvalError, DatalogProgram } from '#oracle-datalog/program.ts';
 
 export class DatalogDriver implements Driver {
   readonly name = 'datalog';

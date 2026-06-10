@@ -1,0 +1,8 @@
+packages:
+  - model
+  - core
+  - conformance
+  - dsl
+  - testkit
+  - worker
+  - fuzz

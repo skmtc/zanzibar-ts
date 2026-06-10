@@ -3,8 +3,8 @@
 // values (the evaluator lifts them into its error channel).
 
 import type { ErrorCategory } from '@zts/model/errors';
-import { err, ok, type Result } from '@/result.ts';
-import type { Model, RelationDef } from '@/model/types.ts';
+import { err, ok, type Result } from '#result.ts';
+import type { Model, RelationDef } from '#model/types.ts';
 
 export interface LookupError {
   readonly category: ErrorCategory;

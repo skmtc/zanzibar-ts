@@ -16,13 +16,14 @@
 //   • a relation defined (transitively, via computed usersets) in terms of itself is a CYCLE; resolution cuts
 //     it and contributes nothing (false) — a direct grant on the same query still resolves true.
 
-import { assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assertEquals } from '@zts/testkit';
 import type { OpenFgaJsonModel, TestSuite } from '@zts/conformance/ir/types';
 import { runGolden } from '@zts/conformance/run/runner';
 import { ReferenceDriver } from '@zts/conformance/driver/reference';
 import { DatalogDriver } from '@zts/conformance/driver/datalog';
 import type { Driver } from '@zts/conformance/driver/types';
-import { OursDriver } from '@/driver/ours.ts';
+import { OursDriver } from '#driver/ours.ts';
 
 type EngineName = 'ours' | 'reference' | 'datalog';
 const driverFor = (name: EngineName): Driver =>
@@ -71,7 +72,7 @@ const WILDCARD_EXCLUSION: OpenFgaJsonModel = {
   ],
 };
 
-Deno.test('§9.19 from-spec: wildcard × exclusion (`[user:*] but not banned`)', async () => {
+test('§9.19 from-spec: wildcard × exclusion (`[user:*] but not banned`)', async () => {
   const suite: TestSuite = {
     tests: [{
       name: 'wildcard-exclusion',
@@ -160,7 +161,7 @@ const WILDCARD_INTERSECTION: OpenFgaJsonModel = {
   ],
 };
 
-Deno.test('§9.19 from-spec: wildcard × intersection (`[user:*] and member`)', async () => {
+test('§9.19 from-spec: wildcard × intersection (`[user:*] and member`)', async () => {
   const suite: TestSuite = {
     tests: [{
       name: 'wildcard-intersection',
@@ -213,7 +214,7 @@ const CYCLIC_SCHEMA: OpenFgaJsonModel = {
   ],
 };
 
-Deno.test('§9.19 from-spec: cyclic schema (`a: [user] or b`, `b: a`) terminates, direct grant resolves', async () => {
+test('§9.19 from-spec: cyclic schema (`a: [user] or b`, `b: a`) terminates, direct grant resolves', async () => {
   const suite: TestSuite = {
     tests: [{
       name: 'cyclic-schema',

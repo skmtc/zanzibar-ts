@@ -12,14 +12,14 @@
 // `lowlink` stays ∞ and memoization is unchanged (full caching).
 
 import { match } from 'ts-pattern';
-import type { ObjectRef, Subject, TupleCondition } from '@/tuple/types.ts';
-import { serializeObjectRef, serializeSubject, subjectsEqual } from '@/tuple/tuple.ts';
-import type { RewriteExpr, TypeRestriction } from '@/model/types.ts';
-import { relationDef } from '@/model/query.ts';
-import { EvalError } from '@/eval/errors.ts';
-import type { EvalCtx } from '@/eval/context.ts';
-import type { TraceKind } from '@/eval/trace.ts';
-import { type CelContext, evalCondition } from '@/eval/cel/cel.ts';
+import type { ObjectRef, Subject, TupleCondition } from '#tuple/types.ts';
+import { serializeObjectRef, serializeSubject, subjectsEqual } from '#tuple/tuple.ts';
+import type { RewriteExpr, TypeRestriction } from '#model/types.ts';
+import { relationDef } from '#model/query.ts';
+import { EvalError } from '#eval/errors.ts';
+import type { EvalCtx } from '#eval/context.ts';
+import type { TraceKind } from '#eval/trace.ts';
+import { type CelContext, evalCondition } from '#eval/cel/cel.ts';
 
 /** Per-query state. `memo` holds FINAL results; `stack` maps a currently-resolving key to the depth at
  * which it became pending (for cycle detection). Created fresh per top-level query. */

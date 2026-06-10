@@ -9,7 +9,7 @@
 //     query-time feature) are filtered in the importer.
 
 import { match, P } from 'ts-pattern';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@/ir/openfga-model.ts';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '#ir/openfga-model.ts';
 
 function usesTtu(userset: OpenFgaUserset): boolean {
   return match(userset)

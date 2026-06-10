@@ -10,7 +10,8 @@
 // sweep well under a second; a wider scope is available via `EXHAUSTIVE=1` (heavy lane) — read through a
 // permission QUERY so the fast lane needs no `--allow-env`.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import {
   buildModel as buildOpsModel,
   type Op,
@@ -24,8 +25,8 @@ import {
 } from '@zts/conformance/reference/evaluate';
 import { ReferenceStore } from '@zts/conformance/reference/store';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import { buildModel } from '@/model/build.ts';
-import { createEngine, type Engine } from '@/engine.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine, type Engine } from '#engine.ts';
 
 interface Tup {
   readonly object: string;
@@ -42,14 +43,8 @@ interface Scope {
 const FAST: Scope = { maxRelations: 3, users: ['user:u0', 'user:u1'], maxTuples: 4 };
 const FULL: Scope = { maxRelations: 3, users: ['user:u0', 'user:u1', 'user:u2'], maxTuples: 6 };
 
-// Read EXHAUSTIVE without forcing `--allow-env` on the fast lane: query the permission first.
-async function exhaustiveScope(): Promise<Scope> {
-  const perm = await Deno.permissions.query({ name: 'env', variable: 'EXHAUSTIVE' });
-  if (perm.state === 'granted' && Deno.env.get('EXHAUSTIVE') === '1') return FULL;
-  return FAST;
-}
-
-const scope = await exhaustiveScope();
+// EXHAUSTIVE=1 opts into the wider scope (heavy lane); default is the sub-second fast sweep.
+const scope: Scope = process.env.EXHAUSTIVE === '1' ? FULL : FAST;
 
 // --- enumeration helpers ------------------------------------------------------------------------
 
@@ -140,7 +135,7 @@ const C18_SPACE = C18_MODELS.reduce((acc, c) => {
 
 // --- Tier 1: C1–C8 exhaustive sweep -------------------------------------------------------------
 
-Deno.test(
+test(
   `exhaustive C1–C8: ours == reference over ${C18_MODELS.length} models × tuple-sets ≤${scope.maxTuples} (${C18_SPACE} decisions, scope=${
     scope === FULL ? 'FULL' : 'FAST'
   })`,
@@ -212,7 +207,7 @@ const TTU_SETS = (() => {
   return n;
 })();
 
-Deno.test(
+test(
   `exhaustive TTU (C9–C11): ours == reference over ${TTU_SETS} tuple-sets ≤${scope.maxTuples} (${TTU_FOLDERS.length} folders × ${TTU_DOCS.length} doc)`,
   async () => {
     for (const tuples of subsetsUpTo(TTU_POSSIBLE, scope.maxTuples)) {

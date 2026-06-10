@@ -2,9 +2,9 @@
 // index by subject (listObjects), both keyed on canonical serialized strings so writes are idempotent
 // and structurally-equal tuples collapse. No dependency on the model or evaluator.
 
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
-import { serializeObjectRef, serializeSubject } from '@/tuple/tuple.ts';
-import type { ObjectRelation, TupleStore } from '@/store/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
+import { serializeObjectRef, serializeSubject } from '#tuple/tuple.ts';
+import type { ObjectRelation, TupleStore } from '#store/types.ts';
 
 const objectRelationKey = (object: ObjectRef, relation: string): string =>
   `${serializeObjectRef(object)}#${relation}`;

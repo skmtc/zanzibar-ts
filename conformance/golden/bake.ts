@@ -10,10 +10,10 @@ import type {
   Stage,
   TestCase,
   TestSuite,
-} from '@/ir/types.ts';
-import type { Driver } from '@/driver/types.ts';
-import { toCheckTriState } from '@/normalize/compare.ts';
-import { sortUnique } from '@/normalize/order.ts';
+} from '#ir/types.ts';
+import type { Driver } from '#driver/types.ts';
+import { toCheckTriState } from '#normalize/compare.ts';
+import { sortUnique } from '#normalize/order.ts';
 
 export interface VersionStamp {
   readonly openfga: string;

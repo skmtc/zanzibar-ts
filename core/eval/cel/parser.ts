@@ -6,10 +6,10 @@
 // depth-checked by the caller (`parseCel`), so neither parse nor the later tree-walk can overflow.
 
 import { match } from 'ts-pattern';
-import { err, ok, type Result } from '@/result.ts';
-import type { CelAst, CelBinaryOp, CelParseError } from '@/eval/cel/ast.ts';
-import type { Punct, Token } from '@/eval/cel/lexer.ts';
-import { celBool, celDouble, celNull, celString } from '@/eval/cel/value.ts';
+import { err, ok, type Result } from '#result.ts';
+import type { CelAst, CelBinaryOp, CelParseError } from '#eval/cel/ast.ts';
+import type { Punct, Token } from '#eval/cel/lexer.ts';
+import { celBool, celDouble, celNull, celString } from '#eval/cel/value.ts';
 
 export const MAX_CEL_DEPTH = 256;
 
@@ -94,6 +94,7 @@ class Parser {
       const then = this.expr();
       this.expectPunct(':');
       const otherwise = this.expr();
+      // oxlint-disable-next-line no-thenable -- `then` is the ternary AST field (discriminated by `kind`, never awaited)
       return { kind: 'ternary', cond, then, otherwise };
     }
     return cond;

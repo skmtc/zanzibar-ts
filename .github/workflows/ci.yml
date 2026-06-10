@@ -1,11 +1,13 @@
-# CI lanes (CHECKLIST §7). The robustness thesis enforced, not aspirational.
-#   fast lane  — every push/PR, no Docker: verify (fmt/lint/check/test) + honest-oracle boundary grep
-#                + publish dry-run + G3 branch-coverage floor. Fully offline; the everyday gate.
+# CI lanes (CHECKLIST §7, re-platformed §17). The robustness thesis enforced, not aspirational.
+#   fast lane  — every push/PR, no Docker: verify (fmt/lint/check/test/test:doc/example) + shuffle
+#                + honest-oracle boundary grep + build + publish dry-run + coverage floors. Fully
+#                offline; the everyday gate.
 #   heavy lane — scheduled + on-demand, with Docker: brings up OpenFGA + SpiceDB and runs the full
-#                four-way differential ([reference, openfga, ours, spicedb]) plus the fuzz/golden lanes.
+#                five-way differential ([reference, openfga, ours, spicedb, datalog]) plus the
+#                fuzz/golden lanes, serialized so concurrent files can't clobber the shared oracles.
 #
-# G1 (coverage-matrix saturation) and G2 (mutation score = 100%) are Deno.tests, so they run inside the
-# fast lane's `deno task test`. The drift guard (a corrupted golden fails replay) and a killed mutant
+# G1 (coverage-matrix saturation) and G2 (mutation score = 100%) are vitest tests, so they run inside
+# the fast lane's `pnpm test`. The drift guard (a corrupted golden fails replay) and a killed mutant
 # are likewise asserted there — the heavy lane re-validates them against the live engines.
 
 name: ci
@@ -17,33 +19,34 @@ on:
     - cron: '0 6 * * *' # heavy lane nightly (06:00 UTC)
   workflow_dispatch: # heavy lane on demand
 
-defaults:
-  run:
-    working-directory: zanzibar-ts
-
 jobs:
   fast:
     name: fast lane (offline)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
-          deno-version: v2.x
-      # verify = fmt:check + lint + check + test (--trace-leaks; incl. G1 saturation + G2 mutation gates).
-      - run: deno task verify
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # verify = fmt:check (oxfmt) + lint (oxlint) + check (tsc) + test (incl. G1 saturation + G2
+      # mutation gates) + test:doc (every doc example executes) + the runnable example.
+      - run: pnpm verify
       # §9.15: re-run the suite in shuffled order to catch inter-test coupling / hidden global state.
-      - run: deno task test:shuffle
+      - run: pnpm test:shuffle
       # honest-oracle boundary: conformance/ must not import @zts/core.
-      - run: deno task check:boundary
-      # packaging + exports/slow-types coherence (clean tree post-checkout).
-      - run: deno task publish:dry
-      # G3: core branch coverage ≥ 90%.
-      - run: deno task cover
-      - run: deno task cover:check
-      # §8.7: harness self-coverage — conformance/ branch coverage ≥ 82% (excl. live drivers).
-      - run: deno task cover:conf
-      - run: deno task cover:conf:check
+      - run: pnpm check:boundary
+      # packaging: build dist (tsdown) + npm publish dry-run + exports/types coherence.
+      - run: pnpm build
+      - run: pnpm publish:dry
+      # G3: core branch coverage floor (v8-measured; recalibrated §17.4).
+      - run: pnpm cover
+      - run: pnpm cover:check
+      # §8.7: harness self-coverage — conformance/ branch coverage floor (excl. live drivers).
+      - run: pnpm cover:conf
+      - run: pnpm cover:conf:check
 
   heavy:
     name: heavy lane (live oracles)
@@ -52,7 +55,7 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     # OpenFGA version matrix (§8.7 / Issue P3): assert ours agrees with the CANONICAL engine across
     # several server versions, catching version-specific drift. `fail-fast: false` so one version's
-    # failure still reports the others. Verified locally against v1.16.1 + v1.17.0.
+    # failure still reports the others.
     strategy:
       fail-fast: false
       matrix:
@@ -61,37 +64,37 @@ jobs:
       OPENFGA_VERSION: ${{ matrix.openfga }}
     steps:
       - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
-          deno-version: v2.x
-      # bounded-exhaustive sweep at the WIDER scope (§8.3); offline + version-independent, so run it once
-      # (on the pinned version) rather than per matrix leg.
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # bounded-exhaustive sweep at the WIDER scope (§8.3); offline + version-independent, so run it
+      # once (on the pinned version) rather than per matrix leg.
       - if: matrix.openfga == 'v1.17.0'
-        run: EXHAUSTIVE=1 deno test --allow-env core/eval/exhaustive.test.ts
-      - run: deno task oracles:up # OpenFGA (matrix version) + SpiceDB, waits healthy
+        run: EXHAUSTIVE=1 ./node_modules/.bin/vitest run --project core core/eval/exhaustive.test.ts
+      - run: pnpm oracles:up # OpenFGA (matrix version) + SpiceDB, waits healthy
       # five-way [reference, openfga, ours, spicedb, datalog] on the curated streams PLUS the §8.2
       # generated fuzz loop. FUZZ_RUNS well above the dev default (300) so the nightly does real scale
       # fuzzing against each OpenFGA version — each lane shrinks any divergence to a minimal repro.
-      - run: FUZZ_RUNS=1500 deno task test:differential
+      - run: FUZZ_RUNS=1500 pnpm test:differential
       - if: always()
-        run: deno task oracles:down
+        run: pnpm oracles:down
 
   worker:
     name: worker (real-D1 smoke, workerd)
     runs-on: ubuntu-latest
-    # §10.6 — runs the bundled Worker in ACTUAL workerd (Miniflare) against a real D1 binding, validating the
-    # whole stack + the node:sqlite shim's fidelity. D1Store correctness is already proven offline every
-    # commit (the contract + differential in the fast lane), so this fidelity check runs on its own job.
+    # §10.6 — runs the bundled Worker in ACTUAL workerd (Miniflare) against a real D1 binding, validating
+    # the whole stack. D1Store correctness is already proven offline every commit (the contract +
+    # differential in the fast lane), so this fidelity check runs on its own job.
     steps:
       - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: deno task bundle:worker
-      - run: npm install
-        working-directory: zanzibar-ts/worker
-      - run: npm run smoke
-        working-directory: zanzibar-ts/worker
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm bundle:worker
+      - run: pnpm --filter zts-worker smoke

@@ -4,10 +4,11 @@
 // Commit the resulting JSON; the offline replay test then grounds the reference + ours in OpenFGA's
 // own TTU answers (no Docker on the fast lane).
 
-import { ttuFixtures } from '@/fixtures/ttu.ts';
-import { OpenFgaDriver } from '@/driver/openfga.ts';
-import { bakeGoldens } from '@/golden/bake.ts';
-import { ENGINE_VERSIONS } from '@/golden/versions.ts';
+import { writeFile } from 'node:fs/promises';
+import { ttuFixtures } from '#fixtures/ttu.ts';
+import { OpenFgaDriver } from '#driver/openfga.ts';
+import { bakeGoldens } from '#golden/bake.ts';
+import { ENGINE_VERSIONS } from '#golden/versions.ts';
 
 const suite = { tests: ttuFixtures.map((f) => f.case) };
 const baked = await bakeGoldens(suite, new OpenFgaDriver(), {
@@ -16,5 +17,5 @@ const baked = await bakeGoldens(suite, new OpenFgaDriver(), {
 });
 
 const path = new URL('./ttu.golden.json', import.meta.url);
-await Deno.writeTextFile(path, `${JSON.stringify(baked, null, 2)}\n`);
+await writeFile(path, `${JSON.stringify(baked, null, 2)}\n`);
 console.log(`baked ${baked.suite.tests.length} cases from ${baked.source} ${baked.stamp.openfga}`);

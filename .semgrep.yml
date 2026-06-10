@@ -1,7 +1,7 @@
 # §9.16 — custom Semgrep rules (docs/08 §4.8). SAST that codifies THIS project's safety invariants as
-# static checks — defense-in-depth beside `deno lint` (which has no `as`-cast rule) and the grep-based
+# static checks — defense-in-depth beside `oxlint` (which has no `as`-cast rule) and the grep-based
 # `scripts/check-boundary.ts`. The broad security query set is CodeQL's job (.github/workflows/codeql.yml);
-# these are the project-specific rules. Run: `deno task sast` (ephemeral docker, no host install).
+# these are the project-specific rules. Run: `pnpm sast` (ephemeral docker, no host install).
 rules:
   - id: no-type-assertion-in-production
     languages: [typescript]

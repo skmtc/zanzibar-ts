@@ -2,7 +2,7 @@
 // in-memory store now and a Cloudflare D1 store later (docs/07-engine-api) — the in-memory impl just
 // resolves immediately. The evaluator reads through this contract; it never reaches into the impl.
 
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
 
 /** An `object#relation` coordinate — the forward key the evaluator resolves `this` against. */
 export interface ObjectRelation {

@@ -16,18 +16,18 @@ import type {
   ExpandMode,
   ExpandRequest,
   ListObjectsRequest,
-} from '@/driver/types.ts';
-import type { ExpandTree, Subject, SubjectString, Tuple } from '@/ir/types.ts';
-import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
-import type { ErrorCategory } from '@/normalize/errors.ts';
-import { parseObject, parseSubject } from '@/ir/subject.ts';
-import { sortUnique } from '@/normalize/order.ts';
+} from '#driver/types.ts';
+import type { ExpandTree, Subject, SubjectString, Tuple } from '#ir/types.ts';
+import type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
+import type { ErrorCategory } from '#normalize/errors.ts';
+import { parseObject, parseSubject } from '#ir/subject.ts';
+import { sortUnique } from '#normalize/order.ts';
 import {
   assignedName,
   spiceRel,
   spiceType,
   translateToSpiceDb,
-} from '@/translate/ofga-to-spicedb.ts';
+} from '#translate/ofga-to-spicedb.ts';
 
 const SPICEDB_URL = 'http://localhost:8443';
 const PRESHARED_KEY = 'zts-dev-key';

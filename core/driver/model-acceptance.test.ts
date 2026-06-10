@@ -18,9 +18,10 @@
 // Offline lanes prove the generator's premises (ours accepts all coherent / rejects all defective). The
 // differential itself is ORACLES-gated (live OpenFGA), inert in the fast lane.
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import fc from 'fast-check';
-import { buildModel } from '@/model/build.ts';
+import { buildModel } from '#model/build.ts';
 import {
   arbDefectiveModel,
   arbModelGraph,
@@ -45,7 +46,7 @@ async function openfgaAccepts(driver: OpenFgaDriver, model: OpenFgaJsonModel): P
 
 // --- offline: the generator's premises -----------------------------------------------------------
 
-Deno.test('§9.11 ours ACCEPTS every structurally-coherent model (the leniency baseline)', () => {
+test('§9.11 ours ACCEPTS every structurally-coherent model (the leniency baseline)', () => {
   fc.assert(
     fc.property(arbModelGraph, (model) => {
       const built = buildModel(model);
@@ -55,7 +56,7 @@ Deno.test('§9.11 ours ACCEPTS every structurally-coherent model (the leniency b
   );
 });
 
-Deno.test('§9.11 ours REJECTS every injected defect (defects are genuine ours-rejections)', () => {
+test('§9.11 ours REJECTS every injected defect (defects are genuine ours-rejections)', () => {
   const exercised = new Set<string>();
   fc.assert(
     fc.property(arbDefectiveModel, ({ model, defect }) => {
@@ -74,9 +75,9 @@ Deno.test('§9.11 ours REJECTS every injected defect (defects are genuine ours-r
 // --- live: the acceptance differential -----------------------------------------------------------
 
 if (oraclesEnabled()) {
-  const RUNS = Number(Deno.env.get('FUZZ_RUNS') ?? '150');
+  const RUNS = Number(process.env.FUZZ_RUNS ?? '150');
 
-  Deno.test('§9.11 LIVE: ours-rejects ⟹ openfga-rejects (ours never over-rejects a valid model)', async () => {
+  test('§9.11 LIVE: ours-rejects ⟹ openfga-rejects (ours never over-rejects a valid model)', async () => {
     const driver = new OpenFgaDriver();
     try {
       await fc.assert(
@@ -96,7 +97,7 @@ if (oraclesEnabled()) {
     }
   });
 
-  Deno.test('§9.11 LIVE: every coherent model OpenFGA rejects is EXPLAINED (cycle ∨ arrow)', async () => {
+  test('§9.11 LIVE: every coherent model OpenFGA rejects is EXPLAINED (cycle ∨ arrow)', async () => {
     // The leniency gap, asserted: ours accepts every coherent model, OpenFGA does not. Each OpenFGA
     // rejection must fall into one of the two classes ours knowingly doesn't statically validate — a
     // dependency cycle (computed-userset OR userset-restriction edges; OpenFGA's "potential loop") or an

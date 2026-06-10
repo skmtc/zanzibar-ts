@@ -3,10 +3,10 @@
 // error category is diagnostic; goldens assert tri-state — docs/03 §4). The runner composes these.
 
 import { match } from 'ts-pattern';
-import type { EngineResult, ExpandMode } from '@/driver/types.ts';
-import type { ExpandTree, FenceReason, TriState } from '@/ir/types.ts';
-import { idSetsEqual } from '@/normalize/order.ts';
-import { expandTreesEqual } from '@/normalize/expand.ts';
+import type { EngineResult, ExpandMode } from '#driver/types.ts';
+import type { ExpandTree, FenceReason, TriState } from '#ir/types.ts';
+import { idSetsEqual } from '#normalize/order.ts';
+import { expandTreesEqual } from '#normalize/expand.ts';
 
 export type Comparison =
   | { readonly equal: true }

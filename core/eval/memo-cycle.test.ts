@@ -9,7 +9,8 @@
 // Positive recursion (nested groups) has a unique least fixpoint and stratifies trivially, so Datalog is a
 // sound oracle here. Offline; fast lane.
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import fc from 'fast-check';
 import type {
   CheckAssertion,
@@ -22,7 +23,7 @@ import type {
 import { runDifferential } from '@zts/conformance/run/runner';
 import { ReferenceDriver } from '@zts/conformance/driver/reference';
 import { DatalogDriver } from '@zts/conformance/driver/datalog';
-import { OursDriver } from '@/driver/ours.ts';
+import { OursDriver } from '#driver/ours.ts';
 
 // Nested groups: `member` accepts users AND other groups' members → arbitrary (incl. cyclic) recursion.
 const RECURSIVE_MODEL: OpenFgaJsonModel = {
@@ -76,7 +77,7 @@ async function expectAgreement(name: string, tuples: readonly Tuple[]): Promise<
   );
 }
 
-Deno.test('§9.2 poisoning scenario: a↔b cycle + a direct grant — both groups resolve the member', async () => {
+test('§9.2 poisoning scenario: a↔b cycle + a direct grant — both groups resolve the member', async () => {
   // a's members include b's members; b's include a's (cycle). a ALSO directly has user:x.
   // Correct least-fixpoint answer: user:x ∈ a#member AND ∈ b#member. A poisoned memo would resolve b false.
   await expectAgreement('poison-2cycle', [
@@ -86,7 +87,7 @@ Deno.test('§9.2 poisoning scenario: a↔b cycle + a direct grant — both group
   ]);
 });
 
-Deno.test('§9.2 poisoning scenario: 3-cycle with the grant on the LAST-visited node', async () => {
+test('§9.2 poisoning scenario: 3-cycle with the grant on the LAST-visited node', async () => {
   await expectAgreement('poison-3cycle', [
     { object: 'group:g0', relation: 'member', user: 'group:g1#member' },
     { object: 'group:g1', relation: 'member', user: 'group:g2#member' },
@@ -105,7 +106,7 @@ const arbEdge: fc.Arbitrary<Tuple> = fc.oneof(
   ): Tuple => ({ object: group, relation: 'member', user })),
 );
 
-Deno.test('§9.2 meaningfulness anchor: the recursion actually resolves TRUE through the cycles', async () => {
+test('§9.2 meaningfulness anchor: the recursion actually resolves TRUE through the cycles', async () => {
   // Guards against the differential being vacuous (three engines agreeing on all-false). If memoization
   // poisoned a node, one of these would come back false while the others stayed true — caught above; here we
   // pin the ground truth so the agreement is over a NON-trivial recursive result.
@@ -127,7 +128,7 @@ Deno.test('§9.2 meaningfulness anchor: the recursion actually resolves TRUE thr
   assert(absent.ok && absent.value === false, 'group:g2 has no path to user:u0 — must be false');
 });
 
-Deno.test('§9.2 ours == datalog == reference over RANDOM nested-group recursion graphs (incl. cycles)', async () => {
+test('§9.2 ours == datalog == reference over RANDOM nested-group recursion graphs (incl. cycles)', async () => {
   await fc.assert(
     fc.asyncProperty(fc.array(arbEdge, { minLength: 1, maxLength: 12 }), async (tuples) => {
       await expectAgreement('recursion-fuzz', tuples);

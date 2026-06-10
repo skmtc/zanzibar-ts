@@ -4,12 +4,13 @@
 // at a single size; this measures GROWTH across sizes (the asymptotic claim memoization rests on) and fuzzes
 // pathological shapes. Offline.
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import fc from 'fast-check';
 import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/model/openfga-model';
-import { buildModel } from '@/model/build.ts';
-import { createEngine } from '@/engine.ts';
-import { CollectingTracer } from '@/eval/trace.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine } from '#engine.ts';
+import { CollectingTracer } from '#eval/trace.ts';
 
 type Meta = { directly_related_user_types: readonly { type: string }[] };
 
@@ -43,7 +44,7 @@ async function resolvesFor(model: OpenFgaJsonModel, relation: string): Promise<n
   return tracer.stats.resolves;
 }
 
-Deno.test('§9.7 asymptotic: a diamond-explosion model resolves LINEARLY, not exponentially (memo collapse)', async () => {
+test('§9.7 asymptotic: a diamond-explosion model resolves LINEARLY, not exponentially (memo collapse)', async () => {
   const sizes = [4, 8, 12, 16, 20];
   const counts: number[] = [];
   for (const n of sizes) counts.push(await resolvesFor(diamondModel(n), `r${n}`));
@@ -61,7 +62,7 @@ Deno.test('§9.7 asymptotic: a diamond-explosion model resolves LINEARLY, not ex
   assert(counts.at(-1)! / counts[0]! < 8, `growth ${counts[0]}→${counts.at(-1)} is super-linear`);
 });
 
-Deno.test('§9.7 a deep computed chain past the depth cap TERMINATES with an error (no stack overflow/hang)', async () => {
+test('§9.7 a deep computed chain past the depth cap TERMINATES with an error (no stack overflow/hang)', async () => {
   // r0..r40 chained by computedUserset; checking r40 needs 40 hops > the cap (25) ⇒ a clean error.
   const built = buildModel(diamondModel(40));
   assert(built.ok);
@@ -74,7 +75,7 @@ Deno.test('§9.7 a deep computed chain past the depth cap TERMINATES with an err
   );
 });
 
-Deno.test('§9.7 huge fan-in (10k direct subjects) stays bounded (check + listObjects terminate fast)', async () => {
+test('§9.7 huge fan-in (10k direct subjects) stays bounded (check + listObjects terminate fast)', async () => {
   const model: OpenFgaJsonModel = {
     schema_version: '1.1',
     type_definitions: [
@@ -122,7 +123,7 @@ Deno.test('§9.7 huge fan-in (10k direct subjects) stays bounded (check + listOb
 // LINEAR step bound — a memoization regression (or the §9.3a fix breaking acyclic caching) would explode it.
 const arbDepth = fc.integer({ min: 1, max: 22 });
 
-Deno.test('§9.7 DoS fuzz: random pathological depths never exceed a linear resolution bound', async () => {
+test('§9.7 DoS fuzz: random pathological depths never exceed a linear resolution bound', async () => {
   await fc.assert(
     fc.asyncProperty(arbDepth, async (n) => {
       const resolves = await resolvesFor(diamondModel(n), `r${n}`);

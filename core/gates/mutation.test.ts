@@ -9,7 +9,8 @@
 // killed by dedicated isolation tests instead: the depth off-by-one + cycle-fence mutants by
 // `eval/traverse.test.ts`, the `[] ↔ error` tri-state mutant by `conformance/normalize/compare`.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import { match, P } from 'ts-pattern';
 import type {
   OpenFgaJsonModel,
@@ -26,7 +27,7 @@ import { runGolden } from '@zts/conformance/run/runner';
 import { ReferenceDriver } from '@zts/conformance/driver/reference';
 import importedJson from '@zts/conformance/corpus/imported.json' with { type: 'json' };
 import goldenJson from '@zts/conformance/golden/common-core.golden.json' with { type: 'json' };
-import { OursDriver } from '@/driver/ours.ts';
+import { OursDriver } from '#driver/ours.ts';
 
 const imported = importedJson as unknown as TestSuite;
 const baked = goldenJson as unknown as BakedGoldens;
@@ -252,12 +253,12 @@ const CATALOG: readonly { readonly name: string; readonly mutate: UsersetTransfo
   { name: 'repoint TTU computed relation', mutate: repointArrowComputed },
 ];
 
-Deno.test('G2 control: the unmutated corpus is golden-green through ours', async () => {
+test('G2 control: the unmutated corpus is golden-green through ours', async () => {
   const report = await runGolden(corpus, new OursDriver());
   assertEquals(report.failures, []);
 });
 
-Deno.test('G2: every catalogued mutant is killed by the corpus (score = 100%)', async () => {
+test('G2: every catalogued mutant is killed by the corpus (score = 100%)', async () => {
   let killed = 0;
   for (const mutant of CATALOG) {
     const report = await runGolden(mutateSuite(corpus, mutant.mutate), new OursDriver());
@@ -272,12 +273,12 @@ Deno.test('G2: every catalogued mutant is killed by the corpus (score = 100%)', 
 // unguarded. The goldens are OpenFGA-baked (engine-independent truth), so replaying a mutated model
 // through the reference must ALSO fail — proving the corpus catches a reference-side regression, not
 // just an engine-side one.
-Deno.test('G2 control (reference): the unmutated corpus is golden-green through the reference', async () => {
+test('G2 control (reference): the unmutated corpus is golden-green through the reference', async () => {
   const report = await runGolden(corpus, new ReferenceDriver());
   assertEquals(report.failures, []);
 });
 
-Deno.test('G2 (reference): every catalogued mutant is killed through the reference too', async () => {
+test('G2 (reference): every catalogued mutant is killed through the reference too', async () => {
   let killed = 0;
   for (const mutant of CATALOG) {
     const report = await runGolden(mutateSuite(corpus, mutant.mutate), new ReferenceDriver());

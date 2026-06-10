@@ -12,8 +12,8 @@ import type {
   Stage,
   TestSuite,
   Tuple,
-} from '@/ir/types.ts';
-import { parseObject, parseSubject } from '@/ir/subject.ts';
+} from '#ir/types.ts';
+import { parseObject, parseSubject } from '#ir/subject.ts';
 
 export interface ValidationError {
   readonly case: string;

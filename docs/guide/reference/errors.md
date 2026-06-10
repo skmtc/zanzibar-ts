@@ -37,7 +37,7 @@ A **missing CEL parameter is a `condition_error`, not a silent `deny`** — fail
 ## Examples
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { buildModel, createEngine } from '@zts/core';
 import { condition, defineModel } from '@zts/core/model';
 
@@ -120,7 +120,7 @@ Route on `ok`, then on the category. The categories are a closed set (`ERROR_CAT
 `switch` with a `never` default stays correct as the library evolves:
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 import type { ErrorCategory } from '@zts/core';

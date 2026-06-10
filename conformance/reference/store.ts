@@ -2,8 +2,8 @@
 // Deliberately simple — indexed by object#relation (for `this` resolution) and tracking the set of
 // objects (for listObjects candidate derivation). No dependency on @zts/core.
 
-import { parseObject, parseSubject } from '@/ir/subject.ts';
-import type { SubjectString, Tuple } from '@/ir/types.ts';
+import { parseObject, parseSubject } from '#ir/subject.ts';
+import type { SubjectString, Tuple } from '#ir/types.ts';
 
 const EMPTY: ReadonlySet<SubjectString> = new Set();
 

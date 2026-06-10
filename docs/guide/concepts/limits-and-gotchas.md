@@ -41,7 +41,7 @@ a conditioned assignable type via `t.with(...)`. If the relation is unconditione
 byte-identical fast path and the baked condition is **silently ignored** — the grant always holds:
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { condition, defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 

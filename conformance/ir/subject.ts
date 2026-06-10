@@ -2,7 +2,7 @@
 // conformance-local on purpose: the honest-oracle boundary forbids importing src/. src/tuple
 // (Phase 3.1) carries its own parser for the engine side.
 
-import type { Subject } from '@/ir/types.ts';
+import type { Subject } from '#ir/types.ts';
 
 export type ParseResult<T> =
   | { readonly ok: true; readonly value: T }

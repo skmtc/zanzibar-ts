@@ -7,8 +7,8 @@
 // without the model + store. Resolved-set comparison (e.g. for SpiceDB) is a Phase 5 concern.
 
 import { match } from 'ts-pattern';
-import type { ExpandTree } from '@/ir/types.ts';
-import { compareStrings, sortUnique } from '@/normalize/order.ts';
+import type { ExpandTree } from '#ir/types.ts';
+import { compareStrings, sortUnique } from '#normalize/order.ts';
 
 export function canonicalizeExpandTree(tree: ExpandTree): ExpandTree {
   return match(tree)

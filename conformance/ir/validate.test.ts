@@ -1,6 +1,7 @@
-import { assert, assertEquals } from '@std/assert';
-import type { OpenFgaJsonModel, TestSuite } from '@/ir/types.ts';
-import { validateSuite } from '@/ir/validate.ts';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
+import type { OpenFgaJsonModel, TestSuite } from '#ir/types.ts';
+import { validateSuite } from '#ir/validate.ts';
 
 // C2 — document.viewer: [user] (storable/assignable).
 const c2Model: OpenFgaJsonModel = {
@@ -32,7 +33,7 @@ function suite(...tests: TestSuite['tests']): TestSuite {
   return { tests };
 }
 
-Deno.test('valid C2 case passes', () => {
+test('valid C2 case passes', () => {
   const result = validateSuite(suite({
     name: 'c2',
     stages: [{
@@ -49,7 +50,7 @@ Deno.test('valid C2 case passes', () => {
   assertEquals(result.ok, true);
 });
 
-Deno.test('rejects tuple referencing an undefined relation', () => {
+test('rejects tuple referencing an undefined relation', () => {
   const result = validateSuite(suite({
     name: 'dangling-rel',
     stages: [{
@@ -61,7 +62,7 @@ Deno.test('rejects tuple referencing an undefined relation', () => {
   assert(result.errors.some((e) => e.message.includes('editor')));
 });
 
-Deno.test('rejects tuple subject of an undefined type', () => {
+test('rejects tuple subject of an undefined type', () => {
   const result = validateSuite(suite({
     name: 'dangling-type',
     stages: [{
@@ -73,7 +74,7 @@ Deno.test('rejects tuple subject of an undefined type', () => {
   assert(result.errors.some((e) => e.message.includes('svc')));
 });
 
-Deno.test('rejects writing a tuple to a purely-computed relation', () => {
+test('rejects writing a tuple to a purely-computed relation', () => {
   const result = validateSuite(suite({
     name: 'write-to-computed',
     stages: [{
@@ -85,7 +86,7 @@ Deno.test('rejects writing a tuple to a purely-computed relation', () => {
   assert(result.errors.some((e) => e.message.includes('purely-computed')));
 });
 
-Deno.test('writing to the storable relation of a computed model is fine', () => {
+test('writing to the storable relation of a computed model is fine', () => {
   const result = validateSuite(suite({
     name: 'write-to-writer',
     stages: [{
@@ -102,7 +103,7 @@ Deno.test('writing to the storable relation of a computed model is fine', () => 
   assertEquals(result.ok, true);
 });
 
-Deno.test('rejects duplicate case names', () => {
+test('rejects duplicate case names', () => {
   const result = validateSuite(suite(
     { name: 'dup', stages: [{ model: { json: c2Model }, tuples: [] }] },
     { name: 'dup', stages: [{ model: { json: c2Model }, tuples: [] }] },
@@ -111,7 +112,7 @@ Deno.test('rejects duplicate case names', () => {
   assert(result.errors.some((e) => e.message.includes('duplicate')));
 });
 
-Deno.test('rejects an un-lowered DSL model', () => {
+test('rejects an un-lowered DSL model', () => {
   const result = validateSuite(suite({
     name: 'dsl-not-lowered',
     stages: [{ model: { dsl: 'model\n  schema 1.1\ntype user' }, tuples: [] }],
@@ -120,7 +121,7 @@ Deno.test('rejects an un-lowered DSL model', () => {
   assert(result.errors.some((e) => e.message.includes('DSL')));
 });
 
-Deno.test('rejects unfenced model carrying conditions', () => {
+test('rejects unfenced model carrying conditions', () => {
   const conditioned: OpenFgaJsonModel = {
     ...c2Model,
     conditions: { in_region: { name: 'in_region', expression: 'region == "eu"' } },
@@ -133,7 +134,7 @@ Deno.test('rejects unfenced model carrying conditions', () => {
   assert(result.errors.some((e) => e.message.includes('conditions')));
 });
 
-Deno.test('round-trip: suite → JSON → suite is deep-equal', () => {
+test('round-trip: suite → JSON → suite is deep-equal', () => {
   const original = suite({
     name: 'roundtrip',
     scope: ['C2'],

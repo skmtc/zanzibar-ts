@@ -19,9 +19,9 @@ import type { Tuple } from '@zts/conformance/ir/types';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
 import type { ExpandTree } from '@zts/model/expand-tree';
 import type { ErrorCategory } from '@zts/model/errors';
-import { buildModel } from '@/model/build.ts';
-import { createEngine, type Engine, type Outcome, type TupleInput } from '@/engine.ts';
-import { MemoryStore } from '@/store/memory.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine, type Engine, type Outcome, type TupleInput } from '#engine.ts';
+import { MemoryStore } from '#store/memory.ts';
 
 /** Map a conformance IR tuple → the engine's string-form input, carrying its condition (§15). */
 function toTupleInput(t: Tuple): TupleInput {

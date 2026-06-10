@@ -15,7 +15,7 @@ engine. It runs in-process (a check is a ~µs function call) and bundles small f
 
 Start at the [README quickstart](README.md), then the [recipes](docs/guide/recipes/) and
 [concepts](docs/guide/concepts/). **Every `` ```ts `` block in the docs is executed in CI**
-(`deno test --doc`), so copy them verbatim — they are verified-correct, not illustrative.
+(`pnpm test:doc`), so copy them verbatim — they are verified-correct, not illustrative.
 
 Author models with the typed builder `defineModel` (from `@zts/core/model`) — `tsc` then checks your
 queries against the schema. Decisions come back as a `Result` value (`{ ok: true, value }` /
@@ -48,17 +48,17 @@ render it.
 
 | Command                                                             | What it is                                                                                                                                                                        |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `deno task verify`                                                  | **everyday gate**: fmt-check · lint · type-check · `doc:lint` · all tests · `test:doc` (every doc example) · runs `examples/quickstart.ts`. No Docker.                            |
-| `deno task ci`                                                      | full fast lane: `verify` + shuffle + the honest-oracle **boundary** check + `publish:dry` + coverage gates. **Needs a clean git tree** (publish:dry refuses uncommitted changes). |
-| `deno task test:differential`                                       | the live **five-way** differential vs real OpenFGA + SpiceDB. `deno task oracles:up` first (Docker), `oracles:down` after. Docker works here — run it freely.                     |
-| `deno task bundle:worker` · `deno task example` · `deno task bench` | build the Worker bundle · run the example · benchmarks.                                                                                                                           |
+| `pnpm verify`                                                  | **everyday gate**: fmt-check (oxfmt) · lint (oxlint) · type-check (tsc) · all tests · `test:doc` (every doc example) · runs `examples/quickstart.ts`. No Docker.                            |
+| `pnpm run ci`                                                      | full fast lane: `verify` + shuffle + the honest-oracle **boundary** check + `publish:dry` + coverage gates.  |
+| `pnpm test:differential`                                       | the live **five-way** differential vs real OpenFGA + SpiceDB. `pnpm oracles:up` first (Docker), `oracles:down` after. Docker works here — run it freely.                     |
+| `pnpm bundle:worker` · `pnpm example` · `pnpm bench` | build the Worker bundle · run the example · benchmarks.                                                                                                                           |
 
-Always get `deno task verify` green before committing.
+Always get `pnpm verify` green before committing.
 
 ### Architecture invariants — do NOT violate
 
 - **Honest-oracle boundary:** nothing under `conformance/` may import `@zts/core` (a CI grep,
-  `deno task check:boundary`, enforces it). The only `core → conformance` bridge is the
+  `pnpm check:boundary`, enforces it). The only `core → conformance` bridge is the
   **ours-driver** (tests only). The reference / datalog / openfga / spicedb oracles are independent
   on purpose.
 - **OpenFGA is canonical.** On a common-core disagreement, match OpenFGA; a model it rejects is out
@@ -66,9 +66,9 @@ Always get `deno task verify` green before committing.
 - **Cycle soundness (§9.3a):** memoize a resolution only when it did not depend on a still-open
   cycle (`lowlink ≥ depth`). Keep `core/eval/check.ts` and the reference's
   `conformance/.../evaluate.ts` in lockstep.
-- **Expand is shallow** (OpenFGA-shaped). **No barrels.** Use the `@/` alias within a package; the
-  per-path `exports` map in each `deno.json` is the public surface — a new cross-package module
-  needs an `exports` entry.
+- **Expand is shallow** (OpenFGA-shaped). **No barrels.** Use the `#` subpath-import alias within a
+  package; the per-path `exports` map in each `package.json` is the public surface — a new
+  cross-package module needs an `exports` entry.
 - **Fenced classes** (cyclic schema/data, wildcard×exclusion, model-evolution narrowing) are
   by-design SpiceDB divergences — validated by the offline three-way + from-spec truth tables, not
   the SpiceDB leg.
@@ -79,7 +79,7 @@ Always get `deno task verify` green before committing.
   checks).
 - **Dispatch unions/`Result`s with `ts-pattern`** — `match(x).with(...).exhaustive()`, not
   `switch`/`if`-chains.
-- **Deno workspace monorepo**, `@zts/*` scope, `@/` within a package, **no barrels** (except the one
+- **pnpm workspace monorepo**, `@zts/*` scope, `#` subpath imports within a package, **no barrels** (except the one
   sanctioned `core/mod.ts` front door).
 - **Commits:** no `Co-Authored-By: Claude` trailer. Commit after each session/item with the gate
   green; **do not push unless asked.**
@@ -93,9 +93,9 @@ model/        @zts/model       — shared vocab (OpenFGA JSON types, expand-tree
 core/         @zts/core        — the engine (mod.ts is the curated front door)
 conformance/  @zts/conformance — honest-oracle harness; MUST NOT import @zts/core
 dsl/          @zts/dsl         — opt-in OpenFGA-DSL → model bridge (never in the core bundle)
-worker/       isolated Cloudflare Worker (HTTP over the engine + D1); not in the Deno workspace
-fuzz/         isolated Jazzer.js/libFuzzer project; excluded from the workspace
-examples/     runnable example app (deno task example)
+worker/       Cloudflare Worker (HTTP over the engine + D1); bundled via esbuild
+fuzz/         Jazzer.js/libFuzzer project (fuzzes the bundled engine artifact)
+examples/     runnable example app (pnpm example)
 migrations/   D1 deploy SQL (0001 tuples, 0002 models)
 docs/NN-*.md  the internal DESIGN NOTEBOOK (how the engine was built) — not user docs
 docs/guide/   the USER docs (tutorial/how-to/concepts/reference/deploy)
@@ -110,7 +110,7 @@ full rationale behind the invariants above.
 
 ### Publishing
 
-Packages publish to a JSR registry via `JSR_URL=<registry>/ deno publish --token=<token>`, in
-dependency order **model → core → dsl** (`@zts/conformance` is internal and not published).
-`deno task publish:dry` validates the publishable surface (slow-types-clean, no test files) without
-publishing.
+Packages publish to npm (`pnpm publish` per package after `pnpm build`), in dependency order
+**model → core → dsl** (`@zts/conformance` and `@zts/testkit` are internal and not published).
+`pnpm publish:dry` validates the publishable surface (publishConfig maps `exports` to `dist/`)
+without publishing; publint + attw run against the packed tarballs.

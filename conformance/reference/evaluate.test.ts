@@ -4,10 +4,11 @@
 // pass agreement). These pin the CORRECT answers from FIRST PRINCIPLES (least-fixpoint membership), so the
 // reference is validated against independent ground truth, not just against the engines it judges.
 
-import { assert, assertEquals } from '@std/assert';
-import type { OpenFgaJsonModel, Tuple } from '@/ir/types.ts';
-import { buildReferenceModel, check, listObjects } from '@/reference/evaluate.ts';
-import { ReferenceStore } from '@/reference/store.ts';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
+import type { OpenFgaJsonModel, Tuple } from '#ir/types.ts';
+import { buildReferenceModel, check, listObjects } from '#reference/evaluate.ts';
+import { ReferenceStore } from '#reference/store.ts';
 
 const MODEL: OpenFgaJsonModel = {
   schema_version: '1.1',
@@ -63,7 +64,7 @@ const chk = (
   subject: string,
 ): boolean => check(ctxWith(tuples), { object, relation, subject });
 
-Deno.test('reference recursion: a self-loop group#member adds nothing', () => {
+test('reference recursion: a self-loop group#member adds nothing', () => {
   const tuples: Tuple[] = [
     { object: 'group:g0', relation: 'member', user: 'group:g0#member' }, // self-loop (vacuous)
     { object: 'group:g0', relation: 'member', user: 'user:u0' },
@@ -72,7 +73,7 @@ Deno.test('reference recursion: a self-loop group#member adds nothing', () => {
   assertEquals(chk(tuples, 'group:g0', 'member', 'user:u1'), false); // the self-loop grants nobody new
 });
 
-Deno.test('reference recursion: a 2-cycle propagates membership both ways', () => {
+test('reference recursion: a 2-cycle propagates membership both ways', () => {
   const tuples: Tuple[] = [
     { object: 'group:g0', relation: 'member', user: 'group:g1#member' },
     { object: 'group:g1', relation: 'member', user: 'group:g0#member' }, // g0 ↔ g1
@@ -84,7 +85,7 @@ Deno.test('reference recursion: a 2-cycle propagates membership both ways', () =
   assertEquals(chk(tuples, 'group:g1', 'member', 'user:u1'), false);
 });
 
-Deno.test('reference negation-over-recursion: banned via the cycle excludes the editor (§9.3a)', () => {
+test('reference negation-over-recursion: banned via the cycle excludes the editor (§9.3a)', () => {
   // editor = g0#member, banned = g1#member, g0 ↔ g1, g0 ∋ u0. u0 is editor AND banned ⇒ NOT viewer.
   const tuples: Tuple[] = [
     { object: 'group:g0', relation: 'member', user: 'group:g1#member' },
@@ -98,7 +99,7 @@ Deno.test('reference negation-over-recursion: banned via the cycle excludes the 
   assertEquals(chk(tuples, 'document:d0', 'viewer', 'user:u0'), false); // the §9.3a bug returned true here
 });
 
-Deno.test('reference negation-over-recursion: an editor who is NOT banned IS a viewer', () => {
+test('reference negation-over-recursion: an editor who is NOT banned IS a viewer', () => {
   const tuples: Tuple[] = [
     { object: 'group:g0', relation: 'member', user: 'group:g1#member' },
     { object: 'group:g1', relation: 'member', user: 'group:g0#member' },
@@ -111,7 +112,7 @@ Deno.test('reference negation-over-recursion: an editor who is NOT banned IS a v
   assertEquals(chk(tuples, 'document:d0', 'viewer', 'user:u1'), true);
 });
 
-Deno.test('reference listObjects over recursion+negation lists exactly the unbanned editors', () => {
+test('reference listObjects over recursion+negation lists exactly the unbanned editors', () => {
   const tuples: Tuple[] = [
     { object: 'group:g0', relation: 'member', user: 'group:g1#member' },
     { object: 'group:g1', relation: 'member', user: 'group:g0#member' },
@@ -126,7 +127,7 @@ Deno.test('reference listObjects over recursion+negation lists exactly the unban
   );
 });
 
-Deno.test('reference: a pure ungrounded cycle with no grant grants nobody (termination + correctness)', () => {
+test('reference: a pure ungrounded cycle with no grant grants nobody (termination + correctness)', () => {
   const tuples: Tuple[] = [
     { object: 'group:g0', relation: 'member', user: 'group:g1#member' },
     { object: 'group:g1', relation: 'member', user: 'group:g0#member' }, // cycle, no grounding

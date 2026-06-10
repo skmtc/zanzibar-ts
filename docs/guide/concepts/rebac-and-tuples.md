@@ -74,7 +74,7 @@ can view the document — yet the check is a single call. The userset-of-a-users
 appearing in another group's `member`) is what makes nesting resolve transitively:
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 

@@ -15,7 +15,8 @@
 // This test asserts construct PRESENCE over the committed imported.json (no perms), so the widening can't
 // silently regress.
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import type { TestSuite } from '@zts/conformance/ir/types';
 import type { OpenFgaJsonModel, OpenFgaUserset } from '@zts/conformance/ir/openfga-model';
 import importedJson from '@zts/conformance/corpus/imported.json' with { type: 'json' };
@@ -51,38 +52,38 @@ const restrictionsOf = (m: OpenFgaJsonModel) =>
     )
   );
 
-Deno.test('§9.18 audit: the widening admitted a substantial corpus (≥100 in-scope cases)', () => {
+test('§9.18 audit: the widening admitted a substantial corpus (≥100 in-scope cases)', () => {
   assert(
     imported.tests.length >= 100,
     `imported corpus has only ${imported.tests.length} cases — the §9.18 widening regressed`,
   );
 });
 
-Deno.test('§9.18 audit: TTU arrows are present (Phase-4 construct the stale filter excluded)', () => {
+test('§9.18 audit: TTU arrows are present (Phase-4 construct the stale filter excluded)', () => {
   assert(models(imported).some((m) => anyRewrite(m, hasArrow)), 'no TTU arrow in the corpus');
 });
 
-Deno.test('§9.18 audit: typed wildcards are present (a construct the stale filter excluded)', () => {
+test('§9.18 audit: typed wildcards are present (a construct the stale filter excluded)', () => {
   assert(
     models(imported).some((m) => restrictionsOf(m).some((r) => r.wildcard !== undefined)),
     'no typed wildcard in the corpus',
   );
 });
 
-Deno.test('§9.18 audit: userset type-restrictions are present (indirect-membership construct)', () => {
+test('§9.18 audit: userset type-restrictions are present (indirect-membership construct)', () => {
   assert(
     models(imported).some((m) => restrictionsOf(m).some((r) => r.relation !== undefined)),
     'no userset type-restriction in the corpus',
   );
 });
 
-Deno.test('§9.18 audit: model-evolution (multi-stage) cases are present (§8.8 construct)', () => {
+test('§9.18 audit: model-evolution (multi-stage) cases are present (§8.8 construct)', () => {
   const evolving = imported.tests.filter((t) =>
     new Set(t.stages.map((s) => ('json' in s.model ? JSON.stringify(s.model.json) : ''))).size > 1
   );
   assert(evolving.length > 0, 'no model-evolution case in the corpus');
 });
 
-Deno.test('§9.18 audit: the C8 exclusion core is still present (no construct lost in the widening)', () => {
+test('§9.18 audit: the C8 exclusion core is still present (no construct lost in the widening)', () => {
   assert(models(imported).some((m) => anyRewrite(m, hasExclusion)), 'no exclusion in the corpus');
 });

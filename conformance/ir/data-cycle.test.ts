@@ -1,8 +1,9 @@
-import { assert } from '@std/assert';
-import type { Tuple } from '@/ir/types.ts';
-import { hasDataCycle, hasObjectDataCycle } from '@/ir/data-cycle.ts';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
+import type { Tuple } from '#ir/types.ts';
+import { hasDataCycle, hasObjectDataCycle } from '#ir/data-cycle.ts';
 
-Deno.test('mutual userset membership (g0 ↔ g1) is a data cycle', () => {
+test('mutual userset membership (g0 ↔ g1) is a data cycle', () => {
   const tuples: Tuple[] = [
     { object: 'group:g0', relation: 'member', user: 'group:g1#member' },
     { object: 'group:g1', relation: 'member', user: 'group:g0#member' },
@@ -10,11 +11,11 @@ Deno.test('mutual userset membership (g0 ↔ g1) is a data cycle', () => {
   assert(hasDataCycle(tuples));
 });
 
-Deno.test('a userset self-loop (g0#member @ g0#member) is a data cycle', () => {
+test('a userset self-loop (g0#member @ g0#member) is a data cycle', () => {
   assert(hasDataCycle([{ object: 'group:g0', relation: 'member', user: 'group:g0#member' }]));
 });
 
-Deno.test('a longer cycle (g0 → g1 → g2 → g0) is detected', () => {
+test('a longer cycle (g0 → g1 → g2 → g0) is detected', () => {
   const tuples: Tuple[] = [
     { object: 'group:g0', relation: 'member', user: 'group:g1#member' },
     { object: 'group:g1', relation: 'member', user: 'group:g2#member' },
@@ -23,7 +24,7 @@ Deno.test('a longer cycle (g0 → g1 → g2 → g0) is detected', () => {
   assert(hasDataCycle(tuples));
 });
 
-Deno.test('no false positive: acyclic nested membership (g0 ⊇ g1, both with users) is NOT a cycle', () => {
+test('no false positive: acyclic nested membership (g0 ⊇ g1, both with users) is NOT a cycle', () => {
   const tuples: Tuple[] = [
     { object: 'group:g0', relation: 'member', user: 'group:g1#member' },
     { object: 'group:g1', relation: 'member', user: 'user:u0' },
@@ -34,7 +35,7 @@ Deno.test('no false positive: acyclic nested membership (g0 ⊇ g1, both with us
   assert(!hasDataCycle(tuples));
 });
 
-Deno.test('no false positive: direct/wildcard subjects never form a cycle', () => {
+test('no false positive: direct/wildcard subjects never form a cycle', () => {
   const tuples: Tuple[] = [
     { object: 'document:1', relation: 'viewer', user: 'user:anne' },
     { object: 'document:1', relation: 'viewer', user: 'user:*' },
@@ -42,7 +43,7 @@ Deno.test('no false positive: direct/wildcard subjects never form a cycle', () =
   assert(!hasDataCycle(tuples));
 });
 
-Deno.test('no false positive: same relation across different objects without a loop', () => {
+test('no false positive: same relation across different objects without a loop', () => {
   // g0#member → g1#member and g2#member → g1#member share a target but do not cycle back.
   const tuples: Tuple[] = [
     { object: 'group:g0', relation: 'member', user: 'group:g1#member' },
@@ -53,7 +54,7 @@ Deno.test('no false positive: same relation across different objects without a l
 
 // --- hasObjectDataCycle (§9.18: cyclic tupleset/parent DATA, for the SpiceDB arrow-dispatch fence) -----
 
-Deno.test('cross-type parent loop (module→document→folder→module) is an object-data cycle', () => {
+test('cross-type parent loop (module→document→folder→module) is an object-data cycle', () => {
   const tuples: Tuple[] = [
     { object: 'module:m', relation: 'parent', user: 'document:d' },
     { object: 'document:d', relation: 'parent', user: 'folder:f' },
@@ -62,11 +63,11 @@ Deno.test('cross-type parent loop (module→document→folder→module) is an ob
   assert(hasObjectDataCycle(tuples));
 });
 
-Deno.test('a parent self-loop (document:d#parent@document:d) is an object-data cycle', () => {
+test('a parent self-loop (document:d#parent@document:d) is an object-data cycle', () => {
   assert(hasObjectDataCycle([{ object: 'document:d', relation: 'parent', user: 'document:d' }]));
 });
 
-Deno.test('no false positive: an acyclic parent tree + leaf user tuples is NOT an object cycle', () => {
+test('no false positive: an acyclic parent tree + leaf user tuples is NOT an object cycle', () => {
   const tuples: Tuple[] = [
     { object: 'document:d', relation: 'parent', user: 'folder:f' }, // a tree edge
     { object: 'folder:f', relation: 'parent', user: 'folder:root' }, // deeper, still a tree
@@ -76,7 +77,7 @@ Deno.test('no false positive: an acyclic parent tree + leaf user tuples is NOT a
   assert(!hasObjectDataCycle(tuples));
 });
 
-Deno.test('hasObjectDataCycle ignores userset subjects (those are hasDataCycle’s domain)', () => {
+test('hasObjectDataCycle ignores userset subjects (those are hasDataCycle’s domain)', () => {
   // A userset membership cycle is NOT an object cycle (its subjects are usersets, not bare objects).
   const tuples: Tuple[] = [
     { object: 'group:g0', relation: 'member', user: 'group:g1#member' },

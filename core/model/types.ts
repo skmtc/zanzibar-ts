@@ -5,7 +5,7 @@
 // Built from OpenFGA JSON by `@/model/build.ts`. Consumed by the store (assignable check) and the
 // evaluator (rewrite resolution).
 
-import type { CelAst } from '@/eval/cel/ast.ts';
+import type { CelAst } from '#eval/cel/ast.ts';
 
 /** The storable side of a relation — what kinds of subject may be directly assigned (matrix §1). A `condition`
  * (§15) marks a `[<type> with <cond>]` restriction: a matching tuple grants only if the named condition holds. */

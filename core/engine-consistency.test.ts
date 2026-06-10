@@ -4,13 +4,14 @@
 // in-memory store (wrapped in FreshSessionStore) and `D1Store` over the node:sqlite shim, so the additive
 // consistency plumbing is proven backend-uniform offline (no Workers / Miniflare).
 
-import { assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
-import { buildModel } from '@/model/build.ts';
-import { createEngine, type Engine } from '@/engine.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { D1Store } from '@/store/d1.ts';
-import { makeSqliteD1 } from '@/store/d1-sqlite.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine, type Engine } from '#engine.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { D1Store } from '#store/d1.ts';
+import { makeSqliteD1 } from '#store/d1-sqlite.ts';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
 
 const MODEL: OpenFgaJsonModel = {
@@ -35,7 +36,7 @@ function engineOver(backend: 'memory' | 'd1'): Engine {
 }
 
 for (const backend of ['memory', 'd1'] as const) {
-  Deno.test(`[${backend}] write returns a token; check with that token observes the write`, async () => {
+  test(`[${backend}] write returns a token; check with that token observes the write`, async () => {
     const engine = engineOver(backend);
     const before = await engine.check({
       object: 'document:1',
@@ -58,7 +59,7 @@ for (const backend of ['memory', 'd1'] as const) {
     assertEquals(after, { ok: true, value: true }, 'the token-fresh read sees the write');
   });
 
-  Deno.test(`[${backend}] full-consistency and default reads also see a completed write`, async () => {
+  test(`[${backend}] full-consistency and default reads also see a completed write`, async () => {
     const engine = engineOver(backend);
     await engine.write([{ object: 'document:1', relation: 'viewer', subject: 'user:a' }]);
     const q = { object: 'document:1', relation: 'viewer', subject: 'user:a' };
@@ -70,7 +71,7 @@ for (const backend of ['memory', 'd1'] as const) {
     );
   });
 
-  Deno.test(`[${backend}] monotonic read: an OLDER token still sees NEWER writes`, async () => {
+  test(`[${backend}] monotonic read: an OLDER token still sees NEWER writes`, async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.uniqueArray(fc.integer({ min: 0, max: 50 }), { minLength: 2, maxLength: 8 }),

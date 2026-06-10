@@ -3,11 +3,12 @@
 // differential. Independent of the reference + engine — the expectations are written by hand here, so a
 // shared misunderstanding can't leak in. Constructs C1–C8 + the TTU arrow + stratification + errors.
 
-import { assertEquals, assertThrows } from '@std/assert';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@/ir/openfga-model.ts';
-import type { Tuple } from '@/ir/types.ts';
-import { DatalogEvalError, DatalogProgram } from '@/oracle-datalog/program.ts';
-import { DatalogDriver } from '@/driver/datalog.ts';
+import { test } from 'vitest';
+import { assertEquals, assertThrows } from '@zts/testkit';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '#ir/openfga-model.ts';
+import type { Tuple } from '#ir/types.ts';
+import { DatalogEvalError, DatalogProgram } from '#oracle-datalog/program.ts';
+import { DatalogDriver } from '#driver/datalog.ts';
 
 // --- tiny model builders ------------------------------------------------------------------------
 
@@ -43,7 +44,7 @@ const computed = (relation: string): OpenFgaUserset => ({ computedUserset: { rel
 
 // --- C1: direct -------------------------------------------------------------------------------
 
-Deno.test('datalog C1: direct (this)', () => {
+test('datalog C1: direct (this)', () => {
   const p = prog(
     docModel({ viewer: THIS }, { viewer: { directly_related_user_types: userRef } }),
     [{ object: 'document:1', relation: 'viewer', user: 'user:a' }],
@@ -54,7 +55,7 @@ Deno.test('datalog C1: direct (this)', () => {
 
 // --- C2: computed userset ---------------------------------------------------------------------
 
-Deno.test('datalog C2: computed userset', () => {
+test('datalog C2: computed userset', () => {
   const p = prog(
     docModel(
       { owner: THIS, editor: computed('owner') },
@@ -68,7 +69,7 @@ Deno.test('datalog C2: computed userset', () => {
 
 // --- C3: userset subjects + recursion (nested groups) -----------------------------------------
 
-Deno.test('datalog C3: userset subjects resolve transitively (nested groups)', () => {
+test('datalog C3: userset subjects resolve transitively (nested groups)', () => {
   const model: OpenFgaJsonModel = {
     schema_version: '1.1',
     type_definitions: [
@@ -101,7 +102,7 @@ Deno.test('datalog C3: userset subjects resolve transitively (nested groups)', (
 
 // --- C5: union --------------------------------------------------------------------------------
 
-Deno.test('datalog C5: union', () => {
+test('datalog C5: union', () => {
   const p = prog(
     docModel(
       { editor: THIS, viewer: { union: { child: [THIS, computed('editor')] } } },
@@ -122,7 +123,7 @@ Deno.test('datalog C5: union', () => {
 
 // --- C6: intersection -------------------------------------------------------------------------
 
-Deno.test('datalog C6: intersection', () => {
+test('datalog C6: intersection', () => {
   const p = prog(
     docModel(
       { a: THIS, b: THIS, viewer: { intersection: { child: [computed('a'), computed('b')] } } },
@@ -143,7 +144,7 @@ Deno.test('datalog C6: intersection', () => {
 
 // --- C7: exclusion (difference) — stratified negation -----------------------------------------
 
-Deno.test('datalog C7: exclusion (difference)', () => {
+test('datalog C7: exclusion (difference)', () => {
   const p = prog(
     docModel(
       {
@@ -168,7 +169,7 @@ Deno.test('datalog C7: exclusion (difference)', () => {
 
 // --- C8: nesting (union of intersection + exclusion) ------------------------------------------
 
-Deno.test('datalog C8: nested operators', () => {
+test('datalog C8: nested operators', () => {
   // viewer = (a ∩ b) ∪ (c \ d)
   const p = prog(
     docModel(
@@ -208,7 +209,7 @@ Deno.test('datalog C8: nested operators', () => {
 
 // --- C9–C11: the TTU arrow --------------------------------------------------------------------
 
-Deno.test('datalog C9–C11: tupleToUserset arrow (multi-parent)', () => {
+test('datalog C9–C11: tupleToUserset arrow (multi-parent)', () => {
   const model: OpenFgaJsonModel = {
     schema_version: '1.1',
     type_definitions: [
@@ -260,7 +261,7 @@ Deno.test('datalog C9–C11: tupleToUserset arrow (multi-parent)', () => {
 
 // --- listObjects ------------------------------------------------------------------------------
 
-Deno.test('datalog listObjects: candidate objects where check holds', () => {
+test('datalog listObjects: candidate objects where check holds', () => {
   const p = prog(
     docModel(
       {
@@ -286,7 +287,7 @@ Deno.test('datalog listObjects: candidate objects where check holds', () => {
 
 // --- stratification: recursion feeding a difference (strata 0 → 1) ----------------------------
 
-Deno.test('datalog: recursive userset under a difference (stratification)', () => {
+test('datalog: recursive userset under a difference (stratification)', () => {
   const model: OpenFgaJsonModel = {
     schema_version: '1.1',
     type_definitions: [
@@ -337,7 +338,7 @@ Deno.test('datalog: recursive userset under a difference (stratification)', () =
   assertEquals(p.check('document:1', 'viewer', 'user:a'), false); // banned wins
 });
 
-Deno.test('datalog: a negation cycle is unstratifiable → throws', () => {
+test('datalog: a negation cycle is unstratifiable → throws', () => {
   const model = docModel(
     {
       a: { difference: { base: { this: {} }, subtract: computed('b') } },
@@ -353,7 +354,7 @@ Deno.test('datalog: a negation cycle is unstratifiable → throws', () => {
 
 // --- driver-level error mapping ---------------------------------------------------------------
 
-Deno.test('datalog driver: undefined relation surfaces as relation_not_found', async () => {
+test('datalog driver: undefined relation surfaces as relation_not_found', async () => {
   const d = new DatalogDriver();
   await d.loadModel(
     docModel({ viewer: THIS }, { viewer: { directly_related_user_types: userRef } }),

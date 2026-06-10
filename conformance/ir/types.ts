@@ -3,9 +3,9 @@
 //
 // Honest-oracle boundary: this module (and all of conformance/) must NOT import from `@/` (src/).
 
-import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
+import type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
 
-export type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
+export type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
 
 /** Tri-state result — widens OpenFGA's bool so "error vs false" (matrix §5) is expressible. */
 export type TriState = 'true' | 'false' | 'error';

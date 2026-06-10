@@ -11,8 +11,8 @@ import type {
   OpenFgaUserset,
 } from '@zts/model/openfga-model';
 import type { ErrorCategory } from '@zts/model/errors';
-import { err, ok, type Result } from '@/result.ts';
-import { freeVariables, parseCel } from '@/eval/cel/cel.ts';
+import { err, ok, type Result } from '#result.ts';
+import { freeVariables, parseCel } from '#eval/cel/cel.ts';
 import type {
   CelType,
   ConditionDef,
@@ -21,7 +21,7 @@ import type {
   RewriteExpr,
   TypeDef,
   TypeRestriction,
-} from '@/model/types.ts';
+} from '#model/types.ts';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
 
 /** The in-scope CEL parameter types (docs/13 §15). A param of any other type is rejected at build — fail-closed,

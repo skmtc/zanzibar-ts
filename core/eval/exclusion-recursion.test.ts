@@ -8,7 +8,8 @@
 // The model is FIXED and STRATIFIABLE (viewer = editor − banned, both grantable via recursive groups; no
 // negation cycle), so Datalog never errors and is a sound oracle; only the tuple graph varies. Offline.
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import fc from 'fast-check';
 import type {
   CheckAssertion,
@@ -24,7 +25,7 @@ import { DatalogDriver } from '@zts/conformance/driver/datalog';
 import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
 import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
 import type { Driver } from '@zts/conformance/driver/types';
-import { OursDriver } from '@/driver/ours.ts';
+import { OursDriver } from '#driver/ours.ts';
 
 const MODEL: OpenFgaJsonModel = {
   schema_version: '1.1',
@@ -101,7 +102,7 @@ async function expectAgreement(name: string, tuples: readonly Tuple[]): Promise<
   );
 }
 
-Deno.test('§9.3 anchor: negation FIRES through a group cycle (editor via group, banned direct → not viewer)', async () => {
+test('§9.3 anchor: negation FIRES through a group cycle (editor via group, banned direct → not viewer)', async () => {
   const ours = new OursDriver();
   await ours.loadModel(MODEL);
   await ours.writeTuples([
@@ -136,7 +137,7 @@ const arbTuple: fc.Arbitrary<Tuple> = fc.oneof(
   }).map(({ doc, rel, subj }): Tuple => ({ object: doc, relation: rel, user: subj })),
 );
 
-Deno.test('§9.3 ours == datalog == reference: negation over recursive editor/banned (random graphs)', async () => {
+test('§9.3 ours == datalog == reference: negation over recursive editor/banned (random graphs)', async () => {
   await fc.assert(
     fc.asyncProperty(fc.array(arbTuple, { minLength: 1, maxLength: 14 }), async (tuples) => {
       await expectAgreement('exclusion-recursion-fuzz', tuples);
@@ -161,7 +162,7 @@ if (oraclesEnabled()) {
   // it as a harmless self-loop (and agree), so it stays in the offline lanes; the live lane filters it.
   const isImplicit = (t: Tuple): boolean => t.user === `${t.object}#${t.relation}`;
 
-  Deno.test('§9.3 LIVE four-way [reference, openfga, ours, datalog]: negation over recursion', async () => {
+  test('§9.3 LIVE four-way [reference, openfga, ours, datalog]: negation over recursion', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(arbTuple, { minLength: 1, maxLength: 14 }), async (raw) => {
         const tuples = raw.filter((t) => !isImplicit(t));
@@ -173,7 +174,7 @@ if (oraclesEnabled()) {
           `DIVERGENCE:\n${JSON.stringify({ tuples, failures: report.failures }, null, 2)}`,
         );
       }),
-      { numRuns: Number(Deno.env.get('FUZZ_RUNS') ?? '150') },
+      { numRuns: Number(process.env.FUZZ_RUNS ?? '150') },
     );
   });
 }

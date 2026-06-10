@@ -16,7 +16,7 @@ filled from two places — values **baked into the tuple** at write time, and va
 `context`.
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { condition, defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 

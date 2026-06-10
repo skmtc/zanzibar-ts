@@ -5,14 +5,15 @@
 // layer. Interleaved writes/deletes of the same tuples exercise the §9.1a object-index retraction parity
 // (an object leaves `objectsOfType` exactly when its last tuple is deleted — in BOTH stores).
 
-import { assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
-import { serializeObjectRef, serializeSubject } from '@/tuple/tuple.ts';
-import type { ObjectRelation, TupleStore } from '@/store/types.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { D1Store } from '@/store/d1.ts';
-import { makeSqliteD1 } from '@/store/d1-sqlite.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
+import { serializeObjectRef, serializeSubject } from '#tuple/tuple.ts';
+import type { ObjectRelation, TupleStore } from '#store/types.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { D1Store } from '#store/d1.ts';
+import { makeSqliteD1 } from '#store/d1-sqlite.ts';
 
 const OBJECTS: readonly ObjectRef[] = [
   { type: 'document', id: 'd0' },
@@ -94,7 +95,7 @@ async function assertObservationallyEqual(a: TupleStore, b: TupleStore): Promise
   }
 }
 
-Deno.test('D1Store ≡ MemoryStore over random write/delete histories', async () => {
+test('D1Store ≡ MemoryStore over random write/delete histories', async () => {
   await fc.assert(
     fc.asyncProperty(fc.array(arbOp, { maxLength: 40 }), async (ops) => {
       const mem = new MemoryStore();
@@ -114,7 +115,7 @@ Deno.test('D1Store ≡ MemoryStore over random write/delete histories', async ()
   );
 });
 
-Deno.test('D1Store ≡ MemoryStore: reset leaves both empty', async () => {
+test('D1Store ≡ MemoryStore: reset leaves both empty', async () => {
   const mem = new MemoryStore();
   const d1 = new D1Store(makeSqliteD1());
   const t: Tuple = { object: OBJECTS[0]!, relation: 'viewer', subject: SUBJECTS[0]! };

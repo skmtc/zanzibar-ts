@@ -1,45 +1,49 @@
 // G3 branch-coverage gate (CHECKLIST §7 / §G3). Fails if `core/`'s branch coverage drops below the
 // recorded floor. Run AFTER producing a coverage profile:
-//   deno test --coverage=coverage core/        (the `cover` task)
-//   deno task cover:check                       (this script)
-// Deno has no built-in coverage-threshold flag, so this shells out to `deno coverage` and parses the
-// "All files" branch percentage. Needs --allow-run=deno --allow-read.
+//   pnpm cover         (vitest --project core with v8 coverage → coverage/coverage-summary.json)
+//   pnpm cover:check   (this script)
 
-const THRESHOLD = 90; // floor; measured ~94% (Phase 6). Raise only deliberately.
-const COVERAGE_DIR = 'coverage';
+import { readFileSync } from 'node:fs';
 
-// deno-lint-ignore no-control-regex -- intentionally strips the ESC (\x1b) ANSI color sequences.
-const ANSI = /\x1b\[[0-9;]*m/g;
+// Floor recalibrated for the Node migration (§17.4, 2026-06-10): vitest's v8/AST-aware branch
+// counting is stricter than `deno coverage` (same suite measured 94.1% under Deno, 87.5% under v8).
+// The gate's job is regression detection against the CURRENT tool's baseline.
+const THRESHOLD = 85;
+const SUMMARY = 'coverage/coverage-summary.json';
 
-const cmd = new Deno.Command('deno', {
-  args: ['coverage', COVERAGE_DIR, '--include=core/'],
-  stdout: 'piped',
-  stderr: 'piped',
-});
-const { code, stdout, stderr } = await cmd.output();
-if (code !== 0) {
-  console.error('✗ `deno coverage` failed — did you run `deno task cover` first?');
-  console.error(new TextDecoder().decode(stderr));
-  Deno.exit(1);
+interface CoverageMetric {
+  readonly pct: number;
+}
+interface CoverageSummary {
+  readonly total: { readonly branches: CoverageMetric };
 }
 
-const table = new TextDecoder().decode(stdout).replace(ANSI, '');
-const row = table.split('\n').find((l) => l.includes('All files'));
-if (row === undefined) {
-  console.error('✗ could not find the "All files" row in coverage output');
-  Deno.exit(1);
+function isCoverageSummary(value: unknown): value is CoverageSummary {
+  if (typeof value !== 'object' || value === null || !('total' in value)) return false;
+  const total: unknown = value.total;
+  if (typeof total !== 'object' || total === null || !('branches' in total)) return false;
+  const branches: unknown = total.branches;
+  return typeof branches === 'object' && branches !== null && 'pct' in branches &&
+    typeof branches.pct === 'number';
 }
 
-// `| All files | 94.1 | 98.5 | 96.1 |` → cells: ['', 'All files', '94.1', '98.5', '96.1', '']
-const cells = row.split('|').map((c) => c.trim());
-const branch = Number.parseFloat(cells[2] ?? '');
-if (!Number.isFinite(branch)) {
-  console.error(`✗ could not parse branch coverage from: ${row.trim()}`);
-  Deno.exit(1);
+let raw: string;
+try {
+  raw = readFileSync(SUMMARY, 'utf8');
+} catch {
+  console.error(`✗ ${SUMMARY} not found — did you run \`pnpm cover\` first?`);
+  process.exit(1);
 }
 
+const parsed: unknown = JSON.parse(raw);
+if (!isCoverageSummary(parsed)) {
+  console.error(`✗ could not parse total branch coverage from ${SUMMARY}`);
+  process.exit(1);
+}
+
+const branch = parsed.total.branches.pct;
 if (branch < THRESHOLD) {
   console.error(`✗ core branch coverage ${branch}% is below the ${THRESHOLD}% floor (G3)`);
-  Deno.exit(1);
+  process.exit(1);
 }
 console.log(`✓ core branch coverage ${branch}% ≥ ${THRESHOLD}% floor (G3)`);

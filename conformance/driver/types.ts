@@ -4,8 +4,8 @@
 //
 // Lives in conformance; honest-oracle boundary applies (no import of @zts/core).
 
-import type { ExpandTree, OpenFgaJsonModel, SubjectString, Tuple } from '@/ir/types.ts';
-import type { ErrorCategory } from '@/normalize/errors.ts';
+import type { ExpandTree, OpenFgaJsonModel, SubjectString, Tuple } from '#ir/types.ts';
+import type { ErrorCategory } from '#normalize/errors.ts';
 
 /** Every engine call yields either a normalized value or a normalized error category. */
 export type EngineResult<T> =

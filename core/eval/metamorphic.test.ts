@@ -11,7 +11,8 @@
 // import `@zts/core` to exercise the engine, which the boundary grep (scripts/check-boundary.ts) forbids
 // anywhere under `conformance/`. Offline, no Docker — wired into the fast lane.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
 import { match } from 'ts-pattern';
 import { arbScenario, arbTtuScenario, USERS } from '@zts/conformance/generate/arbitraries';
@@ -25,8 +26,8 @@ import { ReferenceStore } from '@zts/conformance/reference/store';
 import { canonicalizeExpandTree } from '@zts/conformance/normalize/expand';
 import type { ExpandTree } from '@zts/model/expand-tree';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import { buildModel } from '@/model/build.ts';
-import { createEngine } from '@/engine.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine } from '#engine.ts';
 
 const SEEDS = 1000;
 
@@ -200,7 +201,7 @@ async function fingerprint(
 
 // --- 8.1 invariants over arbScenario (C1–C8) ----------------------------------------------------
 
-Deno.test('metamorphic: listObjects ≡ { o : check(o) } (definitional, C1–C8, both engines)', async () => {
+test('metamorphic: listObjects ≡ { o : check(o) } (definitional, C1–C8, both engines)', async () => {
   await fc.assert(
     fc.asyncProperty(arbScenario, async (scenario) => {
       const candidates = objectsOfType(scenario.tuples, 'document');
@@ -228,7 +229,7 @@ Deno.test('metamorphic: listObjects ≡ { o : check(o) } (definitional, C1–C8,
   );
 });
 
-Deno.test('metamorphic: expand-flatten ≡ check-set (C1–C8, both engines)', async () => {
+test('metamorphic: expand-flatten ≡ check-set (C1–C8, both engines)', async () => {
   await fc.assert(
     fc.asyncProperty(arbScenario, async (scenario) => {
       const candidates = objectsOfType(scenario.tuples, 'document');
@@ -254,7 +255,7 @@ Deno.test('metamorphic: expand-flatten ≡ check-set (C1–C8, both engines)', a
   );
 });
 
-Deno.test('metamorphic: write order is irrelevant (permutation invariance, C1–C8, both engines)', async () => {
+test('metamorphic: write order is irrelevant (permutation invariance, C1–C8, both engines)', async () => {
   await fc.assert(
     fc.asyncProperty(arbScenario, async (scenario) => {
       const candidates = objectsOfType(scenario.tuples, 'document');
@@ -290,7 +291,7 @@ Deno.test('metamorphic: write order is irrelevant (permutation invariance, C1–
   );
 });
 
-Deno.test('metamorphic: writing a tuple twice ≡ once (idempotence, C1–C8, both engines)', async () => {
+test('metamorphic: writing a tuple twice ≡ once (idempotence, C1–C8, both engines)', async () => {
   await fc.assert(
     fc.asyncProperty(arbScenario, async (scenario) => {
       const candidates = objectsOfType(scenario.tuples, 'document');
@@ -316,7 +317,7 @@ Deno.test('metamorphic: writing a tuple twice ≡ once (idempotence, C1–C8, bo
   );
 });
 
-Deno.test('metamorphic: adding a tuple never flips a check true → false (monotonicity, exclusion-free, C1–C8)', async () => {
+test('metamorphic: adding a tuple never flips a check true → false (monotonicity, exclusion-free, C1–C8)', async () => {
   await fc.assert(
     fc.asyncProperty(arbScenario, async (scenario) => {
       if (hasExclusion(scenario.model)) return; // monotonicity only holds without negation
@@ -351,7 +352,7 @@ Deno.test('metamorphic: adding a tuple never flips a check true → false (monot
 // The TTU model is fixed and exclusion-free, so monotonicity always applies. Only `viewer` is queried
 // (its subjects are users); `parent` carries folder subjects and isn't a user-facing relation.
 
-Deno.test('metamorphic: TTU listObjects ≡ { o : check(o) } (definitional, both engines)', async () => {
+test('metamorphic: TTU listObjects ≡ { o : check(o) } (definitional, both engines)', async () => {
   await fc.assert(
     fc.asyncProperty(arbTtuScenario, async (scenario) => {
       const candidates = objectsOfType(scenario.tuples, 'document');
@@ -376,7 +377,7 @@ Deno.test('metamorphic: TTU listObjects ≡ { o : check(o) } (definitional, both
   );
 });
 
-Deno.test('metamorphic: TTU write order is irrelevant + double-write ≡ once (both engines)', async () => {
+test('metamorphic: TTU write order is irrelevant + double-write ≡ once (both engines)', async () => {
   await fc.assert(
     fc.asyncProperty(arbTtuScenario, async (scenario) => {
       const candidates = objectsOfType(scenario.tuples, 'document');
@@ -406,7 +407,7 @@ Deno.test('metamorphic: TTU write order is irrelevant + double-write ≡ once (b
   );
 });
 
-Deno.test('metamorphic: TTU adding a tuple never flips a check true → false (monotonicity, both engines)', async () => {
+test('metamorphic: TTU adding a tuple never flips a check true → false (monotonicity, both engines)', async () => {
   await fc.assert(
     fc.asyncProperty(arbTtuScenario, async (scenario) => {
       const candidates = objectsOfType(scenario.tuples, 'document');
@@ -437,7 +438,7 @@ Deno.test('metamorphic: TTU adding a tuple never flips a check true → false (m
 // This is an engine store-mutation invariant. The reference store is append-only (no delete), so this
 // one can't run on it — but the property is precisely about the engine's MemoryStore write/delete pair.
 
-Deno.test('metamorphic: write(t) then delete(t) ≡ never writing t (engine MemoryStore)', async () => {
+test('metamorphic: write(t) then delete(t) ≡ never writing t (engine MemoryStore)', async () => {
   await fc.assert(
     fc.asyncProperty(arbScenario, async (scenario) => {
       const built = buildModel(scenario.model);

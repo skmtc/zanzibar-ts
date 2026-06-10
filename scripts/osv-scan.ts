@@ -1,12 +1,14 @@
-// §9.16 — supply-chain vulnerability scan (docs/08 §4.8, blind spot B9). OSV-Scanner ships no extractor for
-// Deno lockfiles (deno.lock v5), so this parses the lockfile directly and queries OSV.dev — the SAME
-// vulnerability database OSV-Scanner uses — for every resolved npm dependency (direct + transitive). It needs
-// only network access, so it runs anywhere Deno + the internet are available (the `security.yml` CI lane).
+// §9.16 — supply-chain vulnerability scan (docs/08 §4.8, blind spot B9). Parses `pnpm-lock.yaml`
+// directly and queries OSV.dev — the same vulnerability database OSV-Scanner uses — for every resolved
+// npm dependency (direct + transitive). It needs only network access (the `security.yml` CI lane).
 // Exit 1 on any known vulnerability ⇒ a vulnerable dependency fails the build.
 //
-// Scope: the npm graph (the real third-party surface — @openfga/sdk, axios, ajv, antlr4, fast-check, …). The
-// three jsr deps are first-party Deno std (`@std/*`); OSV has no JSR ecosystem, so they are reported as
-// out-of-scope rather than silently skipped. An accepted/triaged advisory can be allow-listed in IGNORE.
+// Workspace-internal packages (`@zts/*`) never appear under `packages:` (they live under `importers:`),
+// so the scan covers exactly the third-party npm surface. An accepted/triaged advisory can be
+// allow-listed in IGNORE.
+
+import { readFileSync } from 'node:fs';
+import { parse } from 'yaml';
 
 const OSV_QUERY = 'https://api.osv.dev/v1/query';
 
@@ -29,21 +31,28 @@ function field(value: unknown, key: string): unknown {
 }
 const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 
-/** Split a deno.lock npm key (`name@version`, e.g. `@openfga/sdk@0.9.0`) at the LAST `@`. */
+/** Split a pnpm-lock `packages:` key (`name@version`, e.g. `@openfga/sdk@0.9.6` or
+ * `pkg@1.0.0(peer@2.0.0)`) at the LAST `@` before any peer-suffix parenthetical. */
 function parseKey(key: string): NpmPkg {
-  const at = key.lastIndexOf('@');
-  return { name: key.slice(0, at), version: key.slice(at + 1) };
+  const base = key.split('(', 2)[0] ?? key;
+  const at = base.lastIndexOf('@');
+  return { name: base.slice(0, at), version: base.slice(at + 1) };
 }
 
 function npmPackages(lock: unknown): NpmPkg[] {
-  const npm = field(lock, 'npm');
-  if (typeof npm !== 'object' || npm === null) return [];
-  return Object.keys(npm).map(parseKey).filter((p) => p.name.length > 0 && p.version.length > 0);
-}
-
-function jsrCount(lock: unknown): number {
-  const jsr = field(lock, 'jsr');
-  return typeof jsr === 'object' && jsr !== null ? Object.keys(jsr).length : 0;
+  const packages = field(lock, 'packages');
+  if (typeof packages !== 'object' || packages === null) return [];
+  const seen = new Set<string>();
+  const out: NpmPkg[] = [];
+  for (const key of Object.keys(packages)) {
+    const pkg = parseKey(key);
+    if (pkg.name.length === 0 || pkg.version.length === 0) continue;
+    const id = `${pkg.name}@${pkg.version}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(pkg);
+  }
+  return out;
 }
 
 async function queryOsv(pkg: NpmPkg): Promise<Vuln[]> {
@@ -62,15 +71,11 @@ async function queryOsv(pkg: NpmPkg): Promise<Vuln[]> {
     .filter((v) => v.id.length > 0 && !IGNORE.has(v.id));
 }
 
-const lockPath = new URL('../deno.lock', import.meta.url);
-const lock: unknown = JSON.parse(await Deno.readTextFile(lockPath));
+const lockPath = new URL('../pnpm-lock.yaml', import.meta.url);
+const lock: unknown = parse(readFileSync(lockPath, 'utf8'));
 const pkgs = npmPackages(lock);
 
-console.log(
-  `Scanning ${pkgs.length} npm dependencies against OSV.dev (${
-    jsrCount(lock)
-  } jsr deps out of scope)…`,
-);
+console.log(`Scanning ${pkgs.length} npm dependencies against OSV.dev…`);
 
 const findings = await Promise.all(
   pkgs.map(async (pkg) => ({ pkg, vulns: await queryOsv(pkg) })),
@@ -79,7 +84,7 @@ const vulnerable = findings.filter((f) => f.vulns.length > 0);
 
 if (vulnerable.length === 0) {
   console.log(`✓ no known vulnerabilities in ${pkgs.length} npm dependencies (OSV.dev)`);
-  Deno.exit(0);
+  process.exit(0);
 }
 
 console.error(`✗ ${vulnerable.length} vulnerable dependency(ies):`);
@@ -91,4 +96,4 @@ for (const { pkg, vulns } of vulnerable) {
 console.error(
   '\nFix: bump the dependency, or (if triaged not-applicable) add the advisory ID to IGNORE.',
 );
-Deno.exit(1);
+process.exit(1);

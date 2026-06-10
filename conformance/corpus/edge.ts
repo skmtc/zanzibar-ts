@@ -8,8 +8,8 @@ import type {
   OpenFgaRelationReference,
   OpenFgaTypeDefinition,
   OpenFgaUserset,
-} from '@/ir/openfga-model.ts';
-import type { TestCase } from '@/ir/types.ts';
+} from '#ir/openfga-model.ts';
+import type { TestCase } from '#ir/types.ts';
 
 const THIS: OpenFgaUserset = { this: {} };
 const computed = (relation: string): OpenFgaUserset => ({ computedUserset: { relation } });

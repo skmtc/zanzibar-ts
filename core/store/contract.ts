@@ -2,10 +2,11 @@
 // in-memory store passes it now; the future D1 store must pass it UNCHANGED — that is the point of
 // pinning the contract here rather than testing the impl directly.
 
-import { assert, assertEquals } from '@std/assert';
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
-import { serializeObjectRef, subjectsEqual } from '@/tuple/tuple.ts';
-import type { TupleStore } from '@/store/types.ts';
+import { test } from 'vitest';
+import { deepStrictEqual as assertEquals, ok as assert } from 'node:assert/strict';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
+import { serializeObjectRef, subjectsEqual } from '#tuple/tuple.ts';
+import type { TupleStore } from '#store/types.ts';
 
 const doc = (id: string): ObjectRef => ({ type: 'document', id });
 const user = (id: string): Subject => ({ kind: 'direct', type: 'user', id });
@@ -19,14 +20,14 @@ const hasSubject = (subjects: readonly Subject[], s: Subject): boolean =>
   subjects.some((x) => subjectsEqual(x, s));
 
 export function runStoreContract(label: string, makeStore: () => TupleStore): void {
-  Deno.test(`${label}: write then read a tuple`, async () => {
+  test(`${label}: write then read a tuple`, async () => {
     const store = makeStore();
     await store.write([tuple(doc('1'), 'viewer', user('anne'))]);
     const subjects = await store.subjectsFor(doc('1'), 'viewer');
     assert(hasSubject(subjects, user('anne')));
   });
 
-  Deno.test(`${label}: idempotent write (no duplicate)`, async () => {
+  test(`${label}: idempotent write (no duplicate)`, async () => {
     const store = makeStore();
     const t = tuple(doc('1'), 'viewer', user('anne'));
     await store.write([t]);
@@ -35,7 +36,7 @@ export function runStoreContract(label: string, makeStore: () => TupleStore): vo
     assertEquals(subjects.length, 1);
   });
 
-  Deno.test(`${label}: delete a tuple; subsequent read absent`, async () => {
+  test(`${label}: delete a tuple; subsequent read absent`, async () => {
     const store = makeStore();
     const t = tuple(doc('1'), 'viewer', user('anne'));
     await store.write([t]);
@@ -44,7 +45,7 @@ export function runStoreContract(label: string, makeStore: () => TupleStore): vo
     assert(!hasSubject(subjects, user('anne')));
   });
 
-  Deno.test(`${label}: query by object#relation returns all matching subjects`, async () => {
+  test(`${label}: query by object#relation returns all matching subjects`, async () => {
     const store = makeStore();
     await store.write([
       tuple(doc('1'), 'viewer', user('anne')),
@@ -56,7 +57,7 @@ export function runStoreContract(label: string, makeStore: () => TupleStore): vo
     assert(hasSubject(subjects, user('anne')) && hasSubject(subjects, user('bob')));
   });
 
-  Deno.test(`${label}: query by subject returns all matching object#relation`, async () => {
+  test(`${label}: query by subject returns all matching object#relation`, async () => {
     const store = makeStore();
     await store.write([
       tuple(doc('1'), 'viewer', user('anne')),
@@ -69,7 +70,7 @@ export function runStoreContract(label: string, makeStore: () => TupleStore): vo
     assertEquals(keys, ['document:1#viewer', 'document:2#editor'].sort());
   });
 
-  Deno.test(`${label}: objectsOfType returns objects of that type only`, async () => {
+  test(`${label}: objectsOfType returns objects of that type only`, async () => {
     const store = makeStore();
     await store.write([
       tuple(doc('1'), 'viewer', user('anne')),
@@ -80,7 +81,7 @@ export function runStoreContract(label: string, makeStore: () => TupleStore): vo
     assertEquals(objects.map(serializeObjectRef).sort(), ['document:1', 'document:2']);
   });
 
-  Deno.test(`${label}: directSubjectsOfType returns DIRECT subjects of that type only`, async () => {
+  test(`${label}: directSubjectsOfType returns DIRECT subjects of that type only`, async () => {
     const store = makeStore();
     const userset: Subject = { kind: 'userset', type: 'group', id: 'eng', relation: 'member' };
     await store.write([
@@ -99,7 +100,7 @@ export function runStoreContract(label: string, makeStore: () => TupleStore): vo
     assert(hasSubject(after, user('anne')) && !hasSubject(after, user('bob')));
   });
 
-  Deno.test(`${label}: conditionFor returns a tuple's condition (§15), undefined otherwise; first-write-wins`, async () => {
+  test(`${label}: conditionFor returns a tuple's condition (§15), undefined otherwise; first-write-wins`, async () => {
     const store = makeStore();
     const anne = user('anne');
     const cond: TupleCondition = { name: 'x_less_than', context: { x: 10 } };
@@ -137,7 +138,7 @@ export function runStoreContract(label: string, makeStore: () => TupleStore): vo
     );
   });
 
-  Deno.test(`${label}: reset clears all state`, async () => {
+  test(`${label}: reset clears all state`, async () => {
     const store = makeStore();
     await store.write([tuple(doc('1'), 'viewer', user('anne'))]);
     await store.reset();

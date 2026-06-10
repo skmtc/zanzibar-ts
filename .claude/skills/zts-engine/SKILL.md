@@ -56,16 +56,16 @@ builder) were all added with the **evaluator UNCHANGED**. Follow the same shape:
   histories; `defineModel(builder) ≡ buildModel(JSON)` IR-equality; a new store passes the existing contract
   suite **verbatim**. The contract/differential/session suites should pass UNTOUCHED — if you had to weaken
   them, you changed semantics.
-- **Wire the public surface:** a new cross-package module needs an `exports` entry in its `deno.json`
+- **Wire the public surface:** a new cross-package module needs an `exports` entry in its `package.json`
   (no barrels; `core/mod.ts` is the one sanctioned front door). JSDoc every public symbol (the `doc:lint`
   gate) and add a runnable `@example` that runs under `test:doc`.
 
 ## Running & reading the differential
 
-- **Offline, every commit:** `deno task verify` (golden replay + the offline three-way `reference == ours ==
+- **Offline, every commit:** `pnpm verify` (golden replay + the offline three-way `reference == ours ==
   datalog`). No Docker.
-- **Live, when you touched `eval/`, a store, or the IR:** `deno task oracles:up` (OpenFGA + SpiceDB, waits
-  healthy) → `deno task test:differential` → `deno task oracles:down`. Docker works in this environment — run
+- **Live, when you touched `eval/`, a store, or the IR:** `pnpm oracles:up` (OpenFGA + SpiceDB, waits
+  healthy) → `pnpm test:differential` → `pnpm oracles:down`. Docker works in this environment — run
   it freely.
 - **Live-only acceptance filters (a known foot-gun):** OpenFGA *rejects* writes the offline engines accept (and
   agree on) — **implicit self-tuples** (`group:g0#member@group:g0#member`) and **type-invalid writes**. Those
@@ -75,7 +75,7 @@ builder) were all added with the **evaluator UNCHANGED**. Follow the same shape:
 - **Goldens are OpenFGA's baked answers, not ours.** Re-bake them (`conformance/golden/bake-*.ts`, oracle up)
   only when the **corpus or the OpenFGA version** changes — a golden diff after an *ours-only* change is a
   **real bug signal, not a stale artifact**, so don't re-bake to make it green. The trace golden is the
-  exception: it's baked from ours (`deno task bake:trace`), so re-bake it after an *intentional* trace change.
+  exception: it's baked from ours (`pnpm bake:trace`), so re-bake it after an *intentional* trace change.
 
 ## Bug or fenced class? (when NOT to match OpenFGA)
 
@@ -92,16 +92,16 @@ class is still a real bug — validate it against the hand-derived spec, not aga
 - **Dispatch with `ts-pattern`** `match().with().exhaustive()` — not `switch`/`if`-chains. An exhaustive match
   over a closed union (e.g. `ErrorCategory`, a rewrite node) is the house style and catches a missed case at
   compile time.
-- **Honest-oracle boundary:** nothing under `conformance/` may import `@zts/core` (`deno task check:boundary`
+- **Honest-oracle boundary:** nothing under `conformance/` may import `@zts/core` (`pnpm check:boundary`
   greps for it). The only `core → conformance` bridge is the ours-driver, in tests.
 - **Keep the core bundle small** (~29KB ships to the edge). Heavy deps (the OpenFGA syntax-transformer, cel-js)
   are dev/test-only or live in the separate `@zts/dsl` package — never import them from `core/`.
 
 ## Before you commit
 
-1. `deno task verify` green (the everyday gate).
+1. `pnpm verify` green (the everyday gate).
 2. If you touched `eval/`, a store, or the IR: run the **live** differential (`oracles:up` + `test:differential`).
-3. `deno task ci` before a release-ish checkpoint (adds shuffle, the boundary check, `publish:dry`, coverage).
+3. `pnpm run ci` before a release-ish checkpoint (adds shuffle, the boundary check, `publish:dry`, coverage).
 4. Commit per `AGENTS.md` (no `Co-Authored-By`; gate green; don't push unless asked). Update `../RESUME.md` /
    `../CHECKLIST.md` (outside the repo) with what changed and what's next.
 

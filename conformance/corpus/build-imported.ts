@@ -3,12 +3,13 @@
 //   deno run --allow-read --allow-write --allow-env conformance/corpus/build-imported.ts
 // (Reads the read-only clone ../openfga; never writes to it.)
 
-import type { Stage, TestCase, TestSuite } from '@/ir/types.ts';
-import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
+import { readFile, writeFile } from 'node:fs/promises';
+import type { Stage, TestCase, TestSuite } from '#ir/types.ts';
+import type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
 import { importConsolidated } from './import-consolidated.ts';
-import { lowerModel } from '@/load/loader.ts';
-import { validateAndLintSuite } from '@/ir/scope-lint.ts';
-import { parseSubject } from '@/ir/subject.ts';
+import { lowerModel } from '#load/loader.ts';
+import { validateAndLintSuite } from '#ir/scope-lint.ts';
+import { parseSubject } from '#ir/subject.ts';
 import { isInScope } from './scope.ts';
 
 // OpenFGA validates request inputs and ERRORS on an invalid subject (undefined type, bad userset
@@ -48,7 +49,7 @@ const yamlPath = new URL(
   '../../../openfga/assets/tests/consolidated_1_1_tests.yaml',
   import.meta.url,
 );
-const imported = importConsolidated(await Deno.readTextFile(yamlPath));
+const imported = importConsolidated(await readFile(yamlPath, 'utf8'));
 
 // Cases testing matrix §5 EXCLUDED behaviours that aren't auto-detected from the model alone.
 const EXCLUDED: Readonly<Record<string, string>> = {
@@ -94,7 +95,7 @@ for (const testCase of imported.tests) {
 }
 
 const suite: TestSuite = { tests: inScope };
-await Deno.writeTextFile(
+await writeFile(
   new URL('./imported.json', import.meta.url),
   `${JSON.stringify(suite, null, 2)}\n`,
 );

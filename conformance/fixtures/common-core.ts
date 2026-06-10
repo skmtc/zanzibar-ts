@@ -4,12 +4,12 @@
 // reproduce (verified in Phase 1). The check expectations are hand-known for these tiny models and
 // double as golden seeds — Phase 1 verifies them against live OpenFGA before they're baked.
 
-import type { ConstructTag, TestCase } from '@/ir/types.ts';
+import type { ConstructTag, TestCase } from '#ir/types.ts';
 import type {
   OpenFgaRelationReference,
   OpenFgaTypeDefinition,
   OpenFgaUserset,
-} from '@/ir/openfga-model.ts';
+} from '#ir/openfga-model.ts';
 
 const THIS: OpenFgaUserset = { this: {} };
 const computed = (relation: string): OpenFgaUserset => ({ computedUserset: { relation } });

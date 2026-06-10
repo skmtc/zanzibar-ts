@@ -4,14 +4,15 @@
 // from the underlying store AT MOST ONCE per request, including the headline case: `listObjects` resolving a
 // shared userset (`group:eng#member`) once across ALL candidates instead of once per candidate.
 
-import { assert, assertEquals } from '@std/assert';
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
-import { serializeObjectRef, subjectsEqual } from '@/tuple/tuple.ts';
-import type { ObjectRelation, TupleStore } from '@/store/types.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { RequestCache } from '@/store/request-cache.ts';
-import { buildModel } from '@/model/build.ts';
-import { createEngine } from '@/engine.ts';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
+import { serializeObjectRef, subjectsEqual } from '#tuple/tuple.ts';
+import type { ObjectRelation, TupleStore } from '#store/types.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { RequestCache } from '#store/request-cache.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine } from '#engine.ts';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
 
 const doc = (id: string): ObjectRef => ({ type: 'document', id });
@@ -61,7 +62,7 @@ class CountingStore implements TupleStore {
   }
 }
 
-Deno.test('§10.5 RequestCache reads a coordinate from the inner store at most once', async () => {
+test('§10.5 RequestCache reads a coordinate from the inner store at most once', async () => {
   const inner = new MemoryStore();
   await inner.write([tuple(doc('1'), 'viewer', user('anne'))]);
   const counting = new CountingStore(inner);
@@ -79,7 +80,7 @@ Deno.test('§10.5 RequestCache reads a coordinate from the inner store at most o
   for (const r of reads) assert(hasSubject(r, user('anne')), 'cached value matches the store');
 });
 
-Deno.test('§10.5 RequestCache write/delete pass through and invalidate', async () => {
+test('§10.5 RequestCache write/delete pass through and invalidate', async () => {
   const inner = new MemoryStore();
   const cache = new RequestCache(inner);
   assertEquals((await cache.subjectsFor(doc('1'), 'viewer')).length, 0); // caches the empty read
@@ -111,7 +112,7 @@ const SHARED_GROUP_MODEL: OpenFgaJsonModel = {
   ],
 };
 
-Deno.test('§10.5 listObjects reads a shared userset ONCE across all candidates (the D1 win)', async () => {
+test('§10.5 listObjects reads a shared userset ONCE across all candidates (the D1 win)', async () => {
   const built = buildModel(SHARED_GROUP_MODEL);
   assert(built.ok);
   const counting = new CountingStore(new MemoryStore());

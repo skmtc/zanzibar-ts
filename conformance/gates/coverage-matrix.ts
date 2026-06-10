@@ -5,7 +5,7 @@
 // This is the C1–C8 first-pass matrix. It EXTENDS in Phase 4 (TTU nestings: C9–C11, e.g. ttu-over-union)
 // and may grow as real divergences surface. The hit-tracker that marks cells covered lands in Phase 2.3.
 
-import type { ConstructTag } from '@/ir/types.ts';
+import type { ConstructTag } from '#ir/types.ts';
 
 export interface CoverageCell {
   readonly id: string;

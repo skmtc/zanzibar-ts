@@ -13,7 +13,7 @@ import type {
   OpenFgaRelationReference,
   OpenFgaTypeDefinition,
   OpenFgaUserset,
-} from '@/ir/openfga-model.ts';
+} from '#ir/openfga-model.ts';
 
 export interface SpiceDbSchema {
   readonly schema: string;

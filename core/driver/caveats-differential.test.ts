@@ -8,13 +8,14 @@
 // Reference / SpiceDB / Datalog are FENCED from conditioned cases (no CEL — matrix §4); they simply don't
 // participate in this differential.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import { match } from 'ts-pattern';
 import type { Driver } from '@zts/conformance/driver/types';
 import type { OpenFgaJsonModel, Tuple } from '@zts/conformance/ir/types';
 import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
 import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
-import { OursDriver } from '@/driver/ours.ts';
+import { OursDriver } from '#driver/ours.ts';
 
 type Ctx = Record<string, unknown>;
 
@@ -393,12 +394,12 @@ async function runCaveatsDifferential(drivers: readonly Driver[]): Promise<void>
   }
 }
 
-Deno.test('caveats differential [ours] (offline, curated vs hand-known)', async () => {
+test('caveats differential [ours] (offline, curated vs hand-known)', async () => {
   await runCaveatsDifferential([new OursDriver()]);
 });
 
 if (oraclesEnabled()) {
-  Deno.test('caveats differential [openfga, ours] (live)', async () => {
+  test('caveats differential [openfga, ours] (live)', async () => {
     await runCaveatsDifferential([new OpenFgaDriver(), new OursDriver()]);
   });
 }

@@ -2,22 +2,23 @@
 // monotonic stamp token; `isSessionStore` is the engine's capability probe. These pin the seam in isolation;
 // the engine-level round-trip + monotonicity laws live in `engine-consistency.test.ts`.
 
-import { assertEquals } from '@std/assert';
-import type { ObjectRef, Tuple } from '@/tuple/types.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { D1Store } from '@/store/d1.ts';
-import { makeSqliteD1 } from '@/store/d1-sqlite.ts';
-import { FreshSessionStore, isSessionStore } from '@/store/session.ts';
+import { test } from 'vitest';
+import { assertEquals } from '@zts/testkit';
+import type { ObjectRef, Tuple } from '#tuple/types.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { D1Store } from '#store/d1.ts';
+import { makeSqliteD1 } from '#store/d1-sqlite.ts';
+import { FreshSessionStore, isSessionStore } from '#store/session.ts';
 
 const doc = (id: string): ObjectRef => ({ type: 'document', id });
 
-Deno.test('isSessionStore: D1Store is one, a plain MemoryStore is not', () => {
+test('isSessionStore: D1Store is one, a plain MemoryStore is not', () => {
   assertEquals(isSessionStore(new D1Store(makeSqliteD1())), true);
   assertEquals(isSessionStore(new MemoryStore()), false);
   assertEquals(isSessionStore(new FreshSessionStore(new MemoryStore())), true);
 });
 
-Deno.test('FreshSessionStore: delegates data ops transparently (always-fresh reads see writes)', async () => {
+test('FreshSessionStore: delegates data ops transparently (always-fresh reads see writes)', async () => {
   const store = new FreshSessionStore(new MemoryStore());
   await store.write([{
     object: doc('1'),
@@ -31,7 +32,7 @@ Deno.test('FreshSessionStore: delegates data ops transparently (always-fresh rea
   assertEquals(await s.store.subjectsFor(doc('1'), 'viewer'), subjects);
 });
 
-Deno.test('FreshSessionStore: the bookmark stamp advances monotonically across writes', async () => {
+test('FreshSessionStore: the bookmark stamp advances monotonically across writes', async () => {
   const store = new FreshSessionStore(new MemoryStore());
   const t = (id: string): Tuple => ({
     object: doc(id),
@@ -52,7 +53,7 @@ Deno.test('FreshSessionStore: the bookmark stamp advances monotonically across w
   assertEquals(Number(after2) > Number(after1), true, 'a second write advances it again');
 });
 
-Deno.test('FreshSessionStore: reset clears data and the stamp', async () => {
+test('FreshSessionStore: reset clears data and the stamp', async () => {
   const store = new FreshSessionStore(new MemoryStore());
   await store.write([{
     object: doc('1'),

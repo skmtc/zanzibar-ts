@@ -102,11 +102,11 @@ Assurance includes stating what remains unproven:
 
 ## How to audit this yourself
 
-- `deno task verify` — the offline gate (format, lint, type-check, doc-lint, all
+- `pnpm verify` — the offline gate (format, lint, type-check, all
   unit/property/metamorphic tests, every documentation example).
-- `deno task ci` — the full fast lane (adds shuffle, the honest-oracle boundary check,
+- `pnpm run ci` — the full fast lane (adds shuffle, the honest-oracle boundary check,
   `publish --dry-run`, and coverage gates).
-- `deno task oracles:up && deno task test:differential` — the live five-way against real OpenFGA +
+- `pnpm oracles:up && pnpm test:differential` — the live five-way against real OpenFGA +
   SpiceDB (Docker).
 - Read [`docs/08-testing-strategy.md`](docs/08-testing-strategy.md) §9 — a bug-class → technique
   grid built for a skeptical reviewer to walk.

@@ -5,14 +5,15 @@
 // than the fault-free answer. (Converting store errors into a clean error OUTCOME rather than a throw is a
 // D1-era enhancement; today the engine rethrows, which is still fail-closed.) Offline.
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import fc from 'fast-check';
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
-import type { ObjectRelation, TupleStore } from '@/store/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
+import type { ObjectRelation, TupleStore } from '#store/types.ts';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import { buildModel } from '@/model/build.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { createEngine, type TupleInput } from '@/engine.ts';
+import { buildModel } from '#model/build.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { createEngine, type TupleInput } from '#engine.ts';
 
 class StoreFault extends Error {
   constructor() {
@@ -133,7 +134,7 @@ async function trueAnswers(): Promise<boolean[]> {
   return out;
 }
 
-Deno.test('§9.13 a store fault never produces a false ALLOW (fail-closed)', async () => {
+test('§9.13 a store fault never produces a false ALLOW (fail-closed)', async () => {
   const truth = await trueAnswers();
   await fc.assert(
     fc.asyncProperty(
@@ -160,7 +161,7 @@ Deno.test('§9.13 a store fault never produces a false ALLOW (fail-closed)', asy
   );
 });
 
-Deno.test('§9.13 with NO fault, results are exactly the true answers (control)', async () => {
+test('§9.13 with NO fault, results are exactly the true answers (control)', async () => {
   const truth = await trueAnswers();
   const inner = new MemoryStore();
   await createEngine(MODEL_IR, { store: inner }).write(TUPLES);

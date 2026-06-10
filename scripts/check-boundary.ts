@@ -4,10 +4,12 @@
 // ours-driver, which lives in `@zts/core` (so the dependency direction is `core → conformance`, never
 // the reverse). This script fails CI if that direction is ever violated.
 //
-// Run: `deno task check:boundary` (needs --allow-read). Matches import/export specifiers — not prose
+// Run: `pnpm check:boundary`. Matches import/export specifiers — not prose
 // (comments like "must not import @zts/core" are fine).
 //
 // Usage note: run from the workspace root (paths are relative to cwd).
+
+import { readdirSync, readFileSync } from 'node:fs';
 
 const CONFORMANCE_DIR = 'conformance';
 
@@ -20,20 +22,21 @@ interface Violation {
   readonly text: string;
 }
 
-async function* walk(dir: string): AsyncGenerator<string> {
-  for await (const entry of Deno.readDir(dir)) {
+function* walk(dir: string): Generator<string> {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules') continue;
     const path = `${dir}/${entry.name}`;
-    if (entry.isDirectory) {
+    if (entry.isDirectory()) {
       yield* walk(path);
-    } else if (entry.isFile && (path.endsWith('.ts') || path.endsWith('.tsx'))) {
+    } else if (entry.isFile() && (path.endsWith('.ts') || path.endsWith('.tsx'))) {
       yield path;
     }
   }
 }
 
 const violations: Violation[] = [];
-for await (const file of walk(CONFORMANCE_DIR)) {
-  const lines = (await Deno.readTextFile(file)).split('\n');
+for (const file of walk(CONFORMANCE_DIR)) {
+  const lines = readFileSync(file, 'utf8').split('\n');
   lines.forEach((text, i) => {
     if (IMPORT_RE.test(text)) violations.push({ file, line: i + 1, text: text.trim() });
   });
@@ -44,7 +47,7 @@ if (violations.length > 0) {
     `✗ honest-oracle boundary VIOLATED — conformance/ must not import @zts/core (${violations.length}):`,
   );
   for (const v of violations) console.error(`  ${v.file}:${v.line}  ${v.text}`);
-  Deno.exit(1);
+  process.exit(1);
 }
 
 console.log('✓ honest-oracle boundary intact — no conformance/ → @zts/core imports');

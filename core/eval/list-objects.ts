@@ -5,11 +5,11 @@
 // reference uses the same brute-force candidate-then-check shape. A tighter reverse-index walk is a
 // Phase 6 (performance) concern; the corpus stays well under the result-limit cap.
 
-import type { Subject } from '@/tuple/types.ts';
-import { serializeObjectRef } from '@/tuple/tuple.ts';
-import { sortUnique } from '@/order.ts';
-import { newQueryState, resolveCheck } from '@/eval/check.ts';
-import type { EvalCtx } from '@/eval/context.ts';
+import type { Subject } from '#tuple/types.ts';
+import { serializeObjectRef } from '#tuple/tuple.ts';
+import { sortUnique } from '#order.ts';
+import { newQueryState, resolveCheck } from '#eval/check.ts';
+import type { EvalCtx } from '#eval/context.ts';
 
 export async function listObjects(
   ctx: EvalCtx,

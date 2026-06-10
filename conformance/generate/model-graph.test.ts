@@ -8,7 +8,8 @@
 //       generator that never emits these would make the acceptance differential vacuous.
 // Honest-oracle: imports only the generator + model types (no `@zts/core`).
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import fc from 'fast-check';
 import { match, P } from 'ts-pattern';
 import {
@@ -16,12 +17,12 @@ import {
   containsThis,
   OBJECT_TYPES,
   RELATION_NAMES,
-} from '@/generate/model-graph.ts';
+} from '#generate/model-graph.ts';
 import type {
   OpenFgaJsonModel,
   OpenFgaTypeDefinition,
   OpenFgaUserset,
-} from '@/ir/openfga-model.ts';
+} from '#ir/openfga-model.ts';
 
 // --- traversal helpers (the test's own walker — kept independent of the generator's internals) --------
 
@@ -159,7 +160,7 @@ function structuralProblems(model: OpenFgaJsonModel): string[] {
 
 const SAMPLE = fc.sample(arbModelGraph, { numRuns: 800, seed: 0x9105 });
 
-Deno.test('§9.10 every generated model is STRUCTURALLY COHERENT (a genuine acceptance candidate)', () => {
+test('§9.10 every generated model is STRUCTURALLY COHERENT (a genuine acceptance candidate)', () => {
   for (const model of SAMPLE) {
     const problems = structuralProblems(model);
     assert(
@@ -169,7 +170,7 @@ Deno.test('§9.10 every generated model is STRUCTURALLY COHERENT (a genuine acce
   }
 });
 
-Deno.test('§9.10 schema/shape: 1.1, terminal user, 1–4 object types, named from the pools', () => {
+test('§9.10 schema/shape: 1.1, terminal user, 1–4 object types, named from the pools', () => {
   const objectPool = new Set(OBJECT_TYPES);
   const relPool = new Set(RELATION_NAMES);
   for (const model of SAMPLE) {
@@ -187,7 +188,7 @@ Deno.test('§9.10 schema/shape: 1.1, terminal user, 1–4 object types, named fr
 
 // --- (2) grammar coverage ----------------------------------------------------------------------------
 
-Deno.test('§9.10 grammar COVERAGE: the sample reaches every interesting region', () => {
+test('§9.10 grammar COVERAGE: the sample reaches every interesting region', () => {
   const seen = {
     multiType: 0,
     arrow: 0,

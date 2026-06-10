@@ -1,11 +1,12 @@
 // The driver contract suite (CHECKLIST §0.3/§1.x), parameterized over drivers. Every driver
 // (reference, openfga, ours, spicedb) must pass it; each wires itself in via `runDriverContract`.
 
-import { assert, assertEquals } from '@std/assert';
-import type { Driver } from '@/driver/types.ts';
-import type { ExpandTree } from '@/ir/types.ts';
-import type { OpenFgaJsonModel } from '@/ir/openfga-model.ts';
-import { expandTreesEqual } from '@/normalize/expand.ts';
+import { test } from 'vitest';
+import { deepStrictEqual as assertEquals, ok as assert } from 'node:assert/strict';
+import type { Driver } from '#driver/types.ts';
+import type { ExpandTree } from '#ir/types.ts';
+import type { OpenFgaJsonModel } from '#ir/openfga-model.ts';
+import { expandTreesEqual } from '#normalize/expand.ts';
 
 const MODEL: OpenFgaJsonModel = {
   schema_version: '1.1',
@@ -47,14 +48,14 @@ export function runCoreContract(label: string, makeDriver: () => Driver): void {
     return driver;
   };
 
-  Deno.test(`${label}: check on an unwritten tuple is false (not error)`, async () => {
+  test(`${label}: check on an unwritten tuple is false (not error)`, async () => {
     const d = await loaded();
     const r = await d.check({ object: 'document:1', relation: 'viewer', user: 'user:anne' });
     assert(r.ok);
     assertEquals(r.value, false);
   });
 
-  Deno.test(`${label}: check after writing a direct tuple is true`, async () => {
+  test(`${label}: check after writing a direct tuple is true`, async () => {
     const d = await loaded();
     await d.writeTuples([{ object: 'document:1', relation: 'viewer', user: 'user:anne' }]);
     const r = await d.check({ object: 'document:1', relation: 'viewer', user: 'user:anne' });
@@ -62,7 +63,7 @@ export function runCoreContract(label: string, makeDriver: () => Driver): void {
     assertEquals(r.value, true);
   });
 
-  Deno.test(`${label}: writeTuples is idempotent`, async () => {
+  test(`${label}: writeTuples is idempotent`, async () => {
     const d = await loaded();
     const tuple = { object: 'document:1', relation: 'viewer', user: 'user:anne' };
     await d.writeTuples([tuple]);
@@ -76,7 +77,7 @@ export function runCoreContract(label: string, makeDriver: () => Driver): void {
     assertEquals(objects.value, ['document:1']); // not duplicated
   });
 
-  Deno.test(`${label}: listObjects returns a sorted set`, async () => {
+  test(`${label}: listObjects returns a sorted set`, async () => {
     const d = await loaded();
     await d.writeTuples([
       { object: 'document:2', relation: 'viewer', user: 'user:anne' },
@@ -87,13 +88,13 @@ export function runCoreContract(label: string, makeDriver: () => Driver): void {
     assertEquals(r.value, ['document:1', 'document:2']);
   });
 
-  Deno.test(`${label}: unresolvable relation surfaces as error, not a throw`, async () => {
+  test(`${label}: unresolvable relation surfaces as error, not a throw`, async () => {
     const d = await loaded();
     const r = await d.check({ object: 'document:1', relation: 'nope', user: 'user:anne' });
     assert(!r.ok);
   });
 
-  Deno.test(`${label}: reset clears case state`, async () => {
+  test(`${label}: reset clears case state`, async () => {
     const d = await loaded();
     await d.writeTuples([{ object: 'document:1', relation: 'viewer', user: 'user:anne' }]);
     await d.reset();
@@ -103,7 +104,7 @@ export function runCoreContract(label: string, makeDriver: () => Driver): void {
     assertEquals(r.value, false);
   });
 
-  Deno.test(`${label}: stages are additive within a case`, async () => {
+  test(`${label}: stages are additive within a case`, async () => {
     const d = await loaded();
     await d.writeTuples([{ object: 'document:1', relation: 'viewer', user: 'user:anne' }]); // stage 1
     await d.writeTuples([{ object: 'document:1', relation: 'editor', user: 'user:bob' }]); // stage 2
@@ -127,7 +128,7 @@ export function runCoreContract(label: string, makeDriver: () => Driver): void {
  * pointer leaves, not recursed. Ours, the reference, AND OpenFGA all satisfy it (post-reconciliation).
  */
 export function runExpandStructuralContract(label: string, makeDriver: () => Driver): void {
-  Deno.test(`${label}: expand of a union is the shallow canonical tree`, async () => {
+  test(`${label}: expand of a union is the shallow canonical tree`, async () => {
     const d = makeDriver();
     await d.loadModel(MODEL);
     await d.writeTuples([

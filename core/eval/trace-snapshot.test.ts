@@ -5,14 +5,15 @@
 // the fast lane needs no runtime perms — matching the corpus goldens). A diff — even with the answer
 // unchanged — flags the behavioural drift. Regenerate intentionally with `deno task bake:trace`.
 
-import { assertEquals } from '@std/assert';
-import { CASES, computeTrace, type TraceSnapshot } from '@/eval/trace-cases.ts';
-import goldenJson from '@/eval/trace.golden.json' with { type: 'json' };
+import { test } from 'vitest';
+import { assertEquals } from '@zts/testkit';
+import { CASES, computeTrace, type TraceSnapshot } from '#eval/trace-cases.ts';
+import goldenJson from '#eval/trace.golden.json' with { type: 'json' };
 
 const golden = goldenJson as unknown as Record<string, TraceSnapshot>;
 
 for (const c of CASES) {
-  Deno.test(`§9.8 trace snapshot: ${c.name}`, async () => {
+  test(`§9.8 trace snapshot: ${c.name}`, async () => {
     const snap = await computeTrace(c);
     assertEquals(
       snap,

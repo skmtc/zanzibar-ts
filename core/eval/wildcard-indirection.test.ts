@@ -6,7 +6,8 @@
 // three-way [reference, ours, datalog] + targeted anchors; a live five-way lane validates against OpenFGA
 // (+ SpiceDB) — no exclusion, so wildcard×exclusion stays out of scope (matrix §5).
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import fc from 'fast-check';
 import type {
   CheckAssertion,
@@ -22,7 +23,7 @@ import { DatalogDriver } from '@zts/conformance/driver/datalog';
 import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
 import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
 import type { Driver } from '@zts/conformance/driver/types';
-import { OursDriver } from '@/driver/ours.ts';
+import { OursDriver } from '#driver/ours.ts';
 
 const userTypes = [{ type: 'user' }, { type: 'user', wildcard: {} }, {
   type: 'group',
@@ -118,7 +119,7 @@ const arbTuple: fc.Arbitrary<Tuple> = fc.oneof(
 
 const offline = [new ReferenceDriver(), new OursDriver(), new DatalogDriver()] as const;
 
-Deno.test('§9.5 over-grant anchor: user:* grants every USER but NO employee — through userset AND arrow', async () => {
+test('§9.5 over-grant anchor: user:* grants every USER but NO employee — through userset AND arrow', async () => {
   await ours.loadModel(MODEL);
   await ours.writeTuples([
     { object: 'group:g0', relation: 'member', user: 'user:*' }, // g0 = all users
@@ -136,7 +137,7 @@ Deno.test('§9.5 over-grant anchor: user:* grants every USER but NO employee —
   assert(em.ok && em.value === false, 'OVER-GRANT GUARD: employee not a member of a user:* group');
 });
 
-Deno.test('§9.5 ours == datalog == reference: wildcards through userset/arrow (random)', async () => {
+test('§9.5 ours == datalog == reference: wildcards through userset/arrow (random)', async () => {
   await fc.assert(
     fc.asyncProperty(fc.array(arbTuple, { maxLength: 14 }), async (tuples) => {
       const report = await runDifferential(suiteOf('wildcard-fuzz', tuples), [...offline]);
@@ -162,7 +163,7 @@ if (oraclesEnabled()) {
   // OpenFGA rejects an "implicit" self-tuple at write (`group:g0#member@group:g0#member`); harmless to the
   // offline engines, filtered for the live leg (same as §9.3).
   const isImplicit = (t: Tuple): boolean => t.user === `${t.object}#${t.relation}`;
-  Deno.test('§9.5 LIVE four-way: wildcards through userset/arrow vs OpenFGA', async () => {
+  test('§9.5 LIVE four-way: wildcards through userset/arrow vs OpenFGA', async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(arbTuple, { maxLength: 14 }), async (raw) => {
         const tuples = raw.filter((t) => !isImplicit(t));
@@ -172,7 +173,7 @@ if (oraclesEnabled()) {
           `DIVERGENCE:\n${JSON.stringify({ tuples, failures: report.failures }, null, 2)}`,
         );
       }),
-      { numRuns: Number(Deno.env.get('FUZZ_RUNS') ?? '120') },
+      { numRuns: Number(process.env.FUZZ_RUNS ?? '120') },
     );
   });
 }

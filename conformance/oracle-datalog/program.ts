@@ -27,11 +27,11 @@ import type {
   OpenFgaJsonModel,
   OpenFgaRelationReference,
   OpenFgaUserset,
-} from '@/ir/openfga-model.ts';
-import type { ErrorCategory } from '@/normalize/errors.ts';
-import type { Subject, Tuple } from '@/ir/types.ts';
-import { parseObject, parseSubject } from '@/ir/subject.ts';
-import { sortUnique } from '@/normalize/order.ts';
+} from '#ir/openfga-model.ts';
+import type { ErrorCategory } from '#normalize/errors.ts';
+import type { Subject, Tuple } from '#ir/types.ts';
+import { parseObject, parseSubject } from '#ir/subject.ts';
+import { sortUnique } from '#normalize/order.ts';
 
 /** Thrown for evaluation errors; the driver maps `category` into the tri-state `error`. */
 export class DatalogEvalError extends Error {

@@ -5,7 +5,8 @@
 // This is a `core → conformance` import IN A TEST (the reference + the input generator) — allowed; the
 // honest-oracle boundary forbids the *engine* runtime from importing conformance, not the test suite.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
 import { arbScenario } from '@zts/conformance/generate/arbitraries';
 import {
@@ -17,16 +18,16 @@ import {
 } from '@zts/conformance/reference/evaluate';
 import { ReferenceStore } from '@zts/conformance/reference/store';
 import { expandTreesEqual } from '@zts/conformance/normalize/expand';
-import { buildModel } from '@/model/build.ts';
-import { createEngine } from '@/engine.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { parseObjectRef } from '@/tuple/tuple.ts';
-import { DEFAULT_MAX_DEPTH } from '@/eval/context.ts';
-import { listUsers as oursListUsers } from '@/eval/list-users.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine } from '#engine.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { parseObjectRef } from '#tuple/tuple.ts';
+import { DEFAULT_MAX_DEPTH } from '#eval/context.ts';
+import { listUsers as oursListUsers } from '#eval/list-users.ts';
 
 const SEEDS = 1000;
 
-Deno.test('property: ours check == reference check (1000+ random C1–C8 scenarios)', async () => {
+test('property: ours check == reference check (1000+ random C1–C8 scenarios)', async () => {
   await fc.assert(
     fc.asyncProperty(arbScenario, async (scenario) => {
       // ours
@@ -62,7 +63,7 @@ Deno.test('property: ours check == reference check (1000+ random C1–C8 scenari
   );
 });
 
-Deno.test('property: ours listObjects == reference listObjects (1000+ random scenarios)', async () => {
+test('property: ours listObjects == reference listObjects (1000+ random scenarios)', async () => {
   await fc.assert(
     fc.asyncProperty(arbScenario, async (scenario) => {
       const built = buildModel(scenario.model);
@@ -96,7 +97,7 @@ Deno.test('property: ours listObjects == reference listObjects (1000+ random sce
   );
 });
 
-Deno.test('property: ours listUsers == reference listUsers (1000+ random scenarios)', async () => {
+test('property: ours listUsers == reference listUsers (1000+ random scenarios)', async () => {
   const docRef = parseObjectRef('document:1');
   assert(docRef.ok);
   await fc.assert(
@@ -137,7 +138,7 @@ Deno.test('property: ours listUsers == reference listUsers (1000+ random scenari
   );
 });
 
-Deno.test('property: ours expand canonicalizes equal to reference expand (structural)', async () => {
+test('property: ours expand canonicalizes equal to reference expand (structural)', async () => {
   await fc.assert(
     fc.asyncProperty(arbScenario, async (scenario) => {
       const built = buildModel(scenario.model);

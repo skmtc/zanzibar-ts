@@ -2,7 +2,8 @@
 // `document → folder` scenarios, looped to the 1000-seed floor. Mirrors `property.test.ts` but on the
 // C9/C10 arrow model. Reference resolves the arrow independently (string-based); ours via the engine.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
 import { arbTtuScenario } from '@zts/conformance/generate/arbitraries';
 import {
@@ -13,12 +14,12 @@ import {
 } from '@zts/conformance/reference/evaluate';
 import { ReferenceStore } from '@zts/conformance/reference/store';
 import { expandTreesEqual } from '@zts/conformance/normalize/expand';
-import { buildModel } from '@/model/build.ts';
-import { createEngine } from '@/engine.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine } from '#engine.ts';
 
 const SEEDS = 1000;
 
-Deno.test('property: ours == reference for the TTU arrow (check/listObjects/expand, 1000 seeds)', async () => {
+test('property: ours == reference for the TTU arrow (check/listObjects/expand, 1000 seeds)', async () => {
   await fc.assert(
     fc.asyncProperty(arbTtuScenario, async (scenario) => {
       const built = buildModel(scenario.model);
@@ -64,7 +65,7 @@ Deno.test('property: ours == reference for the TTU arrow (check/listObjects/expa
       }
 
       // expand: document.viewer is the C10 union[this, arrow]; folder.viewer is a this leaf.
-      for (const object of [...new Set(scenario.checks.map((c) => c.object))]) {
+      for (const object of new Set(scenario.checks.map((c) => c.object))) {
         const ours = await engine.expand({ object, relation: 'viewer' });
         const ref = referenceExpand(refCtx, { object, relation: 'viewer' });
         assert(ours.ok, `ours expand errored on ${object}#viewer`);

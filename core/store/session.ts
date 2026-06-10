@@ -8,7 +8,7 @@
 // `MemoryStore`, the contract suite, and the store differential are untouched — `createEngine` wraps a plain
 // store in `FreshSessionStore` so the engine's session codepath is uniform regardless of backend.
 
-import type { TupleStore } from '@/store/types.ts';
+import type { TupleStore } from '#store/types.ts';
 
 /** Opaque consistency token — round-tripped by callers, never parsed. A D1 bookmark or an in-memory stamp. */
 export type ConsistencyToken = string;

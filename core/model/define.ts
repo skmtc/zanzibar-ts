@@ -18,8 +18,8 @@ import type {
   OpenFgaUserset,
 } from '@zts/model/openfga-model';
 import type { ErrorCategory } from '@zts/model/errors';
-import { buildModel } from '@/model/build.ts';
-import type { CelType, Model } from '@/model/types.ts';
+import { buildModel } from '#model/build.ts';
+import type { CelType, Model } from '#model/types.ts';
 
 // --- Toolkit output specs (opaque to callers — produced only by the `t` toolkit, never constructed by hand) ---
 
@@ -394,7 +394,7 @@ export interface TypedModel<S extends Schema = Schema> extends Model {
  *
  * @example
  * ```ts
- * import { assertEquals } from '@std/assert';
+ * import { deepStrictEqual as assertEquals } from 'node:assert/strict';
  * import { defineModel } from '@zts/core/model';
  * import { createEngine } from '@zts/core';
  *

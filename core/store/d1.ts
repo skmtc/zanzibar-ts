@@ -12,9 +12,9 @@
 // re-hydration, so the sentinels are unambiguous.
 
 import { match } from 'ts-pattern';
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
-import type { ObjectRelation } from '@/store/types.ts';
-import type { Consistency, ConsistencyToken, SessionStore, StoreSession } from '@/store/session.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
+import type { ObjectRelation } from '#store/types.ts';
+import type { Consistency, ConsistencyToken, SessionStore, StoreSession } from '#store/session.ts';
 
 // --- the minimal D1 binding surface (a structural subset of Cloudflare's `D1Database`) ----------------
 

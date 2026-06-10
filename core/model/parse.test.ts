@@ -3,10 +3,11 @@
 // the rejection of each malformed shape, the depth bound (the §9.20a DoS class at parse time), and the split
 // from `buildModel` (structurally-valid but semantically-broken parses OK yet fails to build).
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import { parseOpenFgaModel } from '@/model/parse.ts';
-import { buildModel } from '@/model/build.ts';
+import { parseOpenFgaModel } from '#model/parse.ts';
+import { buildModel } from '#model/build.ts';
 
 // A model exercising this / computed / TTU / union / intersection / difference + refs with relation+wildcard.
 const RICH: OpenFgaJsonModel = {
@@ -69,13 +70,13 @@ const RICH: OpenFgaJsonModel = {
   ],
 };
 
-Deno.test('parseOpenFgaModel: a valid model round-trips unchanged (all userset variants)', () => {
+test('parseOpenFgaModel: a valid model round-trips unchanged (all userset variants)', () => {
   const r = parseOpenFgaModel(RICH);
   assert(r.ok);
   assertEquals(r.value, RICH);
 });
 
-Deno.test('parseOpenFgaModel: survives a JSON.stringify → JSON.parse cycle (the D1 TEXT round-trip)', () => {
+test('parseOpenFgaModel: survives a JSON.stringify → JSON.parse cycle (the D1 TEXT round-trip)', () => {
   const r = parseOpenFgaModel(JSON.parse(JSON.stringify(RICH)));
   assert(r.ok);
   assertEquals(r.value, RICH);
@@ -83,7 +84,7 @@ Deno.test('parseOpenFgaModel: survives a JSON.stringify → JSON.parse cycle (th
   assert(buildModel(r.value).ok);
 });
 
-Deno.test('parseOpenFgaModel: drops unknown extra fields (reconstructs, does not cast)', () => {
+test('parseOpenFgaModel: drops unknown extra fields (reconstructs, does not cast)', () => {
   const withJunk = {
     schema_version: '1.1',
     extra: 'ignored',
@@ -94,7 +95,7 @@ Deno.test('parseOpenFgaModel: drops unknown extra fields (reconstructs, does not
   assertEquals(r.value, { schema_version: '1.1', type_definitions: [{ type: 'user' }] });
 });
 
-Deno.test('parseOpenFgaModel: computedUserset with an explicit object round-trips', () => {
+test('parseOpenFgaModel: computedUserset with an explicit object round-trips', () => {
   const model: OpenFgaJsonModel = {
     schema_version: '1.1',
     type_definitions: [{
@@ -107,7 +108,7 @@ Deno.test('parseOpenFgaModel: computedUserset with an explicit object round-trip
   assertEquals(r.value, model);
 });
 
-Deno.test('parseOpenFgaModel: conditions (with typed + generic parameters) round-trip', () => {
+test('parseOpenFgaModel: conditions (with typed + generic parameters) round-trip', () => {
   // parse is structurally permissive — it preserves even out-of-subset param types (TYPE_NAME_LIST); the
   // in-scope subset is enforced downstream at buildModel (§15), not here.
   const model: OpenFgaJsonModel = {
@@ -132,7 +133,7 @@ Deno.test('parseOpenFgaModel: conditions (with typed + generic parameters) round
   assertEquals(r.value, model);
 });
 
-Deno.test('parseOpenFgaModel: rejects each malformed shape with a validation error', () => {
+test('parseOpenFgaModel: rejects each malformed shape with a validation error', () => {
   // One row per error branch — each names the field it breaks (covers the no-`as` guards exhaustively).
   const rel = (v: unknown) => ({
     schema_version: '1.1',
@@ -180,7 +181,7 @@ Deno.test('parseOpenFgaModel: rejects each malformed shape with a validation err
   }
 });
 
-Deno.test('parseOpenFgaModel: rejects an over-deep rewrite (the DoS bound, not a stack overflow)', () => {
+test('parseOpenFgaModel: rejects an over-deep rewrite (the DoS bound, not a stack overflow)', () => {
   // Build a union nested far beyond MAX_REWRITE_DEPTH (256). Parsing must REJECT, not recurse to overflow.
   let nested: unknown = { this: {} };
   for (let i = 0; i < 5000; i++) nested = { union: { child: [nested] } };
@@ -193,7 +194,7 @@ Deno.test('parseOpenFgaModel: rejects an over-deep rewrite (the DoS bound, not a
   assertEquals(r.error.category, 'validation');
 });
 
-Deno.test('parseOpenFgaModel: structural-valid but semantically-broken parses OK yet fails to build', () => {
+test('parseOpenFgaModel: structural-valid but semantically-broken parses OK yet fails to build', () => {
   // viewer uses `this` but declares no assignable types ⇒ a shape-valid model that buildModel rejects.
   const model = {
     schema_version: '1.1',

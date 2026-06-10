@@ -2,10 +2,10 @@
 // resolvers read through, plus the depth cap. Per-query mutable state (memo, depth counter) is NOT
 // here — it is created fresh per top-level call so nothing leaks between queries.
 
-import type { Model } from '@/model/types.ts';
-import type { TupleStore } from '@/store/types.ts';
-import type { Tracer } from '@/eval/trace.ts';
-import type { CelContext } from '@/eval/cel/cel.ts';
+import type { Model } from '#model/types.ts';
+import type { TupleStore } from '#store/types.ts';
+import type { Tracer } from '#eval/trace.ts';
+import type { CelContext } from '#eval/cel/cel.ts';
 
 /** OpenFGA's documented default resolution depth. Hops beyond it are fenced (`max_depth_exceeded`). */
 export const DEFAULT_MAX_DEPTH = 25;

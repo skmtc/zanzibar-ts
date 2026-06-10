@@ -6,30 +6,30 @@
 
 import type { ErrorCategory } from '@zts/model/errors';
 import type { ExpandTree } from '@zts/model/expand-tree';
-import { err, ok, type Result } from '@/result.ts';
-import type { Model } from '@/model/types.ts';
-import type { AssignableOf, Schema, TypedModel } from '@/model/define.ts';
-import type { Tuple, TupleCondition } from '@/tuple/types.ts';
-import { parseObjectRef, parseSubject } from '@/tuple/tuple.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { OverlayStore } from '@/store/overlay.ts';
-import { RequestCache } from '@/store/request-cache.ts';
-import type { TupleStore } from '@/store/types.ts';
+import { err, ok, type Result } from '#result.ts';
+import type { Model } from '#model/types.ts';
+import type { AssignableOf, Schema, TypedModel } from '#model/define.ts';
+import type { Tuple, TupleCondition } from '#tuple/types.ts';
+import { parseObjectRef, parseSubject } from '#tuple/tuple.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { OverlayStore } from '#store/overlay.ts';
+import { RequestCache } from '#store/request-cache.ts';
+import type { TupleStore } from '#store/types.ts';
 import {
   type Consistency,
   type ConsistencyToken,
   FreshSessionStore,
   isSessionStore,
   type SessionStore,
-} from '@/store/session.ts';
-import { DEFAULT_MAX_DEPTH, type EvalCtx } from '@/eval/context.ts';
-import { CollectingTracer } from '@/eval/trace.ts';
-import type { Explanation, Tracer } from '@/eval/trace.ts';
-import { EvalError } from '@/eval/errors.ts';
-import { check as evalCheck } from '@/eval/check.ts';
-import { expand as evalExpand } from '@/eval/expand.ts';
-import { listObjects as evalListObjects } from '@/eval/list-objects.ts';
-import { listUsers as evalListUsers } from '@/eval/list-users.ts';
+} from '#store/session.ts';
+import { DEFAULT_MAX_DEPTH, type EvalCtx } from '#eval/context.ts';
+import { CollectingTracer } from '#eval/trace.ts';
+import type { Explanation, Tracer } from '#eval/trace.ts';
+import { EvalError } from '#eval/errors.ts';
+import { check as evalCheck } from '#eval/check.ts';
+import { expand as evalExpand } from '#eval/expand.ts';
+import { listObjects as evalListObjects } from '#eval/list-objects.ts';
+import { listUsers as evalListUsers } from '#eval/list-users.ts';
 
 /** An evaluation outcome: a value, or a categorized error (the tri-state `error`, docs/05 §1/§6). */
 export type Outcome<T> = Result<T, ErrorCategory>;

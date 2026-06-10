@@ -1,19 +1,20 @@
-import { assert, assertEquals } from '@std/assert';
-import type { TestSuite } from '@/ir/types.ts';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
+import type { TestSuite } from '#ir/types.ts';
 import importedJson from './imported.json' with { type: 'json' };
-import { ReferenceDriver } from '@/driver/reference.ts';
-import { OpenFgaDriver } from '@/driver/openfga.ts';
-import { runDifferential, runGolden } from '@/run/runner.ts';
-import { oraclesEnabled } from '@/run/oracles-enabled.ts';
+import { ReferenceDriver } from '#driver/reference.ts';
+import { OpenFgaDriver } from '#driver/openfga.ts';
+import { runDifferential, runGolden } from '#run/runner.ts';
+import { oraclesEnabled } from '#run/oracles-enabled.ts';
 import { importConsolidated } from './import-consolidated.ts';
 
 const imported = importedJson as unknown as TestSuite;
 
-Deno.test('imported corpus is non-trivial', () => {
+test('imported corpus is non-trivial', () => {
   assert(imported.tests.length >= 30, `only ${imported.tests.length} cases`);
 });
 
-Deno.test('importer maps a consolidated case to IR', () => {
+test('importer maps a consolidated case to IR', () => {
   const yaml = `tests:
   - name: t
     stages:
@@ -37,13 +38,13 @@ Deno.test('importer maps a consolidated case to IR', () => {
 });
 
 // The headline for 2.1: the reference reproduces OpenFGA's baked answers on the real corpus, offline.
-Deno.test('imported C1–C8: reference matches the corpus baked expectations (offline)', async () => {
+test('imported C1–C8: reference matches the corpus baked expectations (offline)', async () => {
   const report = await runGolden(imported, new ReferenceDriver());
   assertEquals(report.failures, [], `${report.failures.length}/${report.total} failed`);
 });
 
 if (oraclesEnabled()) {
-  Deno.test('imported C1–C8: openfga ↔ reference differential', async () => {
+  test('imported C1–C8: openfga ↔ reference differential', async () => {
     const report = await runDifferential(imported, [new OpenFgaDriver(), new ReferenceDriver()]);
     assertEquals(report.failures, []);
   });

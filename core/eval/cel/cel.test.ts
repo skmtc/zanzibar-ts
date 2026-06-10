@@ -2,10 +2,11 @@
 // expected outcomes here are hand-derived from the CEL specification (not from any implementation) — the
 // §9.19-style judge. The cel-js differential lives in `cel-differential.test.ts`; the live cel-go leg in 15.6.
 
-import { assert, assertEquals } from '@std/assert';
-import { evalCel, evalCondition, freeVariables, MAX_CEL_DEPTH, parseCel } from '@/eval/cel/cel.ts';
-import type { CelValue } from '@/eval/cel/cel.ts';
-import type { CelType } from '@/model/types.ts';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
+import { evalCel, evalCondition, freeVariables, MAX_CEL_DEPTH, parseCel } from '#eval/cel/cel.ts';
+import type { CelValue } from '#eval/cel/cel.ts';
+import type { CelType } from '#model/types.ts';
 
 type Outcome =
   | { readonly kind: 'value'; readonly value: CelValue }
@@ -83,7 +84,7 @@ function expectEvalError(
 
 // --- literals ----------------------------------------------------------------------------------------
 
-Deno.test('CEL literals: int / uint / double / bool / string / null', () => {
+test('CEL literals: int / uint / double / bool / string / null', () => {
   expectInt('42', 42n);
   expectInt('0', 0n);
   expectUint('42u', 42n);
@@ -103,7 +104,7 @@ Deno.test('CEL literals: int / uint / double / bool / string / null', () => {
 
 // --- arithmetic (same-type only; int64/uint64 bounded) -----------------------------------------------
 
-Deno.test('CEL arithmetic: int', () => {
+test('CEL arithmetic: int', () => {
   expectInt('1 + 2', 3n);
   expectInt('10 - 3', 7n);
   expectInt('4 * 5', 20n);
@@ -118,7 +119,7 @@ Deno.test('CEL arithmetic: int', () => {
   expectInt('(2 + 3) * 4', 20n);
 });
 
-Deno.test('CEL arithmetic: int64 bounds and division-by-zero are errors (fail-closed)', () => {
+test('CEL arithmetic: int64 bounds and division-by-zero are errors (fail-closed)', () => {
   expectInt('9223372036854775807', 9223372036854775807n); // INT64_MAX literal
   expectInt('-9223372036854775808', -9223372036854775808n); // INT64_MIN via unary-minus fold
   expectEvalError('9223372036854775807 + 1'); // int64 overflow
@@ -128,7 +129,7 @@ Deno.test('CEL arithmetic: int64 bounds and division-by-zero are errors (fail-cl
   expectEvalError('1 % 0');
 });
 
-Deno.test('CEL arithmetic: uint and double', () => {
+test('CEL arithmetic: uint and double', () => {
   expectUint('3u + 4u', 7n);
   expectUint('10u / 3u', 3n);
   expectEvalError('2u - 3u'); // uint underflow
@@ -140,14 +141,14 @@ Deno.test('CEL arithmetic: uint and double', () => {
   expectDouble('0.0 / 0.0', NaN);
 });
 
-Deno.test('CEL arithmetic: mixed numeric types are "no such overload" (fail-closed)', () => {
+test('CEL arithmetic: mixed numeric types are "no such overload" (fail-closed)', () => {
   expectEvalError('1 + 2.0');
   expectEvalError('1 * 2u');
   expectEvalError('1.0 % 2.0'); // no double modulus
   expectEvalError('-(1u)'); // no unary minus on uint
 });
 
-Deno.test('CEL string concatenation', () => {
+test('CEL string concatenation', () => {
   expectString('"a" + "b" + "c"', 'abc');
   expectEvalError('"a" - "b"');
   expectEvalError('"a" + 1');
@@ -155,7 +156,7 @@ Deno.test('CEL string concatenation', () => {
 
 // --- comparison --------------------------------------------------------------------------------------
 
-Deno.test('CEL ordering: same-type and cross-type numeric', () => {
+test('CEL ordering: same-type and cross-type numeric', () => {
   expectBool('1 < 2', true);
   expectBool('2 <= 2', true);
   expectBool('3 > 2', true);
@@ -169,7 +170,7 @@ Deno.test('CEL ordering: same-type and cross-type numeric', () => {
   expectEvalError('1 < 2 < 3'); // chained → (bool) < int
 });
 
-Deno.test('CEL equality requires the same type (cross-type → error, fail-closed)', () => {
+test('CEL equality requires the same type (cross-type → error, fail-closed)', () => {
   expectBool('1 == 1', true);
   expectBool('1 != 2', true);
   expectBool('"a" == "a"', true);
@@ -186,7 +187,7 @@ Deno.test('CEL equality requires the same type (cross-type → error, fail-close
 
 // --- logic (short-circuit / error absorption) --------------------------------------------------------
 
-Deno.test('CEL logic: && / || / ! with cel-go error absorption', () => {
+test('CEL logic: && / || / ! with cel-go error absorption', () => {
   expectBool('true && true', true);
   expectBool('true && false', false);
   expectBool('false || true', true);
@@ -204,21 +205,21 @@ Deno.test('CEL logic: && / || / ! with cel-go error absorption', () => {
   expectEvalError('!1'); // non-bool
 });
 
-Deno.test('CEL ternary', () => {
+test('CEL ternary', () => {
   expectInt('true ? 1 : 2', 1n);
   expectInt('false ? 1 : 2', 2n);
   expectString('1 < 2 ? "lo" : "hi"', 'lo');
   expectEvalError('1 ? 2 : 3'); // non-bool condition
 });
 
-Deno.test('CEL ternary does not evaluate the untaken branch', () => {
+test('CEL ternary does not evaluate the untaken branch', () => {
   const o = run('true ? 1 : x', {}, { x: 'int' });
   assert(o.kind === 'value' && o.value.kind === 'int' && o.value.value === 1n);
 });
 
 // --- timestamp / duration ----------------------------------------------------------------------------
 
-Deno.test('CEL timestamp / duration constructors, comparison, arithmetic', () => {
+test('CEL timestamp / duration constructors, comparison, arithmetic', () => {
   expectBool('timestamp("2020-01-01T00:00:00Z") < timestamp("2021-01-01T00:00:00Z")', true);
   expectBool('duration("60s") == duration("1m")', true);
   expectBool('duration("1h") > duration("59m")', true);
@@ -237,7 +238,7 @@ Deno.test('CEL timestamp / duration constructors, comparison, arithmetic', () =>
 
 // --- parameters / context --------------------------------------------------------------------------
 
-Deno.test('CEL parameters: coercion, missing-param is an ERROR (not deny)', () => {
+test('CEL parameters: coercion, missing-param is an ERROR (not deny)', () => {
   expectBool('x < 100', true, { x: 10 }, { x: 'int' });
   expectBool('x < 100', false, { x: 101 }, { x: 'int' });
   expectEvalError('x < 100', {}, { x: 'int' }); // missing param → error (OpenFGA code 2000)
@@ -253,7 +254,7 @@ Deno.test('CEL parameters: coercion, missing-param is an ERROR (not deny)', () =
   expectBool('x == 42', true, { x: '42' }, { x: 'int' });
 });
 
-Deno.test('evalCondition coerces to bool; a non-bool result is an error', () => {
+test('evalCondition coerces to bool; a non-bool result is an error', () => {
   const parsed = parseCel('1 + 1');
   assert(parsed.ok);
   const r = evalCondition(parsed.value, new Map(), new Map());
@@ -266,7 +267,7 @@ Deno.test('evalCondition coerces to bool; a non-bool result is an error', () => 
 
 // --- free variables (build-time validation aid) -----------------------------------------------------
 
-Deno.test('freeVariables collects identifiers, not keywords / call targets', () => {
+test('freeVariables collects identifiers, not keywords / call targets', () => {
   const parsed = parseCel(
     'x < 100 && y == "a" || b ? timestamp("2020-01-01T00:00:00Z") < t : false',
   );
@@ -276,7 +277,7 @@ Deno.test('freeVariables collects identifiers, not keywords / call targets', () 
 
 // --- parse-time fencing (out-of-subset → unsupported; malformed → syntax) ----------------------------
 
-Deno.test('CEL parser fences out-of-subset constructs as `unsupported`', () => {
+test('CEL parser fences out-of-subset constructs as `unsupported`', () => {
   const fenced = [
     '"abc".startsWith("a")', // member function
     'x.y', // member access
@@ -296,7 +297,7 @@ Deno.test('CEL parser fences out-of-subset constructs as `unsupported`', () => {
   }
 });
 
-Deno.test('CEL parser reports malformed input as `syntax`', () => {
+test('CEL parser reports malformed input as `syntax`', () => {
   const malformed = ['1 +', '(1 + 2', '1 2', '* 3', '"unterminated', '1 = 2', '@'];
   for (const expr of malformed) {
     const o = run(expr);
@@ -306,7 +307,7 @@ Deno.test('CEL parser reports malformed input as `syntax`', () => {
 
 // --- bounds (DoS posture) ----------------------------------------------------------------------------
 
-Deno.test('CEL parser is depth-bounded (nested parens and flat chains both rejected)', () => {
+test('CEL parser is depth-bounded (nested parens and flat chains both rejected)', () => {
   const nested = `${'('.repeat(MAX_CEL_DEPTH + 50)}1${')'.repeat(MAX_CEL_DEPTH + 50)}`;
   assert(!parseCel(nested).ok);
   const flatChain = Array.from({ length: MAX_CEL_DEPTH + 50 }, () => '1').join(' + ');
@@ -316,7 +317,7 @@ Deno.test('CEL parser is depth-bounded (nested parens and flat chains both rejec
   assert(parseCel('1 + 2 + 3 + 4 + 5').ok);
 });
 
-Deno.test('CEL never throws for an evaluation outcome (errors are values)', () => {
+test('CEL never throws for an evaluation outcome (errors are values)', () => {
   for (const expr of ['1/0', 'x', '1 + 2.0', 'true && x', '9223372036854775807 + 1']) {
     const parsed = parseCel(expr);
     if (!parsed.ok) continue;

@@ -21,8 +21,8 @@ import type {
   OpenFgaTypeMetadata,
   OpenFgaUserset,
 } from '@zts/model/openfga-model';
-import { err, ok, type Result } from '@/result.ts';
-import { MAX_REWRITE_DEPTH, type ModelError } from '@/model/build.ts';
+import { err, ok, type Result } from '#result.ts';
+import { MAX_REWRITE_DEPTH, type ModelError } from '#model/build.ts';
 
 type Parsed<T> = Result<T, ModelError>;
 

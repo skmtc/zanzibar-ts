@@ -11,7 +11,7 @@
 // hierarchy recursion (scope-lint already exempts it), not a fenced cycle.
 
 import { match, P } from 'ts-pattern';
-import type { OpenFgaJsonModel, OpenFgaUserset } from '@/ir/openfga-model.ts';
+import type { OpenFgaJsonModel, OpenFgaUserset } from '#ir/openfga-model.ts';
 
 const nodeKey = (type: string, relation: string): string => `${type}#${relation}`;
 

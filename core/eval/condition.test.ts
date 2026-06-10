@@ -5,10 +5,11 @@
 // honour conditions through the shared check path. Plus the additivity guarantee: an unconditioned model is
 // unaffected by (the absence/presence of) a context.
 
-import { assert, assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import { buildModel } from '@/model/build.ts';
-import { createEngine, type Engine } from '@/engine.ts';
+import { buildModel } from '#model/build.ts';
+import { createEngine, type Engine } from '#engine.ts';
 
 const CONDITIONED: OpenFgaJsonModel = {
   schema_version: '1.1',
@@ -39,7 +40,7 @@ function conditionedEngine(): Engine {
   return createEngine(built.value);
 }
 
-Deno.test('§15.5 conditioned tuple: context satisfies → allow, fails → deny', async () => {
+test('§15.5 conditioned tuple: context satisfies → allow, fails → deny', async () => {
   const engine = conditionedEngine();
   await engine.write([{
     object: 'document:1',
@@ -65,7 +66,7 @@ Deno.test('§15.5 conditioned tuple: context satisfies → allow, fails → deny
   assertEquals(deny, { ok: true, value: false });
 });
 
-Deno.test('§15.5 a missing required parameter is an ERROR (condition_error), not a deny', async () => {
+test('§15.5 a missing required parameter is an ERROR (condition_error), not a deny', async () => {
   const engine = conditionedEngine();
   await engine.write([{
     object: 'document:1',
@@ -82,7 +83,7 @@ Deno.test('§15.5 a missing required parameter is an ERROR (condition_error), no
   assertEquals(result, { ok: false, error: 'condition_error' });
 });
 
-Deno.test('§15.5 the baked tuple context WINS over the request context (OpenFGA semantics, §15.6)', async () => {
+test('§15.5 the baked tuple context WINS over the request context (OpenFGA semantics, §15.6)', async () => {
   const engine = conditionedEngine();
   await engine.write([{
     object: 'document:1',
@@ -108,7 +109,7 @@ Deno.test('§15.5 the baked tuple context WINS over the request context (OpenFGA
   );
 });
 
-Deno.test('§15.5 the request context FILLS a parameter the baked context does not freeze', async () => {
+test('§15.5 the request context FILLS a parameter the baked context does not freeze', async () => {
   const engine = conditionedEngine();
   await engine.write([{
     object: 'document:1',
@@ -136,7 +137,7 @@ Deno.test('§15.5 the request context FILLS a parameter the baked context does n
   );
 });
 
-Deno.test('§15.5 contextual tuples participate ephemerally and are never persisted', async () => {
+test('§15.5 contextual tuples participate ephemerally and are never persisted', async () => {
   const built = buildModel({
     schema_version: '1.1',
     type_definitions: [
@@ -171,7 +172,7 @@ Deno.test('§15.5 contextual tuples participate ephemerally and are never persis
   assertEquals(without, { ok: true, value: false });
 });
 
-Deno.test('§15.5 a conditioned contextual tuple is gated by its condition', async () => {
+test('§15.5 a conditioned contextual tuple is gated by its condition', async () => {
   const engine = conditionedEngine(); // viewer: [user with x_less_than]
   const base = {
     object: 'document:9',
@@ -190,7 +191,7 @@ Deno.test('§15.5 a conditioned contextual tuple is gated by its condition', asy
   );
 });
 
-Deno.test('§15.5 listObjects honours per-tuple conditions', async () => {
+test('§15.5 listObjects honours per-tuple conditions', async () => {
   const engine = conditionedEngine();
   await engine.write([
     {
@@ -214,7 +215,7 @@ Deno.test('§15.5 listObjects honours per-tuple conditions', async () => {
   assertEquals(result, { ok: true, value: ['document:1'] }); // document:2's baked x=500 fails x<100
 });
 
-Deno.test('§15.5 listUsers honours per-tuple conditions', async () => {
+test('§15.5 listUsers honours per-tuple conditions', async () => {
   const engine = conditionedEngine();
   await engine.write([
     {
@@ -238,7 +239,7 @@ Deno.test('§15.5 listUsers honours per-tuple conditions', async () => {
   assertEquals(result, { ok: true, value: ['user:jon'] });
 });
 
-Deno.test('§15.5 additivity: an unconditioned model is unaffected by a context', async () => {
+test('§15.5 additivity: an unconditioned model is unaffected by a context', async () => {
   const built = buildModel({
     schema_version: '1.1',
     type_definitions: [

@@ -9,9 +9,9 @@
 // caches the in-flight PROMISE, so concurrent reads of the same coordinate dedupe rather than race (§9.6).
 // `write`/`delete`/`reset` pass through and clear the cache (defensive — the engine never writes through it).
 
-import type { ObjectRef, Subject, Tuple, TupleCondition } from '@/tuple/types.ts';
-import { serializeObjectRef, serializeSubject } from '@/tuple/tuple.ts';
-import type { ObjectRelation, TupleStore } from '@/store/types.ts';
+import type { ObjectRef, Subject, Tuple, TupleCondition } from '#tuple/types.ts';
+import { serializeObjectRef, serializeSubject } from '#tuple/tuple.ts';
+import type { ObjectRelation, TupleStore } from '#store/types.ts';
 
 export class RequestCache implements TupleStore {
   readonly #inner: TupleStore;

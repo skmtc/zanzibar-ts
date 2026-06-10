@@ -1,10 +1,11 @@
-import { assert, assertEquals } from '@std/assert';
-import type { TestSuite } from '@/ir/types.ts';
-import { lowerDsl, lowerSuite } from '@/load/loader.ts';
-import { validateAndLintSuite } from '@/ir/scope-lint.ts';
-import { runGolden } from '@/run/runner.ts';
-import { ReferenceDriver } from '@/driver/reference.ts';
-import { OPENFGA_URL, oraclesEnabled } from '@/run/oracles-enabled.ts';
+import { test } from 'vitest';
+import { assert, assertEquals } from '@zts/testkit';
+import type { TestSuite } from '#ir/types.ts';
+import { lowerDsl, lowerSuite } from '#load/loader.ts';
+import { validateAndLintSuite } from '#ir/scope-lint.ts';
+import { runGolden } from '#run/runner.ts';
+import { ReferenceDriver } from '#driver/reference.ts';
+import { OPENFGA_URL, oraclesEnabled } from '#run/oracles-enabled.ts';
 
 const C2_DSL = `model
   schema 1.1
@@ -32,7 +33,7 @@ type document
 
 // --- offline: lowering produces JSON that validates and resolves (no oracle) --------------------
 
-Deno.test('loader lowers DSL → JSON that validates and resolves', async () => {
+test('loader lowers DSL → JSON that validates and resolves', async () => {
   const suite: TestSuite = {
     tests: [{
       name: 'c2-dsl',
@@ -58,7 +59,7 @@ Deno.test('loader lowers DSL → JSON that validates and resolves', async () => 
   assertEquals(report.failures, []);
 });
 
-Deno.test('loader: malformed DSL surfaces an error', () => {
+test('loader: malformed DSL surfaces an error', () => {
   let threw = false;
   try {
     lowerDsl('this is not a valid authorization model');
@@ -71,7 +72,7 @@ Deno.test('loader: malformed DSL surfaces an error', () => {
 // --- parser fidelity: lowered JSON round-trips through OpenFGA unchanged (ORACLES-gated) --------
 
 if (oraclesEnabled()) {
-  Deno.test('parser fidelity: lowered DSL is ingested by OpenFGA without semantic change', async () => {
+  test('parser fidelity: lowered DSL is ingested by OpenFGA without semantic change', async () => {
     for (const dsl of [C2_DSL, C6_DSL, C8_DSL]) {
       const model = lowerDsl(dsl);
       const store = await post('/stores', { name: `rt-${crypto.randomUUID()}` }) as { id: string };

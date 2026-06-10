@@ -11,8 +11,8 @@ import {
   type D1DatabaseSession,
   type D1PreparedStatement,
   type D1Result,
-} from '@/store/d1.ts';
-import { D1_MODELS_SCHEMA } from '@/store/model-d1.ts';
+} from '#store/d1.ts';
+import { D1_MODELS_SCHEMA } from '#store/model-d1.ts';
 
 type SqliteValue = string | number | bigint | null | Uint8Array;
 

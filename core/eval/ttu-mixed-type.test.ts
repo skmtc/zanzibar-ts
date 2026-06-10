@@ -15,7 +15,8 @@
 // Hand-derived anchors pin the canonical truth via ours (agreement alone wouldn't have caught #1 — both
 // top-down engines threw together); an offline three-way + a live four-way vs OpenFGA cover the breadth.
 
-import { assert } from '@std/assert';
+import { test } from 'vitest';
+import { assert } from '@zts/testkit';
 import fc from 'fast-check';
 import type {
   CheckAssertion,
@@ -30,10 +31,10 @@ import { DatalogDriver } from '@zts/conformance/driver/datalog';
 import { OpenFgaDriver } from '@zts/conformance/driver/openfga';
 import { oraclesEnabled } from '@zts/conformance/run/oracles-enabled';
 import type { Driver } from '@zts/conformance/driver/types';
-import { buildModel } from '@/model/build.ts';
-import { MemoryStore } from '@/store/memory.ts';
-import { createEngine } from '@/engine.ts';
-import { OursDriver } from '@/driver/ours.ts';
+import { buildModel } from '#model/build.ts';
+import { MemoryStore } from '#store/memory.ts';
+import { createEngine } from '#engine.ts';
+import { OursDriver } from '#driver/ours.ts';
 
 // `team` has NO relations → an arrow reaching a team parent finds no `viewer` (bug #1). `parent` allows
 // `[folder, team]`; `viewerParent` allows ONLY `[group1]` so a `group2` parent is orphaned (bug #2). Both
@@ -93,7 +94,7 @@ const built = buildModel(MODEL);
 if (!built.ok) throw new Error(built.error.message);
 const MODEL_IR = built.value;
 
-Deno.test('§9.18 BUG #1: an arrow to a type lacking the computed relation is FALSY, not an error', async () => {
+test('§9.18 BUG #1: an arrow to a type lacking the computed relation is FALSY, not an error', async () => {
   const engine = createEngine(MODEL_IR, { store: new MemoryStore() });
   await engine.write([
     { object: 'folder:f', relation: 'viewer', subject: 'user:a' },
@@ -120,7 +121,7 @@ Deno.test('§9.18 BUG #1: an arrow to a type lacking the computed relation is FA
   assert(denied.value === false, 'non-member is not a viewer');
 });
 
-Deno.test('§9.18 BUG #2: a tupleset parent the relation no longer allows is IGNORED (no over-grant)', async () => {
+test('§9.18 BUG #2: a tupleset parent the relation no longer allows is IGNORED (no over-grant)', async () => {
   const engine = createEngine(MODEL_IR, { store: new MemoryStore() });
   await engine.write([
     { object: 'group1:g1', relation: 'member', subject: 'user:a' },
@@ -201,7 +202,7 @@ function suiteOf(name: string, tuples: readonly Tuple[]): TestSuite {
   return { tests: [{ name, stages: [stage] }] };
 }
 
-Deno.test('§9.18 ours == reference == datalog: mixed-type + orphaned arrows (random)', async () => {
+test('§9.18 ours == reference == datalog: mixed-type + orphaned arrows (random)', async () => {
   const offline = [new ReferenceDriver(), new OursDriver(), new DatalogDriver()];
   await fc.assert(
     fc.asyncProperty(fc.array(arbTuple, { maxLength: 12 }), async (tuples) => {
@@ -223,7 +224,7 @@ if (oraclesEnabled()) {
   // validates BUG #1 (the mixed-type arrow reaching a relation-less `team` parent) against OpenFGA directly.
   const liveWritable = (t: Tuple): boolean =>
     !(t.relation === 'viewerParent' && t.user.startsWith('group2:'));
-  Deno.test('§9.18 LIVE four-way: mixed-type arrow (relation absent on a parent type) vs OpenFGA', async () => {
+  test('§9.18 LIVE four-way: mixed-type arrow (relation absent on a parent type) vs OpenFGA', async () => {
     const live: readonly Driver[] = [
       new ReferenceDriver(),
       new OpenFgaDriver(),
@@ -239,7 +240,7 @@ if (oraclesEnabled()) {
           `DIVERGENCE:\n${JSON.stringify({ tuples, failures: report.failures }, null, 2)}`,
         );
       }),
-      { numRuns: Number(Deno.env.get('FUZZ_RUNS') ?? '120') },
+      { numRuns: Number(process.env.FUZZ_RUNS ?? '120') },
     );
   });
 }

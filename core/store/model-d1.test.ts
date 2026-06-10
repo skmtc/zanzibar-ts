@@ -4,13 +4,14 @@
 // vs SQLite TEXT round-trip) must be observationally identical — same ids, same get/latest/list — so the
 // Worker's behaviour is invariant under the swap.
 
-import { assertEquals } from '@std/assert';
+import { test } from 'vitest';
+import { assertEquals } from '@zts/testkit';
 import fc from 'fast-check';
 import type { OpenFgaJsonModel } from '@zts/model/openfga-model';
-import { runModelStoreContract } from '@/store/model-contract.ts';
-import { MemoryModelStore } from '@/store/model-memory.ts';
-import { D1ModelStore } from '@/store/model-d1.ts';
-import { makeSqliteD1 } from '@/store/d1-sqlite.ts';
+import { runModelStoreContract } from '#store/model-contract.ts';
+import { MemoryModelStore } from '#store/model-memory.ts';
+import { D1ModelStore } from '#store/model-d1.ts';
+import { makeSqliteD1 } from '#store/d1-sqlite.ts';
 
 runModelStoreContract('D1ModelStore', () => new D1ModelStore(makeSqliteD1()));
 
@@ -30,7 +31,7 @@ const model = (relation: string): OpenFgaJsonModel => ({
 
 const RELATIONS = ['viewer', 'editor', 'owner', 'member'] as const;
 
-Deno.test('D1ModelStore: two store_ids share one db with independent version sequences (§13)', async () => {
+test('D1ModelStore: two store_ids share one db with independent version sequences (§13)', async () => {
   const db = makeSqliteD1();
   const a = new D1ModelStore(db, 'storeA');
   const b = new D1ModelStore(db, 'storeB');
@@ -55,7 +56,7 @@ Deno.test('D1ModelStore: two store_ids share one db with independent version seq
   );
 });
 
-Deno.test('D1ModelStore ≡ MemoryModelStore over random put histories', async () => {
+test('D1ModelStore ≡ MemoryModelStore over random put histories', async () => {
   await fc.assert(
     fc.asyncProperty(
       fc.array(fc.constantFrom(...RELATIONS), { minLength: 1, maxLength: 12 }),

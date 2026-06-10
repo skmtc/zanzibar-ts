@@ -22,7 +22,7 @@ Every `write` returns an opaque **`ConsistencyToken`**. It is Zanzibar's *zookie
 marker meaning "the graph at least this fresh." You round-trip it back into a later read; you never parse it.
 
 ```ts
-import { assertEquals } from '@std/assert';
+import { deepStrictEqual as assertEquals } from 'node:assert/strict';
 import { defineModel } from '@zts/core/model';
 import { createEngine } from '@zts/core';
 
