@@ -45,6 +45,9 @@
     "./golden/bake": "./golden/bake.ts",
     "./golden/versions": "./golden/versions.ts"
   },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
   "dependencies": {
     "@openfga/syntax-transformer": "0.2.1",
     "@zts/model": "workspace:*",

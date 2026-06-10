@@ -9,7 +9,7 @@ export default defineConfig({
       {
         test: {
           name: 'doc',
-          include: ['doc-tests/generated/**/*.test.ts'],
+          include: ['examples/doc-tests/**/*.test.ts'],
         },
       },
     ],

@@ -5,4 +5,5 @@ cov-conf/
 *.log
 .DS_Store
 .wrangler/
-doc-tests/
+examples/doc-tests/
+.turbo/

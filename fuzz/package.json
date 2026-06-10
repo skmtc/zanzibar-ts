@@ -5,11 +5,14 @@
   "description": "§9.20 — coverage-guided (libFuzzer/Jazzer.js) fuzzing of the @zts/core bundle. Isolated Node project; not part of the Deno workspace.",
   "type": "module",
   "scripts": {
+    "build": "esbuild engine-entry.ts --bundle --format=esm --platform=neutral --main-fields=module,main --outfile=engine.mjs",
+    "check": "tsc --noEmit",
     "fuzz:build-model": "jazzer targets/build-model.fuzz.mjs corpus/build-model --sync -- -max_total_time=30 -rss_limit_mb=4096",
     "fuzz:parse": "jazzer targets/parse.fuzz.mjs corpus/parse --sync -- -max_total_time=30",
     "fuzz:evaluator": "jazzer targets/evaluator.fuzz.mjs corpus/evaluator -- -max_total_time=30 -rss_limit_mb=4096"
   },
   "devDependencies": {
-    "@jazzer.js/core": "^2.1.0"
+    "@jazzer.js/core": "^2.1.0",
+    "@zts/core": "workspace:*"
   }
 }

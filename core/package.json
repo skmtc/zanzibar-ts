@@ -160,6 +160,11 @@
       }
     }
   },
+  "scripts": {
+    "build": "tsdown",
+    "check": "tsc --noEmit",
+    "publish:dry": "pnpm publish --dry-run --no-git-checks"
+  },
   "dependencies": {
     "@marcbachmann/cel-js": "^7.0.0",
     "@zts/model": "workspace:*",

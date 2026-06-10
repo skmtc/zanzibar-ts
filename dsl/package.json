@@ -20,6 +20,11 @@
       }
     }
   },
+  "scripts": {
+    "build": "tsdown",
+    "check": "tsc --noEmit",
+    "publish:dry": "pnpm publish --dry-run --no-git-checks"
+  },
   "dependencies": {
     "@openfga/sdk": "0.9.6",
     "@openfga/syntax-transformer": "0.2.1",

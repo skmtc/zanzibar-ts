@@ -1,0 +1,24 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": ["tsconfig.base.json"],
+  "tasks": {
+    "topo": {
+      "dependsOn": ["^topo"]
+    },
+    "build": {
+      "dependsOn": ["topo"],
+      "outputs": ["dist/**", "engine.mjs"]
+    },
+    "check": {
+      "dependsOn": ["topo"]
+    },
+    "publish:dry": {
+      "dependsOn": ["build"],
+      "cache": false
+    },
+    "smoke": {
+      "dependsOn": ["build"],
+      "cache": false
+    }
+  }
+}

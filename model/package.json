@@ -29,5 +29,10 @@
         "default": "./dist/errors.mjs"
       }
     }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "check": "tsc --noEmit",
+    "publish:dry": "pnpm publish --dry-run --no-git-checks"
   }
 }

@@ -1,13 +1,13 @@
 // Doc-test extraction (§17.4) — the Node replacement for `deno test --doc`. Every fenced ```ts block
 // in the listed markdown files AND in the JSDoc of the listed source files is extracted into a
-// generated vitest file under doc-tests/generated/ (gitignored), with the block's top-level imports
+// generated vitest file under examples/doc-tests/ (gitignored), with the block's top-level imports
 // hoisted out and the body wrapped in a `test()`. Blocks fenced as ```ts ignore are skipped (same
 // contract as Deno's doc tester). Run via `pnpm test:doc`.
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { globSync } from 'node:fs';
 
-const OUT_DIR = 'doc-tests/generated';
+const OUT_DIR = 'examples/doc-tests';
 
 const MARKDOWN = [
   'README.md',

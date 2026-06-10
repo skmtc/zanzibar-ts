@@ -6,3 +6,4 @@ packages:
   - testkit
   - worker
   - fuzz
+  - examples

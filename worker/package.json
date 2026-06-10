@@ -5,6 +5,8 @@
   "description": "§10.6 — minimal Cloudflare Worker exposing the engine over HTTP, backed by D1. The engine is bundled from src/index.ts via the root `bundle:worker` script (esbuild).",
   "type": "module",
   "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --platform=neutral --main-fields=module,main --outfile=dist/index.mjs",
+    "check": "tsc --noEmit",
     "smoke": "node d1-smoke.test.mjs"
   },
   "dependencies": {

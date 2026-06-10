@@ -1,0 +1,15 @@
+{
+  "name": "zts-examples",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Runnable example app + the generated doc-tests (scripts/extract-doc-tests.ts output). A real workspace package so @zts/* resolution lives HERE, not on the root package.json — root workspace deps would join turbo's global hash and invalidate every cache on any engine edit.",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@zts/core": "workspace:*",
+    "@zts/dsl": "workspace:*",
+    "@zts/testkit": "workspace:*"
+  }
+}
