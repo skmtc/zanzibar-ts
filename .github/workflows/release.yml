@@ -1,0 +1,83 @@
+# Release lane — publishes @zanzibar-ts/{model,testkit,core,dsl} to npm via TRUSTED PUBLISHING
+# (OIDC: no tokens stored anywhere; npm auto-generates provenance attestations binding each tarball
+# to this public repo + workflow run). This implements TRUST.md's release-channel commitment: a
+# version ships ONLY from a commit that passes the full gate INCLUDING the live five-way
+# differential, in this run — not on the strength of an earlier nightly.
+#
+# One-time setup (manual, before the first dispatch — see CONTRIBUTING "Releasing"):
+#   1. Create the npm org `zanzibar-ts`.
+#   2. First-publish each package locally (`npm publish --access public` per package, dependency
+#      order model → testkit → core → dsl) — trusted publishers can only be configured on packages
+#      that already exist.
+#   3. On each package's npm settings: Trusted Publisher → GitHub Actions →
+#      org `skmtc`, repo `zanzibar-ts`, workflow `release.yml` (allowed action: publish).
+#   4. The repo must be PUBLIC (provenance requires the Sigstore public log).
+#
+# Publishing is idempotent: a package whose current version already exists on the registry is
+# skipped, so a partially-failed run can simply be re-dispatched.
+name: release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # the OIDC token npm exchanges for a short-lived publish credential
+
+concurrency:
+  group: release
+  cancel-in-progress: false # never kill a half-finished publish
+
+jobs:
+  gate:
+    name: release gate (full ci + live five-way + worker smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # the full fast lane: verify + shuffle + boundary + build + publish:dry (publint/attw) + coverage
+      - run: pnpm run ci
+      # the live five-way differential on the pinned OpenFGA (the nightly matrix covers the spread)
+      - run: pnpm oracles:up
+      - run: pnpm test:differential
+      - if: always()
+        run: pnpm oracles:down
+      # the bundled Worker in real workerd + D1
+      - run: pnpm bundle:worker
+      - run: pnpm --filter @zanzibar-ts/worker smoke
+
+  publish:
+    name: publish (npm trusted publishing + provenance)
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # dependency order: model (no deps) → testkit (no deps) → core (model) → dsl (model + core).
+      # Skip any package whose current version is already on the registry (idempotent re-runs).
+      - name: publish in dependency order
+        run: |
+          set -euo pipefail
+          for dir in packages/model packages/testkit packages/core packages/dsl; do
+            name=$(node -p "require('./$dir/package.json').name")
+            version=$(node -p "require('./$dir/package.json').version")
+            if npm view "$name@$version" version > /dev/null 2>&1; then
+              echo "⏭  $name@$version already on the registry — skipping"
+              continue
+            fi
+            echo "🚀 publishing $name@$version"
+            (cd "$dir" && pnpm publish --access public --no-git-checks)
+          done

@@ -144,12 +144,13 @@ Assurance includes stating what remains unproven:
 - **The release channel is a single human.** The project has one maintainer, who directs the AI
   author and controls the GitHub repo and (once published) the npm packages. There is no second
   reviewer on the publish path, no signing/provenance story yet, and no organization behind it.
-  The plan for first publication is npm **trusted publishing with provenance attestations** from
-  the public CI (so a tarball is traceable to a public commit and workflow run), and a release is
-  cut only from a commit with a green live five-way (heavy-lane) run. Until that is real, the
-  honest guidance is: consume from a **pinned commit** of the public repo and build/pack yourself
-  — the verification program protects the code you can see, not a registry artifact you can't yet
-  trace.
+  The release pipeline (`.github/workflows/release.yml`) is npm **trusted publishing with
+  provenance attestations** from the public CI — OIDC, no stored tokens, each tarball traceable to
+  a public commit and workflow run — and it re-runs the full gate _including the live five-way
+  differential_ on the release commit before anything publishes. Until the packages are actually
+  on the registry (the org + first-publish bootstrap is pending), the honest guidance remains:
+  consume from a **pinned commit** of the public repo and build/pack yourself — the verification
+  program protects the code you can see, not a registry artifact you can't yet trace.
 - **Correlated AI error.** The engine, the brute-force reference, the Datalog oracle, and the
   harness were all written by the same AI agent. A misunderstanding of the spec could in principle
   be baked into all of them consistently. The legs that are immune to this are the **live OpenFGA

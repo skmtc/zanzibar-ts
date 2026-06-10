@@ -111,9 +111,11 @@ full rationale behind the invariants above.
 
 ### Publishing
 
-Packages publish to npm (`pnpm publish` per package after `pnpm build`), in dependency order
-**model → core → dsl** (plus the standalone `@zanzibar-ts/testkit`, which has no workspace deps and
-can publish in any order; `@zanzibar-ts/conformance` is internal and not published).
-`pnpm publish:dry` validates the publishable surface (publishConfig maps `exports` to `dist/`)
-without publishing — each publishable package's script also packs a tarball and runs
-**publint `--strict` + attw `--profile esm-only`** against it.
+Releases ship from CI: the `release` workflow (`workflow_dispatch`) re-runs the full gate
+**including the live five-way differential**, then publishes the four packages in dependency order
+**model → testkit → core → dsl** via npm **trusted publishing** (OIDC + auto-provenance; no stored
+tokens; idempotent — already-published versions are skipped). `@zanzibar-ts/conformance` is
+internal and never published. One-time bootstrap (npm org, manual first publish, trusted-publisher
+config, repo public) is in CONTRIBUTING "Releasing". `pnpm publish:dry` validates the publishable
+surface (publishConfig maps `exports` to `dist/`) without publishing — each publishable package's
+script also packs a tarball and runs **publint `--strict` + attw `--profile esm-only`** against it.

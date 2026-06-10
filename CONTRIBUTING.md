@@ -56,6 +56,7 @@ Everything above runs in Actions — there is no "works only on the maintainer's
 | nightly + on-demand | `ci` / heavy lane        | the live **five-way differential** (reference · OpenFGA · ours · SpiceDB · Datalog) in Docker, across an OpenFGA version matrix, plus the generated fuzz loop and the wider bounded-exhaustive sweep |
 | weekly + on-demand  | `security` / fuzz        | coverage-guided fuzzing (Jazzer.js/libFuzzer)                                                                                                                                                        |
 | weekly + every push | `codeql`                 | CodeQL `security-and-quality` (skipped while the repo is private — code scanning needs GHAS; resumes automatically when public)                                                                      |
+| on-demand           | `release`                | the full gate **plus** the live five-way, then npm **trusted publishing** (OIDC, auto-provenance) of the four packages in dependency order                                                           |
 
 On-demand = the **Run workflow** button (`workflow_dispatch`), or `gh workflow run ci` /
 `gh workflow run security`. The heavy lane is the same `pnpm oracles:up && pnpm test:differential`
@@ -67,6 +68,25 @@ you can run locally with Docker.
 harness (independent — see above); `packages/dsl` the OpenFGA-DSL bridge; `packages/model` shared
 vocabulary; `apps/worker` the reference Cloudflare Worker; `docs/guide/` the user docs and
 `docs/NN-*.md` the internal design notebook ([index](docs/README.md)).
+
+## Releasing
+
+Releases ship from CI, not laptops: `gh workflow run release` (or the Run-workflow button) runs the
+**full gate including the live five-way differential on that commit**, then publishes
+`@zanzibar-ts/{model,testkit,core,dsl}` via npm **trusted publishing** — OIDC, no stored tokens,
+provenance attestations binding each tarball to the public commit + workflow run. Publishing is
+idempotent (already-published versions are skipped), so a failed run is safely re-dispatched.
+
+One-time bootstrap (until done, the workflow's publish step cannot succeed): create the npm
+`zanzibar-ts` org; first-publish each package **locally** with `npm publish --access public`
+(dependency order model → testkit → core → dsl — trusted publishers are configured on package
+settings, which need the package to exist); then on each package configure the trusted publisher
+(GitHub Actions · `skmtc/zanzibar-ts` · `release.yml` · allowed action: publish). The repo must be
+public — provenance requires the Sigstore public log.
+
+To cut a release: bump the version(s) in the affected `package.json`s (core also has the gated
+`VERSION` constant), move the `[Unreleased]` CHANGELOG entries under the new version, commit, then
+dispatch.
 
 ## Commits & PRs
 

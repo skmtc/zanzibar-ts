@@ -180,7 +180,8 @@
         "types": "./dist/engine.d.mts",
         "default": "./dist/engine.mjs"
       }
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "build": "tsdown",
