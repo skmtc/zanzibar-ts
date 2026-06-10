@@ -57,5 +57,5 @@ Out of scope:
 
 ## Supported versions
 
-The project is **pre-release** (not yet published to npm); fixes land on `main`. Once published, the
-latest release line receives fixes — there will be no long-term-support branch pre-1.0.
+The latest `0.1.x` release line receives fixes (fixes land on `main` and ship in the next release).
+There is no long-term-support branch pre-1.0.

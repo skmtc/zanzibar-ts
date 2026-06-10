@@ -6,14 +6,25 @@ All notable changes to the `@zanzibar-ts/*` packages. The format follows
 
 ## [Unreleased]
 
+## 0.1.x — 2026-06-10
+
+The initial public release: `@zanzibar-ts/core@0.1.0` · `@zanzibar-ts/model@0.1.0` ·
+`@zanzibar-ts/dsl@0.1.1` · `@zanzibar-ts/testkit@0.1.1`. Bootstrap-published from the maintainer's
+machine after the full release gate — including the live five-way differential — ran green; these
+first versions carry **no provenance attestations**. Subsequent releases ship via the `release`
+workflow with trusted publishing + provenance.
+
 ### Added
 
-- Initial public release line: `@zanzibar-ts/core` 0.1.0 (engine: `check` / `expand` /
-  `listObjects` / `listUsers` / `explain`, typed `defineModel` builder, conditions over a bounded
-  CEL subset, in-memory + Cloudflare D1 stores, consistency tokens, versioned model storage,
-  multi-tenancy), `@zanzibar-ts/model` 0.1.0 (shared vocabulary), `@zanzibar-ts/dsl` 0.1.1
-  (OpenFGA DSL bridge), `@zanzibar-ts/testkit` 0.1.0 (function-style assertions over
-  node:assert/strict).
+- `@zanzibar-ts/core` 0.1.0 — the engine: `check` / `expand` / `listObjects` / `listUsers` /
+  `explain`, typed `defineModel` builder, conditions over a bounded CEL subset, in-memory +
+  Cloudflare D1 stores, consistency tokens, versioned model storage, multi-tenancy, and the
+  exported store contract suites.
+- `@zanzibar-ts/model` 0.1.0 — shared vocabulary (OpenFGA JSON model types, expand-tree, error
+  categories).
+- `@zanzibar-ts/dsl` 0.1.1 — OpenFGA DSL → model bridge.
+- `@zanzibar-ts/testkit` 0.1.1 — function-style assertions over `node:assert/strict`. (0.1.0 was
+  consumed by a phantom staged publish during the 2FA bootstrap and never released.)
 - The verification program: five-way differential (OpenFGA · SpiceDB · Datalog · reference ·
   ours), property/metamorphic/bounded-exhaustive/stateful tests, fuzzing, mutation testing — see
   [TRUST.md](TRUST.md).

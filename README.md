@@ -50,19 +50,14 @@ without remodeling.
 
 ## Install
 
-> **Status: pre-release — not yet published to npm.** The command below is the intended install
-> _once it is_. Until then, use it from a local checkout: clone this repo, run `pnpm install` and
-> `pnpm build`, then `pnpm pack` inside `packages/core/` (and `packages/dsl/` if you use the DSL) and
-> `npm install <tarball>` in your app. Every example below is run in this repo's CI against exactly
-> that surface.
->
-> Just experimenting? You don't need the tarball dance: `apps/examples/` already has the packages
-> wired up — drop a `my-experiment.test.ts` there (any docs example pastes straight in) and run
-> `npx vitest run --project playground` from the repo root.
-
 ```sh
-npm install @zanzibar-ts/core       # Node / Bun  (once published)
+npm install @zanzibar-ts/core       # Node / Bun
 ```
+
+> Experimenting inside a clone of this repo instead? `apps/examples/` already has the packages
+> wired up — drop a `my-experiment.test.ts` there (any docs example pastes straight in) and run
+> `npx vitest run --project playground` from the repo root. Every example on this page runs in CI
+> against the published surface.
 
 ## Quickstart
 

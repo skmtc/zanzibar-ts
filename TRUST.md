@@ -147,10 +147,12 @@ Assurance includes stating what remains unproven:
   The release pipeline (`.github/workflows/release.yml`) is npm **trusted publishing with
   provenance attestations** from the public CI — OIDC, no stored tokens, each tarball traceable to
   a public commit and workflow run — and it re-runs the full gate _including the live five-way
-  differential_ on the release commit before anything publishes. Until the packages are actually
-  on the registry (the org + first-publish bootstrap is pending), the honest guidance remains:
-  consume from a **pinned commit** of the public repo and build/pack yourself — the verification
-  program protects the code you can see, not a registry artifact you can't yet trace.
+  differential_ on the release commit before anything publishes. Honest caveat about what's live
+  today: the **first** versions (`0.1.x`, 2026-06-10) were bootstrap-published from the
+  maintainer's machine after that same gate ran green locally, because npm requires a package to
+  exist before a trusted publisher can be configured — so they carry **no provenance
+  attestations**. Provenance starts with the first pipeline release. If that matters for your
+  risk profile, wait for it or build from a pinned commit and compare.
 - **Correlated AI error.** The engine, the brute-force reference, the Datalog oracle, and the
   harness were all written by the same AI agent. A misunderstanding of the spec could in principle
   be baked into all of them consistently. The legs that are immune to this are the **live OpenFGA

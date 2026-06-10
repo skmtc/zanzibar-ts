@@ -52,10 +52,9 @@ model. For models authored fresh, prefer the typed
 makes your queries [type-safe](../../../README.md#type-safety).
 
 ```sh
-npm install @zanzibar-ts/dsl @zanzibar-ts/core           # Node / Bun  (once published)
+npm install @zanzibar-ts/dsl @zanzibar-ts/core           # Node / Bun
 ```
 
 > `@zanzibar-ts/dsl` bundles `@openfga/sdk` into its dependency closure (via a side-effect import) to work around an
 > upstream bug: `@openfga/syntax-transformer` `require()`s the SDK internally but declares it in neither its
 > `dependencies` nor `peerDependencies`. So the install above is self-contained — no manual peer to add.
-> `@zanzibar-ts/dsl` is **pre-release and not yet on npm**; use it from a local checkout (`pnpm pack`) for now.
