@@ -8,7 +8,7 @@ import { strict as assert } from 'node:assert';
 import { fileURLToPath } from 'node:url';
 
 const scriptPath = fileURLToPath(new URL('./dist/index.mjs', import.meta.url));
-const mf = new Miniflare({ modules: true, scriptPath, d1Databases: { DB: 'zts-tuples' } });
+const mf = new Miniflare({ modules: true, scriptPath, d1Databases: { DB: 'zanzibar-ts-tuples' } });
 
 async function req(method, path, body) {
   const res = await mf.dispatchFetch(`http://localhost${path}`, {

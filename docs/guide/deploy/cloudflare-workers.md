@@ -21,19 +21,19 @@ the behaviour is exercised end-to-end against real `workerd` + real D1 by `worke
 ## 2. Create the D1 database
 
 ```sh
-wrangler d1 create zts-tuples
+wrangler d1 create zanzibar-ts-tuples
 ```
 
 This prints a `database_id`. Put it into `apps/worker/wrangler.toml`, replacing the placeholder:
 
 ```toml
-name = "zts-authz"
+name = "zanzibar-ts-authz"
 main = "dist/index.mjs"
 compatibility_date = "2024-09-23"
 
 [[d1_databases]]
 binding = "DB"                 # the Worker reads env.DB
-database_name = "zts-tuples"
+database_name = "zanzibar-ts-tuples"
 database_id = "<paste the id from `wrangler d1 create`>"
 ```
 
@@ -46,8 +46,8 @@ from `apps/worker/` (where `wrangler.toml` lives):
 
 ```sh
 cd apps/worker
-wrangler d1 migrations apply zts-tuples            # local
-wrangler d1 migrations apply zts-tuples --remote   # production D1
+wrangler d1 migrations apply zanzibar-ts-tuples            # local
+wrangler d1 migrations apply zanzibar-ts-tuples --remote   # production D1
 ```
 
 Alternatively, once the Worker is deployed you can create the tables by hitting the global migrate route
@@ -60,7 +60,7 @@ pnpm bundle:worker          # bundles worker/src/index.ts → worker/dist/index.
 cd apps/worker && wrangler deploy
 ```
 
-For local iteration: `wrangler dev` (pair it with `wrangler d1 migrations apply zts-tuples --local`).
+For local iteration: `wrangler dev` (pair it with `wrangler d1 migrations apply zanzibar-ts-tuples --local`).
 
 ## The HTTP API
 
