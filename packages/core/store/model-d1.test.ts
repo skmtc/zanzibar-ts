@@ -5,12 +5,13 @@
 // Worker's behaviour is invariant under the swap.
 
 import { test } from 'vitest';
-import { assertEquals } from '@zanzibar-ts/testkit';
+import { assert, assertEquals } from '@zanzibar-ts/testkit';
 import fc from 'fast-check';
 import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { runModelStoreContract } from '#store/model-contract.ts';
 import { MemoryModelStore } from '#store/model-memory.ts';
 import { D1ModelStore } from '#store/model-d1.ts';
+import type { D1Database, D1PreparedStatement } from '#store/d1.ts';
 import { makeSqliteD1 } from '#store/d1-sqlite.ts';
 
 runModelStoreContract('D1ModelStore', () => new D1ModelStore(makeSqliteD1()));
@@ -54,6 +55,52 @@ test('D1ModelStore: two store_ids share one db with independent version sequence
     { id: b1, model: model('editor') },
     'store B survives store A reset',
   );
+});
+
+// Wrap a real D1 so the FIRST `n` INSERTs reject with a PK-collision-shaped error — the observable effect of a
+// concurrent put that grabbed the same seq. Everything else delegates unchanged.
+function insertFailsFirst(db: D1Database, failures: number): D1Database {
+  let remaining = failures;
+  const wrapInsert = (stmt: D1PreparedStatement): D1PreparedStatement => ({
+    bind: (...values: unknown[]) => wrapInsert(stmt.bind(...values)),
+    all: () => stmt.all(),
+    run: () => {
+      if (remaining > 0) {
+        remaining -= 1;
+        return Promise.reject(new Error('UNIQUE constraint failed: models.id (simulated race)'));
+      }
+      return stmt.run();
+    },
+  });
+  return {
+    prepare: (query: string) =>
+      query.startsWith('INSERT') ? wrapInsert(db.prepare(query)) : db.prepare(query),
+    batch: (stmts) => db.batch(stmts),
+    exec: (query) => db.exec(query),
+    withSession: (c) => db.withSession(c),
+  };
+}
+
+test('D1ModelStore: put retries a concurrent-put version collision instead of losing the write', async () => {
+  // One INSERT fails (a racing put took the seq); put must re-derive and land the write, not throw.
+  const store = new D1ModelStore(insertFailsFirst(makeSqliteD1(), 1));
+  const id1 = await store.put(model('viewer'));
+  assertEquals(await store.get(id1), model('viewer'), 'the retried write persisted');
+  assertEquals(await store.list(), [id1], 'exactly one version stored (no duplicate/lost row)');
+  const id2 = await store.put(model('editor'));
+  assert(id2 > id1, 'the next put advances the version sequence');
+});
+
+test('D1ModelStore: put gives up after the retry cap so a persistent fault surfaces', async () => {
+  // Every INSERT fails — put must eventually rethrow rather than spin forever.
+  const store = new D1ModelStore(insertFailsFirst(makeSqliteD1(), Number.POSITIVE_INFINITY));
+  let threw = false;
+  try {
+    await store.put(model('viewer'));
+  } catch {
+    threw = true;
+  }
+  assert(threw, 'put rethrows once retries are exhausted');
 });
 
 test('D1ModelStore ≡ MemoryModelStore over random put histories', async () => {

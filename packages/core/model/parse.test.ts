@@ -196,6 +196,24 @@ test('parseOpenFgaModel: rejects an over-deep rewrite (the DoS bound, not a stac
   assertEquals(r.error.category, 'validation');
 });
 
+test('parseOpenFgaModel: rejects an over-deep condition param type (the DoS bound, not a stack overflow)', () => {
+  // A condition parameter whose `generic_types` nests far beyond MAX_REWRITE_DEPTH (256). The nested
+  // generics recursion was previously UNBOUNDED (only the userset rewrite was fenced), so a hostile model
+  // overflowed the stack instead of being rejected. Parsing must REJECT with a Result error, not recurse.
+  let ptype: unknown = { type_name: 'int' };
+  for (let i = 0; i < 5000; i++) ptype = { type_name: 'list', generic_types: [ptype] };
+  const model = {
+    schema_version: '1.1',
+    type_definitions: [],
+    conditions: {
+      c: { name: 'c', expression: '1 == 1', parameters: { p: ptype } },
+    },
+  };
+  const r = parseOpenFgaModel(model);
+  assert(!r.ok);
+  assertEquals(r.error.category, 'validation');
+});
+
 test('parseOpenFgaModel: structural-valid but semantically-broken parses OK yet fails to build', () => {
   // viewer uses `this` but declares no assignable types ⇒ a shape-valid model that buildModel rejects.
   const model = {

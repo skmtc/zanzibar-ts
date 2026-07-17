@@ -6,8 +6,10 @@
 //
 // Versioning: `seq` is a monotonic counter derived as `MAX(seq)+1` PER STORE (§13); the id is
 // `formatModelId(seq)` so lexicographic order == creation order (matching MemoryModelStore). Model writes are
-// rare, so the read-then-insert is not contended in practice. `storeId` (ctor; default `'default'`) partitions
-// every query so many tenants share one `models` table — see `docs/11-multi-tenancy`.
+// rare, so the read-then-insert is seldom contended — but when two puts to one store race, they derive the same
+// seq and collide on the PK, so `put` retries with a freshly-derived seq rather than losing a write. `storeId`
+// (ctor; default `'default'`) partitions every query so many tenants share one `models` table — see
+// `docs/11-multi-tenancy`.
 
 import type { OpenFgaJsonModel } from '@zanzibar-ts/model/openfga-model';
 import { parseOpenFgaModel } from '#model/parse.ts';
@@ -26,6 +28,10 @@ CREATE TABLE IF NOT EXISTS models (
 );
 CREATE INDEX IF NOT EXISTS models_seq ON models (store_id, seq);
 `;
+
+/** Bounded retries for the optimistic `put` version assignment (see `put` — a concurrent-put PK collision
+ * re-derives `seq` and retries). Model writes are rare, so contention is shallow; a small cap suffices. */
+const MAX_PUT_ATTEMPTS = 8;
 
 const NEXT_SEQ = `SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM models WHERE store_id = ?`;
 const INSERT = `INSERT INTO models (store_id, id, seq, model_json) VALUES (?, ?, ?, ?)`;
@@ -72,11 +78,24 @@ export class D1ModelStore implements ModelStore {
   }
 
   async put(model: OpenFgaJsonModel): Promise<string> {
-    const { results } = await this.#db.prepare(NEXT_SEQ).bind(this.#storeId).all();
-    const seq = readNum(results[0], 'next');
-    const id = formatModelId(seq);
-    await this.#db.prepare(INSERT).bind(this.#storeId, id, seq, JSON.stringify(model)).run();
-    return id;
+    const json = JSON.stringify(model);
+    // Optimistic version assignment: derive `seq = MAX(seq)+1` then INSERT. Two concurrent puts to the same
+    // store can derive the SAME seq and collide on the (store_id, id) PK — without a retry the loser's INSERT
+    // throws and the write is lost. On collision we re-derive from the now-larger MAX and retry; the loop is
+    // bounded so a genuine, persistent failure still surfaces rather than spinning.
+    for (let attempt = 0; ; attempt++) {
+      const { results } = await this.#db.prepare(NEXT_SEQ).bind(this.#storeId).all();
+      const seq = readNum(results[0], 'next');
+      const id = formatModelId(seq);
+      try {
+        await this.#db.prepare(INSERT).bind(this.#storeId, id, seq, json).run();
+        return id;
+      } catch (e) {
+        // Last attempt, or the row already exists (a concurrent put won the id) — rethrow only when we are
+        // out of retries; otherwise loop to re-derive a fresh seq.
+        if (attempt >= MAX_PUT_ATTEMPTS - 1) throw e;
+      }
+    }
   }
 
   async get(id: string): Promise<OpenFgaJsonModel | undefined> {

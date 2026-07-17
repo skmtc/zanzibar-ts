@@ -8,8 +8,10 @@
 //
 // No `any`/`as`: every value is reached through `unknown` guards and the result is CONSTRUCTED fresh from
 // validated primitives (so the returned object genuinely has the type — it is not a cast of the input, and
-// unknown extra fields are dropped). Recursion is depth-bounded (shared `MAX_REWRITE_DEPTH`) so a deeply-nested
-// adversarial model is rejected, not a stack overflow (the §9.20a DoS class, here at parse time).
+// unknown extra fields are dropped). BOTH recursive descents — the userset rewrite tree and a condition
+// parameter's nested `generic_types` — are depth-bounded (shared `MAX_REWRITE_DEPTH`) so a deeply-nested
+// adversarial model is rejected with a `Result` error, not a stack overflow (the §9.20a DoS class, here at
+// parse time).
 
 import type {
   OpenFgaCondition,
@@ -201,7 +203,12 @@ function parseTypeDefinition(v: unknown, path: string): Parsed<OpenFgaTypeDefini
 
 // --- conditions (§15) — name + expression + typed parameters (with nested generics) -------------------
 
-function parseParamType(v: unknown, path: string): Parsed<OpenFgaConditionParamType> {
+function parseParamType(
+  v: unknown,
+  path: string,
+  depth: number,
+): Parsed<OpenFgaConditionParamType> {
+  if (depth < 0) return fail(path, `parameter type nests deeper than ${MAX_REWRITE_DEPTH}`);
   if (!isRecord(v) || typeof v.type_name !== 'string') {
     return fail(path, 'a condition parameter needs a string "type_name"');
   }
@@ -209,7 +216,7 @@ function parseParamType(v: unknown, path: string): Parsed<OpenFgaConditionParamT
   if (!Array.isArray(v.generic_types)) return fail(path, '"generic_types" must be an array');
   const generic: OpenFgaConditionParamType[] = [];
   for (let i = 0; i < v.generic_types.length; i++) {
-    const g = parseParamType(v.generic_types[i], `${path}.generic_types[${i}]`);
+    const g = parseParamType(v.generic_types[i], `${path}.generic_types[${i}]`, depth - 1);
     if (!g.ok) return g;
     generic.push(g.value);
   }
@@ -230,7 +237,11 @@ function parseConditions(v: unknown, path: string): Parsed<Record<string, OpenFg
     if (!isRecord(cond.parameters)) return fail(`${path}.${name}.parameters`, 'must be an object');
     const parameters: Record<string, OpenFgaConditionParamType> = {};
     for (const [param, ptype] of Object.entries(cond.parameters)) {
-      const parsed = parseParamType(ptype, `${path}.${name}.parameters.${param}`);
+      const parsed = parseParamType(
+        ptype,
+        `${path}.${name}.parameters.${param}`,
+        MAX_REWRITE_DEPTH,
+      );
       if (!parsed.ok) return parsed;
       parameters[param] = parsed.value;
     }
