@@ -12,7 +12,7 @@ import { buildModel } from '#model/build.ts';
 import { MemoryStore } from '#store/memory.ts';
 import { check } from '#eval/check.ts';
 import { listObjects } from '#eval/list-objects.ts';
-import { DEFAULT_MAX_DEPTH, type EvalCtx } from '#eval/context.ts';
+import { DEFAULT_MAX_DEPTH, DEFAULT_MAX_STEPS, type EvalCtx } from '#eval/context.ts';
 
 const DOC1: ObjectRef = { type: 'document', id: '1' };
 
@@ -47,7 +47,7 @@ async function ctxWith(
   await store.write(
     stored.map((s) => ({ object: s.object ?? DOC1, relation: s.relation, subject: s.subject })),
   );
-  return { model: built.value, store, maxDepth: DEFAULT_MAX_DEPTH };
+  return { model: built.value, store, maxDepth: DEFAULT_MAX_DEPTH, maxSteps: DEFAULT_MAX_STEPS };
 }
 
 test('model evolution: an orphaned DIRECT tuple is ignored (viewer narrowed [user]→[employee])', async () => {

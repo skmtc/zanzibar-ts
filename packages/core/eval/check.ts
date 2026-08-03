@@ -22,12 +22,15 @@ import type { TraceKind } from '#eval/trace.ts';
 import { type CelContext, evalCondition } from '#eval/cel/cel.ts';
 
 /** Per-query state. `memo` holds FINAL results; `stack` maps a currently-resolving key to the depth at
- * which it became pending (for cycle detection). Created fresh per top-level query. */
+ * which it became pending (for cycle detection); `steps` counts resolutions against the work budget.
+ * Created fresh per top-level query, so nothing leaks between queries. */
 export interface QueryState {
   readonly memo: Map<string, boolean>;
   readonly stack: Map<string, number>;
+  /** Resolutions performed so far — checked against `ctx.maxSteps` (§9.7). Mutable by design. */
+  steps: number;
 }
-export const newQueryState = (): QueryState => ({ memo: new Map(), stack: new Map() });
+export const newQueryState = (): QueryState => ({ memo: new Map(), stack: new Map(), steps: 0 });
 
 /** A resolved node: its value, plus `lowlink` — the min depth of any still-pending node its subtree
  * referenced (∞ if none). `lowlink < depth` ⇒ provisional (sits on a cycle closed by an ancestor) ⇒ not
@@ -72,6 +75,14 @@ async function resolve(
 ): Promise<Resolved> {
   if (depth > ctx.maxDepth) {
     throw new EvalError('max_depth_exceeded', `resolution exceeded depth ${ctx.maxDepth}`);
+  }
+  // The WORK fence (§9.7), independent of the depth fence above: depth bounds how far one path goes, this
+  // bounds how many paths are walked. Needed because §9.3a suppresses memoization for every node whose
+  // subtree touches an open cycle, so a cyclic tuple graph re-explores subtrees exponentially in the cycle
+  // length. Shares `max_depth_exceeded` — the closed category for "resolution fenced, no answer" — since
+  // both fences are the same observable outcome to a caller.
+  if (++state.steps > ctx.maxSteps) {
+    throw new EvalError('max_depth_exceeded', `resolution exceeded ${ctx.maxSteps} steps`);
   }
   const def = relationDef(ctx.model, object.type, relation);
   if (!def.ok) throw new EvalError(def.error.category, def.error.message);

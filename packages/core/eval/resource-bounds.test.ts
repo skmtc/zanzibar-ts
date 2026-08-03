@@ -138,3 +138,91 @@ test('§9.7 DoS fuzz: random pathological depths never exceed a linear resolutio
     { numRuns: 100 },
   );
 });
+
+// §9.7 CYCLIC counterpart to the diamond above. The diamond is ACYCLIC, so memoization collapses it — which
+// is exactly why it passes and why it never covered this shape. Add one back-edge and §9.3a's soundness rule
+// (memoize only when `lowlink >= depth`) suppresses caching for every node whose subtree touches the open
+// cycle, so the branching walk re-explores subtrees and grows 2^k. Measured before the work fence existed:
+// k=12 → 6,144 resolutions, k=16 → 98,304 (0.7s), k=18 → 393,216 (2.9s) — doubling per level, with the depth
+// cap alone permitting ~5·10^7. The `maxSteps` budget is what bounds it regardless of graph shape.
+const NESTED_GROUPS: OpenFgaJsonModel = {
+  schema_version: '1.1',
+  type_definitions: [
+    { type: 'user' },
+    {
+      type: 'group',
+      relations: { member: { this: {} } },
+      metadata: {
+        relations: {
+          member: {
+            directly_related_user_types: [{ type: 'user' }, { type: 'group', relation: 'member' }],
+          },
+        },
+      },
+    },
+  ],
+};
+
+/** A k-level doubling ladder over `group#member`; `cyclic` closes it with a back-edge to the root. */
+function ladderTuples(k: number, cyclic: boolean) {
+  const tuples: { object: string; relation: string; subject: string }[] = [];
+  for (let i = 0; i < k; i++) {
+    for (const src of ['a', 'b']) {
+      for (const dst of ['a', 'b']) {
+        tuples.push({
+          object: `group:${src}${i}`,
+          relation: 'member',
+          subject: `group:${dst}${i + 1}#member`,
+        });
+      }
+    }
+  }
+  if (cyclic) {
+    tuples.push({ object: `group:a${k}`, relation: 'member', subject: 'group:a0#member' });
+  }
+  return tuples;
+}
+
+test('§9.7 a CYCLIC doubling ladder is fenced by the work budget, not left to run 2^k', async () => {
+  const built = buildModel(NESTED_GROUPS);
+  assert(built.ok);
+  const tracer = new CollectingTracer();
+  // maxDepth is raised so the DEPTH fence cannot be what stops this — the point is that the work fence does.
+  const engine = createEngine(built.value, { tracer, maxDepth: 100, maxSteps: 5_000 });
+  await engine.write(ladderTuples(20, true));
+
+  const r = await engine.check({
+    object: 'group:a0',
+    relation: 'member',
+    subject: 'user:nobody',
+  });
+  assert(
+    !r.ok && r.error === 'max_depth_exceeded',
+    `expected the work fence, got ${JSON.stringify(r)}`,
+  );
+  // The fence is what stopped it: work stayed at the budget instead of running to 2^20 ≈ 1e6.
+  assert(
+    tracer.stats.resolves <= 5_000,
+    `work budget did not bound the walk: ${tracer.stats.resolves} resolutions`,
+  );
+});
+
+test('§9.7 the work budget does not disturb an ACYCLIC graph of the same size', async () => {
+  const built = buildModel(NESTED_GROUPS);
+  assert(built.ok);
+  const tracer = new CollectingTracer();
+  const engine = createEngine(built.value, { tracer, maxDepth: 100, maxSteps: 5_000 });
+  await engine.write(ladderTuples(20, false)); // same 80 tuples, no back-edge
+
+  const r = await engine.check({
+    object: 'group:a0',
+    relation: 'member',
+    subject: 'user:nobody',
+  });
+  assert(r.ok && r.value === false, `expected a clean deny, got ${JSON.stringify(r)}`);
+  // Memoization collapses the acyclic ladder to ~2 resolutions per level — nowhere near the budget.
+  assert(
+    tracer.stats.resolves <= 3 * 21,
+    `acyclic ladder should stay linear, got ${tracer.stats.resolves}`,
+  );
+});
