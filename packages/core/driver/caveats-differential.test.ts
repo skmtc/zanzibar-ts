@@ -101,6 +101,46 @@ const COMPUTED_HOP: OpenFgaJsonModel = {
   },
 };
 
+// `parent: [folder with x_less_than]`, `viewer: viewer from parent` — the condition sits on the TUPLESET of
+// an arrow, so it is `resolveTtu` that has to evaluate it (§15.5 × C9). Without the gate there, an
+// expired/false-conditioned parent link is a permanent unconditional grant.
+const TTU_TUPLESET: OpenFgaJsonModel = {
+  schema_version: '1.1',
+  type_definitions: [
+    { type: 'user' },
+    {
+      type: 'folder',
+      relations: { viewer: { this: {} } },
+      metadata: { relations: { viewer: { directly_related_user_types: [{ type: 'user' }] } } },
+    },
+    {
+      type: 'document',
+      relations: {
+        parent: { this: {} },
+        viewer: {
+          tupleToUserset: {
+            tupleset: { relation: 'parent' },
+            computedUserset: { relation: 'viewer' },
+          },
+        },
+      },
+      metadata: {
+        relations: {
+          parent: { directly_related_user_types: [{ type: 'folder', condition: 'x_less_than' }] },
+          viewer: { directly_related_user_types: [] },
+        },
+      },
+    },
+  ],
+  conditions: {
+    x_less_than: {
+      name: 'x_less_than',
+      expression: 'x < 100',
+      parameters: { x: { type_name: 'TYPE_NAME_INT' } },
+    },
+  },
+};
+
 // Plain unconditioned `viewer: [user]` — for the ephemeral-contextual-tuple case.
 const UNCONDITIONED: OpenFgaJsonModel = {
   schema_version: '1.1',
@@ -273,6 +313,53 @@ const SCENARIOS: readonly Scenario[] = [
         user: 'user:amy',
         context: { x: 500 },
         expect: 'deny',
+      },
+    ],
+  },
+  {
+    label: 'condition on an arrow tupleset',
+    model: TTU_TUPLESET,
+    tuples: [
+      {
+        object: 'document:1',
+        relation: 'parent',
+        user: 'folder:1',
+        condition: { name: 'x_less_than' },
+      },
+      { object: 'folder:1', relation: 'viewer', user: 'user:jon' },
+    ],
+    queries: [
+      {
+        kind: 'check',
+        object: 'document:1',
+        relation: 'viewer',
+        user: 'user:jon',
+        context: { x: 5 },
+        expect: 'allow',
+      },
+      {
+        kind: 'check',
+        object: 'document:1',
+        relation: 'viewer',
+        user: 'user:jon',
+        context: { x: 500 },
+        expect: 'deny',
+      },
+      {
+        kind: 'listObjects',
+        user: 'user:jon',
+        type: 'document',
+        relation: 'viewer',
+        context: { x: 500 },
+        expect: [],
+      },
+      {
+        kind: 'listUsers',
+        object: 'document:1',
+        relation: 'viewer',
+        userType: 'user',
+        context: { x: 500 },
+        expect: [],
       },
     ],
   },

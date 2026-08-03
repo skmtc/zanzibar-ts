@@ -278,3 +278,80 @@ test('§15.5 additivity: an unconditioned model is unaffected by a context', asy
     { ok: true, value: false },
   );
 });
+
+// §15.5 × C9 — the SAME condition gate must apply on a tuple-to-userset (arrow) hop. `resolveTtu` reads the
+// tupleset relation's tuples directly, so a condition on `[folder with x_less_than]` has to be evaluated
+// there too; otherwise an expired/false-conditioned parent link is a permanent unconditional grant.
+const TTU_CONDITIONED: OpenFgaJsonModel = {
+  schema_version: '1.1',
+  type_definitions: [
+    { type: 'user' },
+    {
+      type: 'folder',
+      relations: { viewer: { this: {} } },
+      metadata: { relations: { viewer: { directly_related_user_types: [{ type: 'user' }] } } },
+    },
+    {
+      type: 'document',
+      relations: {
+        parent: { this: {} },
+        viewer: {
+          tupleToUserset: {
+            tupleset: { relation: 'parent' },
+            computedUserset: { relation: 'viewer' },
+          },
+        },
+      },
+      metadata: {
+        relations: {
+          parent: { directly_related_user_types: [{ type: 'folder', condition: 'x_less_than' }] },
+          viewer: { directly_related_user_types: [] },
+        },
+      },
+    },
+  ],
+  conditions: {
+    x_less_than: {
+      name: 'x_less_than',
+      expression: 'x < 100',
+      parameters: { x: { type_name: 'TYPE_NAME_INT' } },
+    },
+  },
+};
+
+test('§15.5 conditioned TUPLESET: the arrow hop honours the parent link condition', async () => {
+  const built = buildModel(TTU_CONDITIONED);
+  assert(built.ok);
+  const engine = createEngine(built.value);
+  await engine.write([
+    {
+      object: 'document:1',
+      relation: 'parent',
+      subject: 'folder:1',
+      condition: { name: 'x_less_than' },
+    },
+    { object: 'folder:1', relation: 'viewer', subject: 'user:jon' },
+  ]);
+
+  // Condition satisfied → the arrow grants.
+  assertEquals(
+    await engine.check({
+      object: 'document:1',
+      relation: 'viewer',
+      subject: 'user:jon',
+      context: { x: 10 },
+    }),
+    { ok: true, value: true },
+  );
+
+  // Condition violated → the parent link must NOT grant.
+  assertEquals(
+    await engine.check({
+      object: 'document:1',
+      relation: 'viewer',
+      subject: 'user:jon',
+      context: { x: 101 },
+    }),
+    { ok: true, value: false },
+  );
+});

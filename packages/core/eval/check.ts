@@ -168,6 +168,10 @@ async function resolveTtu(
   // over-grant (§9.18, corpus-found `ttu_multiple_parents`).
   const tuplesetDef = relationDef(ctx.model, object.type, tupleset);
   const tuplesetTypes = tuplesetDef.ok ? tuplesetDef.value.assignableTypes : [];
+  // §15.5, exactly as in `grantedDirectly`: only read tuple conditions when the model marks some tupleset
+  // restriction `[<type> with <cond>]`, so the unconditioned arrow path stays byte-identical (zero extra
+  // store reads).
+  const mayBeConditioned = tuplesetTypes.some((r) => r.condition !== undefined);
   let lowlink = FINAL;
   for (const parent of await ctx.store.subjectsFor(object, tupleset)) {
     if (parent.kind !== 'direct') continue; // a tupleset user is a concrete parent object
@@ -177,6 +181,11 @@ async function resolveTtu(
     // model evolution. OpenFGA treats such a path as contributing NOTHING (falsy), never an error — so
     // skip it rather than letting `resolve` throw `relation_not_found` (§9.18, corpus-found).
     if (!relationDef(ctx.model, parent.type, computedRelation).ok) continue;
+    // The PARENT LINK's own condition gates the hop: a conditioned tupleset tuple whose CEL condition is
+    // false contributes nothing, exactly as a false-conditioned direct tuple does (check.ts:232). Ordered
+    // AFTER the skip above so a path that contributes nothing stays silent rather than raising
+    // `condition_error` (§9.18's "never an error" for undefined-relation paths).
+    if (mayBeConditioned && !(await conditionHolds(ctx, object, tupleset, parent))) continue;
     const r = await resolve(
       ctx,
       { type: parent.type, id: parent.id },
