@@ -198,16 +198,40 @@ async function resolveTtu(
  * filters every stored subject against the live `assignableTypes` before it can grant.
  */
 function assignableAllows(assignable: readonly TypeRestriction[], stored: Subject): boolean {
-  return assignable.some((restriction) =>
-    match([restriction, stored] as const)
-      .with([{ kind: 'type' }, { kind: 'direct' }], ([r, s]) => r.type === s.type)
-      .with([{ kind: 'wildcard' }, { kind: 'wildcard' }], ([r, s]) => r.type === s.type)
-      .with(
-        [{ kind: 'userset' }, { kind: 'userset' }],
-        ([r, s]) => r.type === s.type && r.relation === s.relation,
-      )
-      .otherwise(() => false),
-  );
+  return assignable.some((restriction) => restrictionAdmits(restriction, stored));
+}
+
+/** Does ONE restriction admit this stored subject's SHAPE (type / wildcard / userset)? The condition the
+ * restriction names is a separate question — see {@link declaredConditionAllows}. */
+function restrictionAdmits(restriction: TypeRestriction, stored: Subject): boolean {
+  return match([restriction, stored] as const)
+    .with([{ kind: 'type' }, { kind: 'direct' }], ([r, s]) => r.type === s.type)
+    .with([{ kind: 'wildcard' }, { kind: 'wildcard' }], ([r, s]) => r.type === s.type)
+    .with(
+      [{ kind: 'userset' }, { kind: 'userset' }],
+      ([r, s]) => r.type === s.type && r.relation === s.relation,
+    )
+    .otherwise(() => false);
+}
+
+/**
+ * Is the tuple actually ASSIGNABLE to a restriction that declares the condition it carries? A declared
+ * condition is a REQUIREMENT, not an option: `[user with cond]` admits only tuples carrying `cond`, so a
+ * tuple stored with none — or with a condition this relation never declared — is orphaned exactly as a
+ * type-narrowed tuple is (§9.18), and contributes nothing.
+ *
+ * `[user, user with cond]` still admits both forms: an unconditioned tuple matches the bare `[user]` arm and
+ * a `cond` tuple matches the other, because ANY restriction matching both shape and condition suffices.
+ *
+ * `tupleCondition` is `undefined` when the tuple carries no condition, which pairs with a restriction whose
+ * own `condition` is `undefined`.
+ */
+function declaredConditionAllows(
+  assignable: readonly TypeRestriction[],
+  stored: Subject,
+  tupleCondition: string | undefined,
+): boolean {
+  return assignable.some((r) => restrictionAdmits(r, stored) && r.condition === tupleCondition);
 }
 
 /** Resolve a `this` node: a stored tuple grants directly, via a typed wildcard, or via a userset member. */
@@ -227,9 +251,16 @@ async function grantedDirectly(
   let lowlink = FINAL;
   for (const stored of await ctx.store.subjectsFor(object, relation)) {
     if (!assignableAllows(assignable, stored)) continue; // orphaned by model evolution — ignore
-    // A conditioned tuple grants only if its CEL condition holds: true → consider it; false → skip the tuple;
-    // a CEL error (missing/invalid param, type error) ABORTS with `condition_error` (OpenFGA code 2000).
-    if (mayBeConditioned && !(await conditionHolds(ctx, object, relation, stored))) continue;
+    // A conditioned tuple grants only if (a) it is assignable to a restriction that DECLARES the condition it
+    // carries, and (b) that CEL condition holds: true → consider it; false → skip the tuple; a CEL error
+    // (missing/invalid param, type error) ABORTS with `condition_error` (OpenFGA code 2000). (a) comes first
+    // — an orphaned tuple contributes nothing and must not raise an error on a condition it should never
+    // have been judged by. Both reads hit the per-request cache, so this is still one store hit.
+    if (mayBeConditioned) {
+      const declared = await ctx.store.conditionFor(object, relation, stored);
+      if (!declaredConditionAllows(assignable, stored, declared?.name)) continue;
+      if (!(await conditionHolds(ctx, object, relation, stored))) continue;
+    }
     if (subjectsEqual(stored, subject)) return { value: true, lowlink }; // exact direct match
     const r = await match(stored)
       .with({ kind: 'direct' }, () => Promise.resolve(final(false))) // handled by exact-match above
