@@ -22,7 +22,7 @@ import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';
 import { MemoryStore } from '#store/memory.ts';
 import { parseObjectRef } from '#tuple/tuple.ts';
-import { DEFAULT_MAX_DEPTH } from '#eval/context.ts';
+import { DEFAULT_MAX_DEPTH, DEFAULT_MAX_STEPS } from '#eval/context.ts';
 import { listUsers as oursListUsers } from '#eval/list-users.ts';
 
 const SEEDS = 1000;
@@ -109,7 +109,12 @@ test('property: ours listUsers == reference listUsers (1000+ random scenarios)',
       await engine.write(
         scenario.tuples.map((t) => ({ object: t.object, relation: t.relation, subject: t.user })),
       );
-      const oursCtx = { model: built.value, store, maxDepth: DEFAULT_MAX_DEPTH };
+      const oursCtx = {
+        model: built.value,
+        store,
+        maxDepth: DEFAULT_MAX_DEPTH,
+        maxSteps: DEFAULT_MAX_STEPS,
+      };
 
       const refModel = buildReferenceModel(scenario.model);
       const refStore = new ReferenceStore();

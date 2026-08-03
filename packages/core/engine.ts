@@ -22,7 +22,7 @@ import {
   isSessionStore,
   type SessionStore,
 } from '#store/session.ts';
-import { DEFAULT_MAX_DEPTH, type EvalCtx } from '#eval/context.ts';
+import { DEFAULT_MAX_DEPTH, DEFAULT_MAX_STEPS, type EvalCtx } from '#eval/context.ts';
 import { CollectingTracer } from '#eval/trace.ts';
 import type { Explanation, Tracer } from '#eval/trace.ts';
 import { EvalError } from '#eval/errors.ts';
@@ -97,6 +97,9 @@ export interface EngineOptions {
   readonly store?: TupleStore;
   /** The resolution depth cap; defaults to {@link DEFAULT_MAX_DEPTH}. */
   readonly maxDepth?: number;
+  /** The per-query resolution WORK cap (§9.7); defaults to {@link DEFAULT_MAX_STEPS}. Bounds how many
+   * resolutions one query may perform, which the depth cap alone does not — see {@link DEFAULT_MAX_STEPS}. */
+  readonly maxSteps?: number;
   /** Optional resolution-path recorder (CHECKLIST §6); off by default. */
   readonly tracer?: Tracer;
 }
@@ -303,6 +306,7 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
   // wrapped to satisfy `SessionStore` with always-fresh semantics, so the codepath below is backend-uniform.
   const store: SessionStore = isSessionStore(base) ? base : new FreshSessionStore(base);
   const maxDepth = options.maxDepth ?? DEFAULT_MAX_DEPTH;
+  const maxSteps = options.maxSteps ?? DEFAULT_MAX_STEPS;
 
   // A READ evaluation (check / listObjects / expand) is read-only, so wrapping the session's store in a fresh
   // per-call RequestCache (§10.5) collapses the evaluator's many — and, for listObjects, per-candidate —
@@ -324,6 +328,7 @@ export function createEngine(model: Model, options: EngineOptions = {}): Engine 
       model,
       store: new RequestCache(base),
       maxDepth,
+      maxSteps,
       tracer,
       context:
         request?.context !== undefined ? new Map(Object.entries(request.context)) : undefined,

@@ -10,7 +10,7 @@ import { buildModel } from '#model/build.ts';
 import { createEngine } from '#engine.ts';
 import { MemoryStore } from '#store/memory.ts';
 import { parseObjectRef, serializeSubject } from '#tuple/tuple.ts';
-import { DEFAULT_MAX_DEPTH } from '#eval/context.ts';
+import { DEFAULT_MAX_DEPTH, DEFAULT_MAX_STEPS } from '#eval/context.ts';
 import { listUsers } from '#eval/list-users.ts';
 
 // group.member = direct user OR group#member; document.viewer = (user|group#member) but not banned.
@@ -60,7 +60,12 @@ function setup() {
   if (!built.ok) throw new Error(built.error.message);
   const store = new MemoryStore();
   const engine = createEngine(built.value, { store });
-  const ctx = { model: built.value, store, maxDepth: DEFAULT_MAX_DEPTH };
+  const ctx = {
+    model: built.value,
+    store,
+    maxDepth: DEFAULT_MAX_DEPTH,
+    maxSteps: DEFAULT_MAX_STEPS,
+  };
   return { engine, ctx, store };
 }
 
