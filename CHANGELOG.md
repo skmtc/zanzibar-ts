@@ -6,6 +6,24 @@ All notable changes to the `@zanzibar-ts/*` packages. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **`@zanzibar-ts/core` — a declared condition is now a requirement, not an option.** A relation
+  restricted to `[user with cond]` was satisfied by a tuple stored **without** any condition, which
+  granted unconditionally and forever. The restriction match compared only the subject's type and
+  ignored the condition the restriction named. It now orphans such a tuple exactly as a narrowed
+  **type** restriction does — including a tuple carrying a condition the relation never declared, so
+  a tuple can no longer choose which gate it is judged by.
+
+  **Behavior change.** If a store holds unconditioned tuples on a relation that declares a
+  condition, those tuples stop granting. That is the point of the fix — most sharply when a model
+  evolves `[user]` → `[user with cond]`, where every prior grantee previously kept permanent
+  unconditional access — but it is a change in decisions for existing data, so audit before
+  upgrading.
+
+  Unchanged: a relation that declares **no** condition still ignores a tuple's condition (the
+  documented gotcha in the other direction).
+
 ## @zanzibar-ts/core 0.1.1 — 2026-06-10
 
 ### Changed
